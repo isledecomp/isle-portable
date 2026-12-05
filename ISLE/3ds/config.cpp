@@ -1,7 +1,11 @@
 #include "config.h"
 
 #include <SDL3/SDL_log.h>
+#include <SDL3/SDL_properties.h>
 #include <iniparser.h>
+#include <miniwin/windows.h>
+
+#include <miniwin/miniwindevice.h>
 
 void N3DS_SetupDefaultConfigOverrides(dictionary* p_dictionary)
 {
@@ -16,4 +20,15 @@ void N3DS_SetupDefaultConfigOverrides(dictionary* p_dictionary)
 	// TODO: Save path: can we use libctru FS save data functions? Would be neat, especially for CIA install
 	// Extra / at the end causes some issues
 	iniparser_set(p_dictionary, "isle:savepath", "sdmc:/3ds/isle");
+
+	iniparser_set(p_dictionary, "isle:Top Screen", "true");
+}
+
+void N3DS_ApplyConfig(dictionary* p_dictionary)
+{
+	SDL_SetBooleanProperty(
+		SDL_GetGlobalProperties(),
+		MINIWIN_PROP_N3DS_TOP_SCREEN_BOOLEAN,
+		iniparser_getboolean(p_dictionary, "isle:Top Screen", true)
+	);
 }
