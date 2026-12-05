@@ -1863,56 +1863,6 @@ void LegoAnimationManager::FUN_10062580(AnimInfo& p_info)
 	}
 }
 
-void LegoAnimationManager::ReattachExtras(AnimInfo& p_info)
-{
-	LegoWorld* world = CurrentWorld();
-
-	if (world == NULL || m_suspended || p_info.models == NULL) {
-		return;
-	}
-
-	for (MxU8 m = 0; m < p_info.m_modelCount; m++) {
-		const char* name = p_info.models[m].modelName;
-		LegoExtraActor* actor = CharacterManager()->GetExtraActor(name);
-
-		if (actor == NULL || actor->GetController() != NULL || actor->GetBoundary() == NULL) {
-			continue;
-		}
-
-		MxBool claimed = FALSE;
-		LegoTranInfoListCursor cursor(m_tranInfoList);
-		LegoTranInfo* tranInfo;
-
-		while (cursor.Next(tranInfo)) {
-			if (tranInfo->m_animInfo != NULL && ModelExists(*tranInfo->m_animInfo, name)) {
-				claimed = TRUE;
-				break;
-			}
-		}
-
-		if (claimed) {
-			continue;
-		}
-
-		for (MxS32 i = 0; i < (MxS32) sizeOfArray(m_extras); i++) {
-			if (m_extras[i].roi == actor->GetROI()) {
-				MxS32 characterId = m_extras[i].m_characterId;
-
-				if (g_characters[characterId].m_unk0x07 && world->PlaceActor(actor) == SUCCESS) {
-					actor->GetBoundary()->AddActor(actor);
-					g_characters[characterId].m_unk0x07 = FALSE;
-
-					MxS32 vehicleId = g_characters[characterId].m_vehicleId;
-					if (vehicleId >= 0) {
-						g_vehicles[vehicleId].m_unk0x05 = m_extras[i].m_unk0x14;
-					}
-				}
-				break;
-			}
-		}
-	}
-}
-
 // FUNCTION: LEGO1 0x10062650
 // FUNCTION: BETA10 0x100436e2
 MxBool LegoAnimationManager::FUN_10062650(Mx3DPointFloat& p_position, float p_und, LegoROI* p_roi)
@@ -3221,4 +3171,54 @@ MxBool AnimState::Reset()
 	}
 
 	return FALSE;
+}
+
+void LegoAnimationManager::ReattachExtras(AnimInfo& p_info)
+{
+	LegoWorld* world = CurrentWorld();
+
+	if (world == NULL || m_suspended || p_info.models == NULL) {
+		return;
+	}
+
+	for (MxU8 m = 0; m < p_info.m_modelCount; m++) {
+		const char* name = p_info.models[m].modelName;
+		LegoExtraActor* actor = CharacterManager()->GetExtraActor(name);
+
+		if (actor == NULL || actor->GetController() != NULL || actor->GetBoundary() == NULL) {
+			continue;
+		}
+
+		MxBool claimed = FALSE;
+		LegoTranInfoListCursor cursor(m_tranInfoList);
+		LegoTranInfo* tranInfo;
+
+		while (cursor.Next(tranInfo)) {
+			if (tranInfo->m_animInfo != NULL && ModelExists(*tranInfo->m_animInfo, name)) {
+				claimed = TRUE;
+				break;
+			}
+		}
+
+		if (claimed) {
+			continue;
+		}
+
+		for (MxS32 i = 0; i < (MxS32) sizeOfArray(m_extras); i++) {
+			if (m_extras[i].roi == actor->GetROI()) {
+				MxS32 characterId = m_extras[i].m_characterId;
+
+				if (g_characters[characterId].m_unk0x07 && world->PlaceActor(actor) == SUCCESS) {
+					actor->GetBoundary()->AddActor(actor);
+					g_characters[characterId].m_unk0x07 = FALSE;
+
+					MxS32 vehicleId = g_characters[characterId].m_vehicleId;
+					if (vehicleId >= 0) {
+						g_vehicles[vehicleId].m_unk0x05 = m_extras[i].m_unk0x14;
+					}
+				}
+				break;
+			}
+		}
+	}
 }
