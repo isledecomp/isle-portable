@@ -561,6 +561,11 @@ inline MxU32 LegoExtraActor::CheckPresenterAndActorIntersections(
 
 void LegoExtraActor::ClearMaps()
 {
+	if (m_reassemblyAnimation != e_none) {
+		m_reassemblyAnimation = e_none;
+		m_actorState = c_initial;
+	}
+
 	delete m_assAnim;
 	m_assAnim = NULL;
 	delete m_disAnim;
