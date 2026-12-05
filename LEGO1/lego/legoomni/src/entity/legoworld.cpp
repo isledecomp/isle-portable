@@ -37,6 +37,9 @@ DECOMP_SIZE_ASSERT(LegoCacheSoundListCursor, 0x10)
 
 using namespace Extensions;
 
+// Defined in legoextraactor.cpp
+extern LegoWorld* g_reassemblyAnimWorld;
+
 // FUNCTION: LEGO1 0x1001ca40
 LegoWorld::LegoWorld() : m_pathControllerList(TRUE)
 {
@@ -104,6 +107,10 @@ void LegoWorld::Destroy(MxBool p_fromDestructor)
 	if (CurrentWorld() == this) {
 		ControlManager()->SetPresenterList(NULL);
 		SetCurrentWorld(NULL);
+	}
+
+	if (g_reassemblyAnimWorld == this) {
+		g_reassemblyAnimWorld = NULL;
 	}
 
 	m_pathControllerList.DeleteAll();
