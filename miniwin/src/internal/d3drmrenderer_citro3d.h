@@ -13,8 +13,8 @@ struct C3DTextureCacheEntry {
 	IDirect3DRMTexture* texture;
 	Uint32 version;
 	C3D_Tex c3dTex;
-	uint16_t width;
-	uint16_t height;
+	float uScale;
+	float vScale;
 };
 
 struct C3DMeshCacheEntry {
@@ -56,6 +56,7 @@ private:
 	void AddTextureDestroyCallback(Uint32 id, IDirect3DRMTexture* texture);
 	void AddMeshDestroyCallback(Uint32 id, IDirect3DRMMesh* mesh);
 	void StartFrame();
+	int PixelScaleX() const { return m_topScreen ? 2 : 1; }
 
 	D3DRMMATRIX4D m_projection;
 	SDL_Surface* m_renderedImage;
@@ -64,6 +65,7 @@ private:
 	std::vector<C3DMeshCacheEntry> m_meshs;
 	ViewportTransform m_viewportTransform;
 	std::vector<SceneLight> m_lights;
+	bool m_topScreen;
 };
 
 inline static void Citro3DRenderer_EnumDevice(LPD3DENUMDEVICESCALLBACK cb, void* ctx)

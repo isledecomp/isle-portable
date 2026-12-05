@@ -154,8 +154,8 @@ void Direct3DRMDevice2Impl::Resize()
 {
 	SDL_GetWindowSizeInPixels(DDWindow, &m_windowWidth, &m_windowHeight);
 #ifdef __3DS__
-	m_windowWidth = 320; // We are on the lower screen
-	m_windowHeight = 240;
+	m_windowWidth = m_renderer->GetWidth();
+	m_windowHeight = m_renderer->GetHeight();
 #endif
 	SDL_Log("Render resolution: %dx%d", m_windowWidth, m_windowHeight);
 	m_viewportTransform = CalculateViewportTransform(m_virtualWidth, m_virtualHeight, m_windowWidth, m_windowHeight);
@@ -197,10 +197,12 @@ bool Direct3DRMDevice2Impl::ConvertEventToRenderCoordinates(SDL_Event* event)
 	case SDL_EVENT_FINGER_DOWN:
 	case SDL_EVENT_FINGER_UP:
 	case SDL_EVENT_FINGER_CANCELED: {
+#ifndef __3DS__
 		float x = (event->tfinger.x * m_windowWidth - m_viewportTransform.offsetX) / m_viewportTransform.scale;
 		float y = (event->tfinger.y * m_windowHeight - m_viewportTransform.offsetY) / m_viewportTransform.scale;
 		event->tfinger.x = x / m_virtualWidth;
 		event->tfinger.y = y / m_virtualHeight;
+#endif
 		break;
 	}
 	}
