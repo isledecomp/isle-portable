@@ -741,7 +741,7 @@ void Citro3DRenderer::SetDither(bool dither)
 {
 }
 
-void Citro3DRenderer::Download(SDL_Surface* target)
+void Citro3DRenderer::Download(SDL_Surface* target, const SDL_Rect& rect)
 {
 	u16 width, height;
 	u8* fb = gfxGetFramebuffer(m_topScreen ? GFX_TOP : GFX_BOTTOM, GFX_LEFT, &width, &height);
@@ -785,12 +785,9 @@ void Citro3DRenderer::Download(SDL_Surface* target)
 
 	SDL_DestroySurface(convertedSurface);
 
-	SDL_Rect srcRect = {
-		static_cast<int>(m_viewportTransform.offsetX * PixelScaleX()),
-		static_cast<int>(m_viewportTransform.offsetY),
-		static_cast<int>(m_virtualWidth * m_viewportTransform.scale * PixelScaleX()),
-		static_cast<int>(m_virtualHeight * m_viewportTransform.scale),
-	};
+	SDL_Rect srcRect = ToWindowRect(rect);
+	srcRect.x *= PixelScaleX();
+	srcRect.w *= PixelScaleX();
 	SDL_Rect dstRect = {0, 0, target->w, target->h};
 	SDL_BlitSurfaceScaled(rotatedSurface, &srcRect, target, &dstRect, SDL_SCALEMODE_NEAREST);
 

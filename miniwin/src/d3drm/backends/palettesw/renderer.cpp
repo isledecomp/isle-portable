@@ -1535,20 +1535,13 @@ void Direct3DRMPaletteSWRenderer::SetPalette(SDL_Palette* palette)
 	}
 }
 
-void Direct3DRMPaletteSWRenderer::Download(SDL_Surface* target)
+void Direct3DRMPaletteSWRenderer::Download(SDL_Surface* target, const SDL_Rect& rect)
 {
 	if (!m_renderedImage || !target) {
 		return;
 	}
 
-	// Extract the viewport region (excluding pillarbox/letterbox borders)
-	// and scale it to fill the target, matching the software renderer.
-	SDL_Rect srcRect = {
-		static_cast<int>(m_viewportTransform.offsetX),
-		static_cast<int>(m_viewportTransform.offsetY),
-		static_cast<int>(m_virtualWidth * m_viewportTransform.scale),
-		static_cast<int>(m_virtualHeight * m_viewportTransform.scale),
-	};
+	SDL_Rect srcRect = ToWindowRect(rect);
 
 	if (m_palette) {
 		SDL_SetSurfacePalette(m_renderedImage, m_palette);

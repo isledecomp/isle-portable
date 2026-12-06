@@ -1529,16 +1529,13 @@ void Direct3DRMGlideRenderer::Draw2DImage(
 // Framebuffer readback
 // ---------------------------------------------------------------------------
 
-void Direct3DRMGlideRenderer::Download(SDL_Surface* target)
+void Direct3DRMGlideRenderer::Download(SDL_Surface* target, const SDL_Rect& rect)
 {
 	if (!target) {
 		return;
 	}
 
-	int srcX = static_cast<int>(m_viewportTransform.offsetX);
-	int srcY = static_cast<int>(m_viewportTransform.offsetY);
-	int srcW = static_cast<int>(m_virtualWidth * m_viewportTransform.scale);
-	int srcH = static_cast<int>(m_virtualHeight * m_viewportTransform.scale);
+	SDL_Rect srcRect = ToWindowRect(rect);
 
 	// Allocate temporary buffer for Glide LFB read (16-bit RGB565)
 	std::vector<Uint16> lfbBuffer(m_width * m_height);
@@ -1550,7 +1547,6 @@ void Direct3DRMGlideRenderer::Download(SDL_Surface* target)
 		SDL_CreateSurfaceFrom(m_width, m_height, SDL_PIXELFORMAT_RGB565, lfbBuffer.data(), m_width * 2);
 
 	if (glideSurface) {
-		SDL_Rect srcRect = {srcX, srcY, srcW, srcH};
 		SDL_BlitSurfaceScaled(glideSurface, &srcRect, target, nullptr, SDL_SCALEMODE_LINEAR);
 		SDL_DestroySurface(glideSurface);
 	}

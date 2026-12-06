@@ -355,3 +355,14 @@ HRESULT DirectDrawCreate(LPGUID lpGuid, LPDIRECTDRAW* lplpDD, IUnknown* pUnkOute
 	*lplpDD = new DirectDrawImpl;
 	return DD_OK;
 }
+
+HRESULT DirectDrawImpl::GetFrameRect(LPRECT lpRect) const
+{
+	if (!DDRenderer) {
+		return DDERR_GENERIC;
+	}
+
+	SDL_Rect rect = DDRenderer->GetFrameRect();
+	*lpRect = {rect.x, rect.y, rect.x + rect.w, rect.y + rect.h};
+	return DD_OK;
+}

@@ -71,6 +71,7 @@ struct DirectDrawImpl : public IDirectDraw2, public IDirect3D2, public IDirect3D
 		return DD_OK;
 	}
 	D3DRenderStyle GetRenderStyle() const override { return m_renderStyle; }
+	HRESULT GetFrameRect(LPRECT lpRect) const override;
 
 private:
 	FrameBufferImpl* m_frameBuffer = nullptr;

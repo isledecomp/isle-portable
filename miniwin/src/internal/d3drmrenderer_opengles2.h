@@ -80,7 +80,7 @@ public:
 	void Clear(float r, float g, float b) override;
 	void Flip() override;
 	void Draw2DImage(Uint32 textureId, const SDL_Rect& srcRect, const SDL_Rect& dstRect, FColor color) override;
-	void Download(SDL_Surface* target) override;
+	void Download(SDL_Surface* target, const SDL_Rect& rect) override;
 	void SetDither(bool dither) override;
 
 private:
@@ -125,7 +125,6 @@ private:
 	GLint m_lightingModelLoc;
 	GLint m_affineColorLoc;
 	GLint m_flatLoc;
-	ViewportTransform m_viewportTransform;
 };
 
 inline static void OpenGLES2Renderer_EnumDevice(const IDirect3DMiniwin* d3d, LPD3DENUMDEVICESCALLBACK cb, void* ctx)

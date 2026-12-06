@@ -282,7 +282,7 @@ void DirectX9Renderer::SetDither(bool dither)
 {
 }
 
-void DirectX9Renderer::Download(SDL_Surface* target)
+void DirectX9Renderer::Download(SDL_Surface* target, const SDL_Rect& rect)
 {
-	Actual_Download(target);
+	Actual_Download(target, ToWindowRect(rect));
 }

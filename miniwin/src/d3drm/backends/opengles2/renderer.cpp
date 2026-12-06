@@ -997,19 +997,15 @@ void OpenGLES2Renderer::Draw2DImage(Uint32 textureId, const SDL_Rect& srcRect, c
 	glDisable(GL_SCISSOR_TEST);
 }
 
-void OpenGLES2Renderer::Download(SDL_Surface* target)
+void OpenGLES2Renderer::Download(SDL_Surface* target, const SDL_Rect& rect)
 {
 	glFinish();
 
 	glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
 	glReadPixels(0, 0, m_width, m_height, GL_RGBA, GL_UNSIGNED_BYTE, m_renderedImage->pixels);
 
-	SDL_Rect srcRect = {
-		static_cast<int>(m_viewportTransform.offsetX),
-		static_cast<int>(m_viewportTransform.offsetY),
-		static_cast<int>(target->w * m_viewportTransform.scale),
-		static_cast<int>(target->h * m_viewportTransform.scale),
-	};
+	SDL_Rect srcRect = ToWindowRect(rect);
+	srcRect.y = m_height - srcRect.y - srcRect.h;
 
 	SDL_Surface* bufferClone = SDL_CreateSurface(target->w, target->h, SDL_PIXELFORMAT_RGBA32);
 	if (!bufferClone) {

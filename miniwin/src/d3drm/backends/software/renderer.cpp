@@ -1108,14 +1108,9 @@ void Direct3DRMSoftwareRenderer::SetPalette(SDL_Palette* palette)
 	}
 }
 
-void Direct3DRMSoftwareRenderer::Download(SDL_Surface* target)
+void Direct3DRMSoftwareRenderer::Download(SDL_Surface* target, const SDL_Rect& rect)
 {
-	SDL_Rect srcRect = {
-		static_cast<int>(m_viewportTransform.offsetX),
-		static_cast<int>(m_viewportTransform.offsetY),
-		static_cast<int>(m_virtualWidth * m_viewportTransform.scale),
-		static_cast<int>(m_virtualHeight * m_viewportTransform.scale),
-	};
+	SDL_Rect srcRect = ToWindowRect(rect);
 
 	SDL_BlitSurfaceScaled(m_renderedImage, &srcRect, target, nullptr, SDL_SCALEMODE_LINEAR);
 }

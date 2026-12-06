@@ -833,8 +833,7 @@ void Direct3DRMSDL3GPURenderer::Resize(int width, int height, const ViewportTran
 	// Setup texture GPU-to-CPU transfer
 	SDL_GPUTransferBufferCreateInfo downloadBufferInfo = {};
 	downloadBufferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
-	downloadBufferInfo.size =
-		((m_width - (m_viewportTransform.offsetX * 2)) * (m_height - (m_viewportTransform.offsetY * 2))) * 4;
+	downloadBufferInfo.size = m_width * m_height * 4;
 	m_downloadBuffer = SDL_CreateGPUTransferBuffer(m_device, &downloadBufferInfo);
 	if (!m_downloadBuffer) {
 		SDL_LogError(
@@ -945,11 +944,13 @@ void Direct3DRMSDL3GPURenderer::Draw2DImage(
 	scissor.y = static_cast<int>(std::round(dstRect.y * m_viewportTransform.scale + m_viewportTransform.offsetY));
 	scissor.w = static_cast<int>(std::round(dstRect.w * m_viewportTransform.scale));
 	scissor.h = static_cast<int>(std::round(dstRect.h * m_viewportTransform.scale));
-	SDL_SetGPUScissor(m_renderPass, &scissor);
-
-	SDL_DrawGPUIndexedPrimitives(m_renderPass, m_uiMeshCache.indexCount, 1, 0, 0, 0);
 
 	SDL_Rect fullViewport = {0, 0, m_width, m_height};
+	if (SDL_GetRectIntersection(&scissor, &fullViewport, &scissor)) {
+		SDL_SetGPUScissor(m_renderPass, &scissor);
+		SDL_DrawGPUIndexedPrimitives(m_renderPass, m_uiMeshCache.indexCount, 1, 0, 0, 0);
+	}
+
 	SDL_SetGPUScissor(m_renderPass, &fullViewport);
 }
 
@@ -957,7 +958,7 @@ void Direct3DRMSDL3GPURenderer::SetDither(bool dither)
 {
 }
 
-void Direct3DRMSDL3GPURenderer::Download(SDL_Surface* target)
+void Direct3DRMSDL3GPURenderer::Download(SDL_Surface* target, const SDL_Rect& rect)
 {
 	if (!m_cmdbuf) {
 		StartRenderPass(0, 0, 0, false);
@@ -967,15 +968,14 @@ void Direct3DRMSDL3GPURenderer::Download(SDL_Surface* target)
 		m_renderPass = nullptr;
 	}
 
-	const int offsetX = static_cast<int>(m_viewportTransform.offsetX);
-	const int offsetY = static_cast<int>(m_viewportTransform.offsetY);
-	const int width = m_width - offsetX * 2;
-	const int height = m_height - offsetY * 2;
+	const SDL_Rect srcRect = ToWindowRect(rect);
+	const int width = srcRect.w;
+	const int height = srcRect.h;
 
 	SDL_GPUTextureRegion region = {};
 	region.texture = m_transferTexture;
-	region.x = offsetX;
-	region.y = offsetY;
+	region.x = srcRect.x;
+	region.y = srcRect.y;
 	region.w = width;
 	region.h = height;
 	region.d = 1;
