@@ -123,7 +123,13 @@ HRESULT DirectDrawImpl::CreateSurface(
 	if (width == 0 || height == 0) {
 		return DDERR_INVALIDPARAMS;
 	}
-	*lplpDDSurface = static_cast<IDirectDrawSurface*>(new DirectDrawSurfaceImpl(width, height, format));
+	auto* surface = new DirectDrawSurfaceImpl(width, height, format);
+	if (!surface->m_surface) {
+		surface->Release();
+		return DDERR_OUTOFMEMORY;
+	}
+
+	*lplpDDSurface = static_cast<IDirectDrawSurface*>(surface);
 	return DD_OK;
 }
 
