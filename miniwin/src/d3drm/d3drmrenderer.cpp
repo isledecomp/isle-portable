@@ -109,7 +109,7 @@ Direct3DRMRenderer* CreateDirect3DRMRenderer(
 #endif
 #ifdef USE_CITRO3D
 	if (SDL_memcmp(guid, &Citro3D_GUID, sizeof(GUID)) == 0) {
-		return new Citro3DRenderer(DDSDesc.dwWidth, DDSDesc.dwHeight);
+		return new Citro3DRenderer(DDSDesc.dwWidth, DDSDesc.dwHeight, d3d->GetMSAASamples());
 	}
 #endif
 #ifdef USE_DIRECTX9
