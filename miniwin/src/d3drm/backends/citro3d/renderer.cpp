@@ -9,6 +9,11 @@
 #include <cstring>
 #include <vector>
 
+extern "C"
+{
+	u32 __ctru_linear_heap_size = 24 * 1024 * 1024;
+}
+
 static bool g_rendering = false;
 
 // C3D_FrameEnd only queues the frame; the GPU keeps reading vertex buffers and
@@ -415,7 +420,12 @@ C3DMeshCacheEntry C3DUploadMesh(const MeshGroup& meshGroup)
 	}
 
 	size_t vertexBufferSize = vertexUploadBuffer.size() * sizeof(D3DRMVERTEX);
-	cache.vbo = linearAlloc(vertexBufferSize);
+	cache.vbo = vertexBufferSize ? linearAlloc(vertexBufferSize) : nullptr;
+	if (!cache.vbo) {
+		cache.vertexCount = 0;
+		return cache;
+	}
+
 	memcpy(cache.vbo, vertexUploadBuffer.data(), vertexBufferSize);
 	cache.vertexCount = vertexUploadBuffer.size();
 
@@ -446,7 +456,7 @@ Uint32 Citro3DRenderer::GetMeshId(IDirect3DRMMesh* mesh, const MeshGroup* meshGr
 	for (Uint32 i = 0; i < m_meshs.size(); ++i) {
 		auto& cache = m_meshs[i];
 		if (cache.meshGroup == meshGroup) {
-			if (cache.version != meshGroup->version) {
+			if (cache.version != meshGroup->version || !cache.vbo) {
 				if (cache.vbo) {
 					g_pendingBufferFrees.push_back(cache.vbo);
 				}
@@ -600,6 +610,9 @@ void Citro3DRenderer::SubmitDraw(
 	C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER, uLoc_modelView, &modelView);
 
 	auto& mesh = m_meshs[meshId];
+	if (!mesh.vbo) {
+		return;
+	}
 
 	C3D_BufInfo* bufInfo = C3D_GetBufInfo();
 	BufInfo_Init(bufInfo);
