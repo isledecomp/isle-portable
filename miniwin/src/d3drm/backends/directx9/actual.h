@@ -79,4 +79,4 @@ void Actual_Resize(int width, int height, const ViewportTransform& viewportTrans
 void Actual_Clear(float r, float g, float b);
 uint32_t Actual_Flip();
 void Actual_Draw2DImage(IDirect3DTexture9* texture, const SDL_Rect& srcRect, const SDL_Rect& dstRect, FColor color);
-uint32_t Actual_Download(SDL_Surface* target);
+uint32_t Actual_Download(SDL_Surface* target, const SDL_Rect& srcRect);

@@ -1081,14 +1081,9 @@ void GXMRenderer::SetDither(bool dither)
 {
 }
 
-void GXMRenderer::Download(SDL_Surface* target)
+void GXMRenderer::Download(SDL_Surface* target, const SDL_Rect& rect)
 {
-	SDL_Rect srcRect = {
-		static_cast<int>(m_viewportTransform.offsetX),
-		static_cast<int>(m_viewportTransform.offsetY),
-		static_cast<int>(target->w * m_viewportTransform.scale),
-		static_cast<int>(target->h * m_viewportTransform.scale),
-	};
+	SDL_Rect srcRect = ToWindowRect(rect);
 	SDL_Surface* src = SDL_CreateSurfaceFrom(
 		VITA_GXM_SCREEN_WIDTH,
 		VITA_GXM_SCREEN_HEIGHT,

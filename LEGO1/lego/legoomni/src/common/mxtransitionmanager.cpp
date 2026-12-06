@@ -13,6 +13,8 @@
 #include "mxvideopresenter.h"
 
 #include <SDL3/SDL_timer.h>
+#include <miniwin/miniwind3d.h>
+#include <vector>
 
 DECOMP_SIZE_ASSERT(MxTransitionManager, 0x900)
 
@@ -211,10 +213,15 @@ void MxTransitionManager::DissolveTransition()
 	memset(&ddsd, 0, sizeof(ddsd));
 	ddsd.dwSize = sizeof(ddsd);
 
-	HRESULT res = m_ddSurface->Lock(NULL, &ddsd, DDLOCK_WAIT | DDLOCK_WRITEONLY, NULL);
+	RECT frameRect;
+	GetFrameRect(frameRect);
+	MxS32 frameWidth = frameRect.right - frameRect.left;
+	MxS32 frameHeight = frameRect.bottom - frameRect.top;
+
+	HRESULT res = m_ddSurface->Lock(&frameRect, &ddsd, DDLOCK_WAIT | DDLOCK_WRITEONLY, NULL);
 	if (res == DDERR_SURFACELOST) {
 		m_ddSurface->Restore();
-		res = m_ddSurface->Lock(NULL, &ddsd, DDLOCK_WAIT | DDLOCK_WRITEONLY, NULL);
+		res = m_ddSurface->Lock(&frameRect, &ddsd, DDLOCK_WAIT | DDLOCK_WRITEONLY, NULL);
 	}
 
 	if (res == DD_OK) {
@@ -236,18 +243,22 @@ void MxTransitionManager::DissolveTransition()
 				// By the end, every pixel gets hit.
 				MxS32 xShift = (m_randomShift[row] + col) % 640;
 
-				// Set the chosen pixel to black
-				if (ddsd.ddpfPixelFormat.dwRGBBitCount == 8) {
-					MxU8* surf = (MxU8*) ddsd.lpSurface + ddsd.lPitch * row + xShift;
-					*surf = 0;
-				}
-				else if (ddsd.ddpfPixelFormat.dwRGBBitCount == 16) {
-					MxU8* surf = (MxU8*) ddsd.lpSurface + ddsd.lPitch * row + xShift * 2;
-					*(MxU16*) surf = 0;
-				}
-				else {
-					MxU8* surf = (MxU8*) ddsd.lpSurface + ddsd.lPitch * row + xShift * 4;
-					*(MxU32*) surf = 0xFF000000;
+				for (MxS32 y = row * frameHeight / 480; y < (row + 1) * frameHeight / 480; y++) {
+					for (MxS32 x = xShift * frameWidth / 640; x < (xShift + 1) * frameWidth / 640; x++) {
+						// Set the chosen pixel to black
+						if (ddsd.ddpfPixelFormat.dwRGBBitCount == 8) {
+							MxU8* surf = (MxU8*) ddsd.lpSurface + ddsd.lPitch * y + x;
+							*surf = 0;
+						}
+						else if (ddsd.ddpfPixelFormat.dwRGBBitCount == 16) {
+							MxU8* surf = (MxU8*) ddsd.lpSurface + ddsd.lPitch * y + x * 2;
+							*(MxU16*) surf = 0;
+						}
+						else {
+							MxU8* surf = (MxU8*) ddsd.lpSurface + ddsd.lPitch * y + x * 4;
+							*(MxU32*) surf = 0xFF000000;
+						}
+					}
 				}
 			}
 		}
@@ -268,7 +279,10 @@ void MxTransitionManager::DissolveTransition()
 void MxTransitionManager::MosaicTransition()
 {
 	static LPDIRECTDRAWSURFACE g_transitionSurface = nullptr;
-	static MxU32 g_colors[64][48];
+	static std::vector<MxU32> g_colors;
+	static RECT g_mosaicRect;
+	static MxS32 g_columns;
+	static MxS32 g_rows;
 
 	if (m_animationTimer == 16) {
 		m_animationTimer = 0;
@@ -282,31 +296,41 @@ void MxTransitionManager::MosaicTransition()
 	else {
 		if (m_animationTimer == 0) {
 
+			RECT frameRect;
+			GetFrameRect(frameRect);
+
+			MxS32 left = (9 - frameRect.left) / 10;
+			MxS32 top = (9 - frameRect.top) / 10;
+			g_columns = SDL_min(64 + left + (frameRect.right - 640 + 9) / 10, 640);
+			g_rows = SDL_min(48 + top + (frameRect.bottom - 480 + 9) / 10, 480);
+			g_mosaicRect = {-left * 10, -top * 10, (g_columns - left) * 10, (g_rows - top) * 10};
+			g_colors.resize(g_columns * g_rows);
+
 			// Same init/shuffle steps as the dissolve transition, except that
 			// we are using big blocky pixels and only need 64 columns.
 			MxS32 i;
-			for (i = 0; i < 64; i++) {
+			for (i = 0; i < g_columns; i++) {
 				m_columnOrder[i] = i;
 			}
 
-			for (i = 0; i < 64; i++) {
-				MxS32 swap = SDL_rand(64);
+			for (i = 0; i < g_columns; i++) {
+				MxS32 swap = SDL_rand(g_columns);
 				MxU16 t = m_columnOrder[i];
 				m_columnOrder[i] = m_columnOrder[swap];
 				m_columnOrder[swap] = t;
 			}
 
 			// The same is true here. We only need 48 rows.
-			for (i = 0; i < 48; i++) {
-				m_randomShift[i] = SDL_rand(64);
+			for (i = 0; i < g_rows; i++) {
+				m_randomShift[i] = SDL_rand(g_columns);
 			}
 
 			DDSURFACEDESC srcDesc = {};
 			srcDesc.dwSize = sizeof(srcDesc);
-			HRESULT lockRes = m_ddSurface->Lock(NULL, &srcDesc, DDLOCK_WAIT | DDLOCK_READONLY, NULL);
+			HRESULT lockRes = m_ddSurface->Lock(&frameRect, &srcDesc, DDLOCK_WAIT | DDLOCK_READONLY, NULL);
 			if (lockRes == DDERR_SURFACELOST) {
 				m_ddSurface->Restore();
-				lockRes = m_ddSurface->Lock(NULL, &srcDesc, DDLOCK_WAIT | DDLOCK_READONLY, NULL);
+				lockRes = m_ddSurface->Lock(&frameRect, &srcDesc, DDLOCK_WAIT | DDLOCK_READONLY, NULL);
 			}
 
 			if (lockRes != DD_OK) {
@@ -315,11 +339,16 @@ void MxTransitionManager::MosaicTransition()
 
 			MxS32 bytesPerPixel = srcDesc.ddpfPixelFormat.dwRGBBitCount / 8;
 
-			for (MxS32 col = 0; col < 64; col++) {
-				for (MxS32 row = 0; row < 48; row++) {
-					MxS32 xBlock = (m_randomShift[row] + col) % 64;
-					MxS32 y = row * 10;
-					MxS32 x = xBlock * 10;
+			for (MxS32 col = 0; col < g_columns; col++) {
+				for (MxS32 row = 0; row < g_rows; row++) {
+					MxS32 xBlock = (m_randomShift[row] + col) % g_columns;
+					MxS32 y =
+						SDL_clamp(g_mosaicRect.top + row * 10 - frameRect.top, 0, frameRect.bottom - frameRect.top - 1);
+					MxS32 x = SDL_clamp(
+						g_mosaicRect.left + xBlock * 10 - frameRect.left,
+						0,
+						frameRect.right - frameRect.left - 1
+					);
 
 					MxU8* pixelPtr = (MxU8*) srcDesc.lpSurface + y * srcDesc.lPitch + x * bytesPerPixel;
 
@@ -336,7 +365,7 @@ void MxTransitionManager::MosaicTransition()
 						break;
 					}
 
-					g_colors[col][row] = pixel;
+					g_colors[col * g_rows + row] = pixel;
 				}
 			}
 
@@ -351,8 +380,8 @@ void MxTransitionManager::MosaicTransition()
 			DDSURFACEDESC tempDesc = {};
 			tempDesc.dwSize = sizeof(tempDesc);
 			tempDesc.dwFlags = DDSD_WIDTH | DDSD_HEIGHT | DDSD_PIXELFORMAT | DDSD_CAPS;
-			tempDesc.dwWidth = 64;
-			tempDesc.dwHeight = 48;
+			tempDesc.dwWidth = g_columns;
+			tempDesc.dwHeight = g_rows;
 			tempDesc.ddpfPixelFormat = mainDesc.ddpfPixelFormat;
 			tempDesc.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN;
 
@@ -397,21 +426,17 @@ void MxTransitionManager::MosaicTransition()
 			// Combine xShift with this value to target the correct location in the buffer.
 			MxS32 bytesPerPixel = ddsd.ddpfPixelFormat.dwRGBBitCount / 8;
 
-			for (MxS32 col = 0; col < 64; col++) {
+			for (MxS32 col = 0; col < g_columns; col++) {
 				// Select 4 columns on each tick
-				if (m_animationTimer * 4 > m_columnOrder[col]) {
+				if (m_columnOrder[col] * 16 / g_columns != m_animationTimer) {
 					continue;
 				}
 
-				if (m_animationTimer * 4 + 3 < m_columnOrder[col]) {
-					continue;
-				}
-
-				for (MxS32 row = 0; row < 48; row++) {
-					MxS32 x = (m_randomShift[row] + col) % 64;
+				for (MxS32 row = 0; row < g_rows; row++) {
+					MxS32 x = (m_randomShift[row] + col) % g_columns;
 					MxU8* dest = (MxU8*) ddsd.lpSurface + row * ddsd.lPitch + x * bytesPerPixel;
 
-					MxU32 source = g_colors[col][row];
+					MxU32 source = g_colors[col * g_rows + row];
 					switch (bytesPerPixel) {
 					case 1:
 						*dest = (MxU8) source;
@@ -429,8 +454,8 @@ void MxTransitionManager::MosaicTransition()
 			SetupCopyRect(&ddsd);
 			g_transitionSurface->Unlock(ddsd.lpSurface);
 
-			RECT srcRect = {0, 0, 64, 48};
-			m_ddSurface->Blt(&g_fullScreenRect, g_transitionSurface, &srcRect, DDBLT_WAIT | DDBLT_KEYSRC, NULL);
+			RECT srcRect = {0, 0, g_columns, g_rows};
+			m_ddSurface->Blt(&g_mosaicRect, g_transitionSurface, &srcRect, DDBLT_WAIT | DDBLT_KEYSRC, NULL);
 
 			m_animationTimer++;
 		}
@@ -447,10 +472,13 @@ void MxTransitionManager::WipeDownTransition()
 		return;
 	}
 
-	RECT fillRect = g_fullScreenRect;
+	RECT frameRect;
+	GetFrameRect(frameRect);
+
+	RECT fillRect = frameRect;
 	// For each of the 240 animation ticks, blank out two scanlines
 	// starting at the top of the screen.
-	fillRect.bottom = 2 * (m_animationTimer + 1);
+	fillRect.bottom = frameRect.top + (frameRect.bottom - frameRect.top) * (m_animationTimer + 1) / 240;
 
 	DDBLTFX bltFx = {};
 	bltFx.dwSize = sizeof(bltFx);
@@ -474,21 +502,30 @@ void MxTransitionManager::WindowsTransition()
 	bltFx.dwSize = sizeof(bltFx);
 	bltFx.dwFillColor = 0xFF000000;
 
-	int top = m_animationTimer;
-	int bottom = 480 - m_animationTimer - 1;
-	int left = m_animationTimer;
-	int right = 639 - m_animationTimer;
+	RECT frameRect;
+	GetFrameRect(frameRect);
+	int width = frameRect.right - frameRect.left;
+	int height = frameRect.bottom - frameRect.top;
 
-	RECT topRect = {0, top, 640, top + 1};
+	int top = frameRect.top + height * m_animationTimer / 480;
+	int topEnd = frameRect.top + height * (m_animationTimer + 1) / 480;
+	int bottom = frameRect.bottom - height * (m_animationTimer + 1) / 480;
+	int bottomEnd = frameRect.bottom - height * m_animationTimer / 480;
+	int left = frameRect.left + width * m_animationTimer / 640;
+	int leftEnd = frameRect.left + width * (m_animationTimer + 1) / 640;
+	int right = frameRect.right - width * (m_animationTimer + 1) / 640;
+	int rightEnd = frameRect.right - width * m_animationTimer / 640;
+
+	RECT topRect = {frameRect.left, top, frameRect.right, topEnd};
 	m_ddSurface->Blt(&topRect, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, &bltFx);
 
-	RECT bottomRect = {0, bottom, 640, bottom + 1};
+	RECT bottomRect = {frameRect.left, bottom, frameRect.right, bottomEnd};
 	m_ddSurface->Blt(&bottomRect, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, &bltFx);
 
-	RECT leftRect = {left, top + 1, left + 1, bottom};
+	RECT leftRect = {left, topEnd, leftEnd, bottom};
 	m_ddSurface->Blt(&leftRect, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, &bltFx);
 
-	RECT rightRect = {right, top + 1, right + 1, bottom};
+	RECT rightRect = {right, topEnd, rightEnd, bottom};
 	m_ddSurface->Blt(&rightRect, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, &bltFx);
 
 	m_animationTimer++;
@@ -662,4 +699,21 @@ void MxTransitionManager::SetupCopyRect(LPDDSURFACEDESC p_ddsc)
 void MxTransitionManager::configureMxTransitionManager(TransitionType p_transitionManagerConfig)
 {
 	g_transitionManagerConfig = p_transitionManagerConfig;
+}
+
+void MxTransitionManager::GetFrameRect(RECT& p_rect)
+{
+	p_rect = g_fullScreenRect;
+
+	IDirect3DMiniwin* miniwind3d = nullptr;
+	if (MVideoManager()->GetDirectDraw()->QueryInterface(IID_IDirect3DMiniwin, (void**) &miniwind3d) == DD_OK) {
+		RECT frameRect;
+		if (miniwind3d->GetFrameRect(&frameRect) == DD_OK) {
+			p_rect.left = SDL_min(frameRect.left, g_fullScreenRect.left);
+			p_rect.top = SDL_min(frameRect.top, g_fullScreenRect.top);
+			p_rect.right = SDL_max(frameRect.right, g_fullScreenRect.right);
+			p_rect.bottom = SDL_max(frameRect.bottom, g_fullScreenRect.bottom);
+		}
+		miniwind3d->Release();
+	}
 }

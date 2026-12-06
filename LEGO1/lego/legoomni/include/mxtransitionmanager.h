@@ -71,6 +71,7 @@ private:
 
 	void SubmitCopyRect(LPDDSURFACEDESC p_ddsc);
 	void SetupCopyRect(LPDDSURFACEDESC p_ddsc);
+	void GetFrameRect(RECT& p_rect);
 
 	MxVideoPresenter* m_waitIndicator; // 0x08
 	RECT m_copyRect;                   // 0x0c

@@ -394,16 +394,12 @@ void OpenGL1Renderer::SetDither(bool dither)
 	GL11_SetDither(dither);
 }
 
-void OpenGL1Renderer::Download(SDL_Surface* target)
+void OpenGL1Renderer::Download(SDL_Surface* target, const SDL_Rect& rect)
 {
 	GL11_Download(m_renderedImage);
 
-	SDL_Rect srcRect = {
-		static_cast<int>(m_viewportTransform.offsetX),
-		static_cast<int>(m_viewportTransform.offsetY),
-		static_cast<int>(target->w * m_viewportTransform.scale),
-		static_cast<int>(target->h * m_viewportTransform.scale),
-	};
+	SDL_Rect srcRect = ToWindowRect(rect);
+	srcRect.y = m_height - srcRect.y - srcRect.h;
 
 	SDL_Surface* bufferClone = SDL_CreateSurface(target->w, target->h, SDL_PIXELFORMAT_RGBA32);
 	if (!bufferClone) {

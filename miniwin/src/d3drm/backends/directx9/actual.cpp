@@ -439,7 +439,7 @@ void Actual_Draw2DImage(IDirect3DTexture9* texture, const SDL_Rect& srcRect, con
 	g_device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, quad, sizeof(Vertex));
 }
 
-uint32_t Actual_Download(SDL_Surface* target)
+uint32_t Actual_Download(SDL_Surface* target, const SDL_Rect& srcRect)
 {
 	IDirect3DSurface9* backBuffer;
 	HRESULT hr = g_device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &backBuffer);
@@ -481,19 +481,6 @@ uint32_t Actual_Download(SDL_Surface* target)
 		sysMemSurface->UnlockRect();
 		sysMemSurface->Release();
 		return E_FAIL;
-	}
-
-	float srcAspect = static_cast<float>(g_width) / g_height;
-	float dstAspect = static_cast<float>(target->w) / target->h;
-
-	SDL_Rect srcRect;
-	if (srcAspect > dstAspect) {
-		int cropWidth = static_cast<int>(g_height * dstAspect);
-		srcRect = {(g_width - cropWidth) / 2, 0, cropWidth, g_height};
-	}
-	else {
-		int cropHeight = static_cast<int>(g_width / dstAspect);
-		srcRect = {0, (g_height - cropHeight) / 2, g_width, cropHeight};
 	}
 
 	if (SDL_BlitSurfaceScaled(srcSurface, &srcRect, target, nullptr, SDL_SCALEMODE_NEAREST)) {

@@ -39,9 +39,15 @@ struct FrameBufferImpl : public IDirectDrawSurface3 {
 	bool IsIndex8() const { return m_transferBuffer->m_surface->format == SDL_PIXELFORMAT_INDEX8; }
 
 private:
+	bool IsFrameRect(const RECT* rect) const;
+	DirectDrawSurfaceImpl* PrepareLockSurface(const RECT* rect);
+
 	uint32_t m_virtualWidth;
 	uint32_t m_virtualHeight;
 	bool m_readOnlyLock;
 	DirectDrawSurfaceImpl* m_transferBuffer;
+	DirectDrawSurfaceImpl* m_frameBuffer = nullptr;
+	DirectDrawSurfaceImpl* m_lockedSurface = nullptr;
+	RECT m_lockedRect = {};
 	IDirectDrawPalette* m_palette = nullptr;
 };

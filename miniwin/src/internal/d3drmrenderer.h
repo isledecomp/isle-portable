@@ -55,18 +55,20 @@ public:
 	virtual void Clear(float r, float g, float b) = 0;
 	virtual void Flip() = 0;
 	virtual void Draw2DImage(Uint32 textureId, const SDL_Rect& srcRect, const SDL_Rect& dstRect, FColor color) = 0;
-	virtual void Download(SDL_Surface* target) = 0;
+	virtual void Download(SDL_Surface* target, const SDL_Rect& rect) = 0;
 	virtual void SetDither(bool dither) = 0;
 	virtual void SetPalette(SDL_Palette* palette) {}
 	virtual bool UsesPalettedSurfaces() const { return false; }
+	SDL_Rect GetFrameRect() const;
 
 protected:
 	using DestroyCallback = void (*)(Direct3DRMRenderer* renderer, Uint32 id);
 	void RegisterDestroyCallback(IDirect3DRMObject* object, Uint32 id, DestroyCallback callback);
+	SDL_Rect ToWindowRect(const SDL_Rect& rect) const;
 
 	int m_width, m_height;
 	int m_virtualWidth, m_virtualHeight;
-	ViewportTransform m_viewportTransform;
+	ViewportTransform m_viewportTransform = {1.0f, 0.0f, 0.0f};
 
 private:
 	struct DestroyCallbackContext {

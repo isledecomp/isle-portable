@@ -19,6 +19,9 @@ FrameBufferImpl::FrameBufferImpl(DWORD virtualWidth, DWORD virtualHeight)
 FrameBufferImpl::~FrameBufferImpl()
 {
 	m_transferBuffer->Release();
+	if (m_frameBuffer) {
+		m_frameBuffer->Release();
+	}
 	if (m_palette) {
 		m_palette->Release();
 	}
@@ -183,17 +186,23 @@ HRESULT FrameBufferImpl::Lock(LPRECT lpDestRect, DDSURFACEDESC* lpDDSurfaceDesc,
 
 	m_readOnlyLock = (dwFlags & DDLOCK_READONLY) == DDLOCK_READONLY;
 
-	if ((dwFlags & DDLOCK_WRITEONLY) == DDLOCK_WRITEONLY) {
-		const SDL_PixelFormatDetails* details = SDL_GetPixelFormatDetails(m_transferBuffer->m_surface->format);
-		SDL_Palette* palette = m_palette ? static_cast<DirectDrawPaletteImpl*>(m_palette)->m_palette : nullptr;
-		Uint32 color = SDL_MapRGBA(details, palette, 0, 0, 0, 0);
-		SDL_FillSurfaceRect(m_transferBuffer->m_surface, nullptr, color);
-	}
-	else {
-		DDRenderer->Download(m_transferBuffer->m_surface);
+	m_lockedSurface = PrepareLockSurface(lpDestRect);
+	if (!m_lockedSurface) {
+		return DDERR_GENERIC;
 	}
 
-	m_transferBuffer->Lock(lpDestRect, lpDDSurfaceDesc, dwFlags, hEvent);
+	SDL_Surface* surface = m_lockedSurface->m_surface;
+	if ((dwFlags & DDLOCK_WRITEONLY) == DDLOCK_WRITEONLY) {
+		const SDL_PixelFormatDetails* details = SDL_GetPixelFormatDetails(surface->format);
+		SDL_Palette* palette = m_palette ? static_cast<DirectDrawPaletteImpl*>(m_palette)->m_palette : nullptr;
+		Uint32 color = SDL_MapRGBA(details, palette, 0, 0, 0, 0);
+		SDL_FillSurfaceRect(surface, nullptr, color);
+	}
+	else {
+		DDRenderer->Download(surface, ConvertRect(&m_lockedRect));
+	}
+
+	m_lockedSurface->Lock(lpDestRect, lpDDSurfaceDesc, dwFlags, hEvent);
 
 	return DD_OK;
 }
@@ -245,10 +254,57 @@ HRESULT FrameBufferImpl::SetPalette(LPDIRECTDRAWPALETTE lpDDPalette)
 
 HRESULT FrameBufferImpl::Unlock(LPVOID lpSurfaceData)
 {
-	m_transferBuffer->Unlock(lpSurfaceData);
+	if (!m_lockedSurface) {
+		return DDERR_GENERIC;
+	}
+
+	DirectDrawSurfaceImpl* surface = m_lockedSurface;
+	m_lockedSurface = nullptr;
+	surface->Unlock(lpSurfaceData);
 	if (!m_readOnlyLock) {
-		BltFast(0, 0, m_transferBuffer, nullptr, DDBLTFAST_WAIT);
+		Blt(&m_lockedRect, surface, nullptr, DDBLT_NONE, nullptr);
 	}
 
 	return DD_OK;
+}
+
+bool FrameBufferImpl::IsFrameRect(const RECT* rect) const
+{
+	return rect && (rect->left < 0 || rect->top < 0 || rect->right > (LONG) m_virtualWidth ||
+					rect->bottom > (LONG) m_virtualHeight);
+}
+
+DirectDrawSurfaceImpl* FrameBufferImpl::PrepareLockSurface(const RECT* rect)
+{
+	if (!IsFrameRect(rect)) {
+		m_lockedRect = {0, 0, (LONG) m_virtualWidth, (LONG) m_virtualHeight};
+		return m_transferBuffer;
+	}
+
+	int width = rect->right - rect->left;
+	int height = rect->bottom - rect->top;
+	if (width <= 0 || height <= 0) {
+		return nullptr;
+	}
+
+	SDL_PixelFormat format = m_transferBuffer->m_surface->format;
+	if (!m_frameBuffer || m_frameBuffer->m_surface->w != width || m_frameBuffer->m_surface->h != height ||
+		m_frameBuffer->m_surface->format != format) {
+		if (m_frameBuffer) {
+			m_frameBuffer->Release();
+		}
+		m_frameBuffer = new DirectDrawSurfaceImpl(width, height, format);
+		if (!m_frameBuffer->m_surface) {
+			m_frameBuffer->Release();
+			m_frameBuffer = nullptr;
+			return nullptr;
+		}
+	}
+
+	if (m_palette && format == SDL_PIXELFORMAT_INDEX8) {
+		SDL_SetSurfacePalette(m_frameBuffer->m_surface, static_cast<DirectDrawPaletteImpl*>(m_palette)->m_palette);
+	}
+
+	m_lockedRect = *rect;
+	return m_frameBuffer;
 }

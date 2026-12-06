@@ -53,6 +53,30 @@ void Direct3DRMRenderer::OnObjectDestroyed(IDirect3DRMObject* object, void* arg)
 	delete ctx;
 }
 
+SDL_Rect Direct3DRMRenderer::GetFrameRect() const
+{
+	const float epsilon = 0.01f;
+	float scale = m_viewportTransform.scale;
+	int left = -static_cast<int>(SDL_ceilf(m_viewportTransform.offsetX / scale - epsilon));
+	int top = -static_cast<int>(SDL_ceilf(m_viewportTransform.offsetY / scale - epsilon));
+	int right = static_cast<int>(SDL_ceilf((m_width - m_viewportTransform.offsetX) / scale - epsilon));
+	int bottom = static_cast<int>(SDL_ceilf((m_height - m_viewportTransform.offsetY) / scale - epsilon));
+	return {left, top, right - left, bottom - top};
+}
+
+SDL_Rect Direct3DRMRenderer::ToWindowRect(const SDL_Rect& rect) const
+{
+	int x0 = static_cast<int>(m_viewportTransform.offsetX + rect.x * m_viewportTransform.scale);
+	int y0 = static_cast<int>(m_viewportTransform.offsetY + rect.y * m_viewportTransform.scale);
+	int x1 = x0 + static_cast<int>(rect.w * m_viewportTransform.scale);
+	int y1 = y0 + static_cast<int>(rect.h * m_viewportTransform.scale);
+	x0 = SDL_clamp(x0, 0, m_width);
+	y0 = SDL_clamp(y0, 0, m_height);
+	x1 = SDL_clamp(x1, x0, m_width);
+	y1 = SDL_clamp(y1, y0, m_height);
+	return {x0, y0, x1 - x0, y1 - y0};
+}
+
 void Miniwin_SetupWindowCreateProperties(SDL_PropertiesID props)
 {
 #if (defined(USE_OPENGL1) || defined(USE_OPENGLES2) || defined(USE_OPENGLES3)) && !defined(__3DS__) &&                 \
