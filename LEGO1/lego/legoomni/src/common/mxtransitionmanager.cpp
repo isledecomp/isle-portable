@@ -194,11 +194,13 @@ void MxTransitionManager::DissolveTransition()
 		}
 
 		// ...then shuffle the list (to ensure that we hit each column once)
-		for (i = 0; i < 640; i++) {
+		MxU16* column = m_columnOrder;
+		for (i = 640; i > 0; i--) {
 			MxS32 swap = SDL_rand(640);
-			MxU16 t = m_columnOrder[i];
-			m_columnOrder[i] = m_columnOrder[swap];
+			MxU16 t = *column;
+			*column = m_columnOrder[swap];
 			m_columnOrder[swap] = t;
+			column++;
 		}
 
 		// For each scanline, pick a random X offset

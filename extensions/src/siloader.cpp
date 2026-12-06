@@ -81,7 +81,7 @@ std::optional<MxResult> SiLoaderExt::HandleStart(MxDSAction& p_action)
 
 		p_out.SetAtomId(p_object.first);
 		p_out.SetObjectId(p_object.second);
-		p_out.SetUnknown24(p_in.GetUnknown24());
+		p_out.SetInstance(p_in.GetInstance());
 		p_out.SetNotificationObject(p_in.GetNotificationObject());
 		p_out.SetOrigin(p_in.GetOrigin());
 		return Start(&p_out);
@@ -100,7 +100,7 @@ std::optional<MxResult> SiLoaderExt::HandleStart(MxDSAction& p_action)
 			MxResult result = start(key.second, p_action, action);
 
 			if (result == SUCCESS) {
-				p_action.SetUnknown24(action.GetUnknown24());
+				p_action.SetInstance(action.GetInstance());
 			}
 
 			return result;
@@ -118,7 +118,7 @@ std::optional<MxResult> SiLoaderExt::HandleStart(MxDSAction& p_action)
 				MxResult result = start(key.second, p_action, action);
 
 				if (result == SUCCESS) {
-					p_action.SetUnknown24(action.GetUnknown24());
+					p_action.SetInstance(action.GetInstance());
 				}
 
 				return result;
@@ -147,7 +147,7 @@ MxBool SiLoaderExt::HandleWorld(LegoWorld* p_world)
 
 		p_out.SetAtomId(p_object.first);
 		p_out.SetObjectId(p_object.second);
-		p_out.SetUnknown24(-1);
+		p_out.SetInstance(-1);
 		Start(&p_out);
 	};
 
@@ -175,7 +175,7 @@ MxBool SiLoaderExt::HandleEnable(LegoWorld* p_world, MxBool p_enable)
 
 			p_out.SetAtomId(p_object.first);
 			p_out.SetObjectId(p_object.second);
-			p_out.SetUnknown24(-1);
+			p_out.SetInstance(-1);
 			Start(&p_out);
 		};
 
@@ -192,7 +192,7 @@ MxBool SiLoaderExt::HandleEnable(LegoWorld* p_world, MxBool p_enable)
 				MxDSAction action;
 				action.SetAtomId(key.second.first);
 				action.SetObjectId(key.second.second);
-				action.SetUnknown24(-1);
+				action.SetInstance(-1);
 				DeleteObject(action);
 			}
 		}
@@ -224,7 +224,7 @@ std::optional<MxBool> SiLoaderExt::HandleDelete(MxDSAction& p_action)
 	auto deleteObject = [](const StreamObject& p_object, MxDSAction& p_in, MxDSAction& p_out) {
 		p_out.SetAtomId(p_object.first);
 		p_out.SetObjectId(p_object.second);
-		p_out.SetUnknown24(p_in.GetUnknown24());
+		p_out.SetInstance(p_in.GetInstance());
 		p_out.SetNotificationObject(p_in.GetNotificationObject());
 		p_out.SetOrigin(p_in.GetOrigin());
 		DeleteObject(p_out);
@@ -241,7 +241,7 @@ std::optional<MxBool> SiLoaderExt::HandleDelete(MxDSAction& p_action)
 		if (key.first == object) {
 			MxDSAction action;
 			deleteObject(key.second, p_action, action);
-			p_action.SetUnknown24(action.GetUnknown24());
+			p_action.SetInstance(action.GetInstance());
 			return TRUE;
 		}
 	}
@@ -259,7 +259,7 @@ MxBool SiLoaderExt::HandleEndAction(MxEndActionNotificationParam& p_param)
 
 		p_out.SetAtomId(p_object.first);
 		p_out.SetObjectId(p_object.second);
-		p_out.SetUnknown24(-1);
+		p_out.SetInstance(-1);
 		p_out.SetNotificationObject(p_in.GetNotificationObject());
 		p_out.SetOrigin(p_in.GetOrigin());
 		p_out.AppendExtra(sizeof(prependedMarker), prependedMarker);

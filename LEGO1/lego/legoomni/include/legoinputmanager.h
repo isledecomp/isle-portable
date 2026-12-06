@@ -130,8 +130,8 @@ public:
 	void SetWorld(LegoWorld* p_world);
 	void ClearWorld();
 
-	void SetUnknown335(MxBool p_unk0x335) { m_unk0x335 = p_unk0x335; }
-	void SetUnknown336(MxBool p_unk0x336) { m_unk0x336 = p_unk0x336; }
+	void SetButtonDownAsSpace(MxBool p_buttonDownAsSpace) { m_buttonDownAsSpace = p_buttonDownAsSpace; }
+	void SetSpaceKeyEnabled(MxBool p_spaceKeyEnabled) { m_spaceKeyEnabled = p_spaceKeyEnabled; }
 
 	MxBool GetWasd() { return m_wasd; }
 	void SetWasd(MxBool p_wasd) { m_wasd = p_wasd; }
@@ -140,7 +140,7 @@ public:
 	void DisableInputProcessing()
 	{
 		m_inputProcessingDisabled = TRUE;
-		m_unk0x336 = FALSE;
+		m_spaceKeyEnabled = FALSE;
 	}
 
 	// FUNCTION: BETA10 0x10031ba0
@@ -200,9 +200,9 @@ private:
 	LegoControlManager* m_controlManager; // 0x84
 	MxBool m_inputProcessingDisabled;     // 0x88
 	const bool* m_keyboardState;
-	MxBool m_unk0x195; // 0x195
-	MxBool m_unk0x335; // 0x335
-	MxBool m_unk0x336; // 0x336
+	MxBool m_unk0x195;          // 0x195
+	MxBool m_buttonDownAsSpace; // 0x335
+	MxBool m_spaceKeyEnabled;   // 0x336
 
 	MxBool m_wasd;
 	TouchScheme m_touchScheme = e_none;

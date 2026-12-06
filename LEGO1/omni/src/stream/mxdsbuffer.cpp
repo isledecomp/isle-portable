@@ -21,9 +21,9 @@ MxDSBuffer::MxDSBuffer()
 	m_pIntoBuffer = NULL;
 	m_pIntoBuffer2 = NULL;
 	m_referenceCount = 0;
-	m_unk0x14 = 0;
+	m_startOffset = 0;
 	m_unk0x18 = 0;
-	m_unk0x1c = 0;
+	m_endOffset = 0;
 	m_writeOffset = 0;
 	m_bytesRemaining = 0;
 	m_mode = e_preallocated;
@@ -53,8 +53,8 @@ MxDSBuffer::~MxDSBuffer()
 		}
 	}
 
-	m_unk0x14 = 0;
-	m_unk0x1c = 0;
+	m_startOffset = 0;
+	m_endOffset = 0;
 }
 
 // FUNCTION: LEGO1 0x100c6640
@@ -117,7 +117,7 @@ MxResult MxDSBuffer::ProcessBuffer(
 
 	while ((data = (MxU8*) SkipToData())) {
 		if (*p_streamingAction != NULL) {
-			MxDSBuffer* buffer = (*p_streamingAction)->GetUnknowna0();
+			MxDSBuffer* buffer = (*p_streamingAction)->GetReadBuffer();
 
 			if (buffer->CalcBytesRemaining(data)) {
 				goto done;
@@ -131,7 +131,7 @@ MxResult MxDSBuffer::ProcessBuffer(
 					if (buffer->HasRef()) {
 						// Note: *p_streamingAction is always null in MxRamStreamProvider
 						((MxDiskStreamController*) p_controller)->InsertToList74(buffer);
-						(*p_streamingAction)->ClearUnknowna0();
+						(*p_streamingAction)->ClearReadBuffer();
 					}
 
 					((MxDiskStreamController*) p_controller)->DeleteStreamingAction(*p_streamingAction);
@@ -173,7 +173,7 @@ MxResult MxDSBuffer::CreateObject(
 		return FAILURE;
 	}
 
-	MxCore* header = ReadChunk(this, p_data, p_action->GetUnknown24());
+	MxCore* header = ReadChunk(this, p_data, p_action->GetInstance());
 
 	if (header == NULL) {
 		return FAILURE;
@@ -209,7 +209,7 @@ MxResult MxDSBuffer::StartPresenterFromAction(
 {
 	if (!m_parentRequest->GetAction()) {
 		p_objectheader->SetAtomId(p_action1->GetAtomId());
-		p_objectheader->SetUnknown28(p_action1->GetUnknown28());
+		p_objectheader->SetOriginPresenter(p_action1->GetOriginPresenter());
 		p_objectheader->SetNotificationObject(p_action1->GetNotificationObject());
 		p_objectheader->SetOrigin(p_action1->GetOrigin());
 		p_objectheader->SetTimeStarted(p_action1->GetTimeStarted());
@@ -299,7 +299,7 @@ MxResult MxDSBuffer::ParseChunk(
 		*flags = p_header->GetChunkFlags() & ~DS_CHUNK_SPLIT;
 
 		delete p_header;
-		(*p_streamingAction)->SetUnknowna0(buffer);
+		(*p_streamingAction)->SetReadBuffer(buffer);
 	}
 	else {
 		if (p_header->GetChunkFlags() & DS_CHUNK_END_OF_STREAM) {
@@ -310,7 +310,7 @@ MxResult MxDSBuffer::ParseChunk(
 					if (p_action->GetObjectId() == p_header->GetObjectId()) {
 						MxU32 val = p_controller->GetProvider()->GetBufferForDWords()[m_parentRequest->GetObjectId()];
 
-						m_parentRequest->SetUnknown94(val);
+						m_parentRequest->SetCurrentOffset(val);
 						m_parentRequest->SetBufferOffset(m_writeOffset * (val / m_writeOffset));
 
 						MxNextActionDataStart* data =
@@ -337,7 +337,7 @@ MxResult MxDSBuffer::ParseChunk(
 		}
 
 		if (p_header) {
-			if (p_header->SendChunk(p_controller->GetSubscriberList(), TRUE, p_action->GetUnknown24()) != SUCCESS) {
+			if (p_header->SendChunk(p_controller->GetSubscriberList(), TRUE, p_action->GetInstance()) != SUCCESS) {
 				delete p_header;
 			}
 		}
@@ -536,7 +536,7 @@ MxResult MxDSBuffer::CopyFrom(MxDSBuffer* p_buf)
 		result = SUCCESS;
 	}
 
-	m_unk0x1c = p_buf->m_unk0x1c;
+	m_endOffset = p_buf->m_endOffset;
 	return result;
 }
 
