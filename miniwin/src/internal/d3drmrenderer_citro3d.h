@@ -26,7 +26,7 @@ struct C3DMeshCacheEntry {
 
 class Citro3DRenderer : public Direct3DRMRenderer {
 public:
-	Citro3DRenderer(DWORD width, DWORD height);
+	Citro3DRenderer(DWORD width, DWORD height, DWORD msaaSamples);
 	~Citro3DRenderer() override;
 
 	void PushLights(const SceneLight* lightsArray, size_t count) override;

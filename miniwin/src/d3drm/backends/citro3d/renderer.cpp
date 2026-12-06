@@ -76,7 +76,7 @@ static bool IsWideModeSupported()
 	return model != CFG_MODEL_2DS;
 }
 
-Citro3DRenderer::Citro3DRenderer(DWORD width, DWORD height)
+Citro3DRenderer::Citro3DRenderer(DWORD width, DWORD height, DWORD msaaSamples)
 {
 	m_topScreen = SDL_GetBooleanProperty(SDL_GetGlobalProperties(), MINIWIN_PROP_N3DS_TOP_SCREEN_BOOLEAN, true) &&
 				  IsWideModeSupported();
@@ -91,14 +91,28 @@ Citro3DRenderer::Citro3DRenderer(DWORD width, DWORD height)
 	consoleInit(m_topScreen ? GFX_BOTTOM : GFX_TOP, nullptr);
 	C3D_Init(C3D_DEFAULT_CMDBUF_SIZE * 2);
 
-	m_renderTarget = C3D_RenderTargetCreate(m_height, m_width * PixelScaleX(), GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+	int rows = m_height;
+	int columns = m_width * PixelScaleX();
+	GX_TRANSFER_SCALE scaling = GX_TRANSFER_SCALE_NO;
+	if (msaaSamples > 1) {
+		rows *= 2;
+		if (m_topScreen) {
+			scaling = GX_TRANSFER_SCALE_X;
+		}
+		else {
+			columns *= 2;
+			scaling = GX_TRANSFER_SCALE_XY;
+		}
+	}
+
+	m_renderTarget = C3D_RenderTargetCreate(rows, columns, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
 	C3D_RenderTargetSetOutput(
 		m_renderTarget,
 		screen,
 		GFX_LEFT,
 		GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(0) | GX_TRANSFER_RAW_COPY(0) |
 			GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) |
-			GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO)
+			GX_TRANSFER_SCALING(scaling)
 	);
 
 	vshader_dvlb = DVLB_ParseFile((u32*) vshader_shbin, vshader_shbin_size);
