@@ -196,82 +196,71 @@ static int NearestPowerOfTwoClamp(int val)
 	return 1024;
 }
 
-static SDL_Surface* ConvertAndResizeSurface(
-	SDL_Surface* original,
-	bool isUI,
-	float scaleX,
-	float scaleY,
-	int& scaledW,
-	int& scaledH
-)
+static void EncodeTextureRows(const u8* src, int srcPitch, u8* dst, int width, int height, int firstRow, int numRows)
 {
-	if (!isUI) {
-		scaledW = original->w;
-		scaledH = original->h;
-		return SDL_ConvertSurface(original, SDL_PIXELFORMAT_RGBA8888);
-	}
-
-	scaleX = std::min(scaleX, 1.0f);
-	scaleY = std::min(scaleY, 1.0f);
-
-	scaledW = static_cast<int>(original->w * scaleX);
-	scaledH = static_cast<int>(original->h * scaleY);
-
-	int paddedW = NearestPowerOfTwoClamp(scaledW);
-	int paddedH = NearestPowerOfTwoClamp(scaledH);
-
-	SDL_Surface* padded = SDL_CreateSurface(paddedW, paddedH, SDL_PIXELFORMAT_RGBA8888);
-	if (!padded) {
-		return nullptr;
-	}
-
-	if (scaleX == 1.0f && scaleY == 1.0f) {
-		SDL_BlitSurface(original, nullptr, padded, nullptr);
-	}
-	else {
-		SDL_ScaleMode scaleMode = (scaleX >= 1.0f && scaleY >= 1.0f) ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR;
-		SDL_Rect dstRect = {0, 0, scaledW, scaledH};
-		SDL_BlitSurfaceScaled(original, nullptr, padded, &dstRect, scaleMode);
-	}
-
-	return padded;
-}
-
-static void EncodeTextureLayout(const u8* src, u8* dst, int width, int height)
-{
-	const int tileSize = 8;
-	const int bytesPerPixel = 4;
-
-	int tilesPerRow = (width + tileSize - 1) / tileSize;
-
 	static const uint8_t mortonLUT[64] = {0,  1,  4,  5,  16, 17, 20, 21, 2,  3,  6,  7,  18, 19, 22, 23,
 										  8,  9,  12, 13, 24, 25, 28, 29, 10, 11, 14, 15, 26, 27, 30, 31,
 										  32, 33, 36, 37, 48, 49, 52, 53, 34, 35, 38, 39, 50, 51, 54, 55,
 										  40, 41, 44, 45, 56, 57, 60, 61, 42, 43, 46, 47, 58, 59, 62, 63};
 
-	for (int tileY = 0; tileY < height; tileY += tileSize) {
-		for (int tileX = 0; tileX < width; tileX += tileSize) {
-			int tileIndex = (tileY / tileSize) * tilesPerRow + (tileX / tileSize);
-			tileIndex *= tileSize * tileSize;
+	int tilesPerRow = width / 8;
 
-			for (int y = 0; y < tileSize; ++y) {
-				for (int x = 0; x < tileSize; ++x) {
-					int srcX = tileX + x;
-					int srcY = tileY + y;
+	for (int row = 0; row < numRows; ++row) {
+		int y = height - 1 - (firstRow + row);
+		const u32* srcRow = (const u32*) (src + row * srcPitch);
+		u32* dstTiles = (u32*) dst + (y / 8) * tilesPerRow * 64;
+		const uint8_t* morton = &mortonLUT[(y % 8) * 8];
 
-					if (srcX >= width || srcY >= height) {
-						continue;
-					}
-
-					int morton = mortonLUT[y * tileSize + x];
-					int dstIndex = (tileIndex + morton) * bytesPerPixel;
-					int srcIndex = ((height - 1 - srcY) * width + srcX);
-
-					*(u32*) &dst[dstIndex] = ((u32*) src)[srcIndex];
-				}
-			}
+		for (int x = 0; x < width; ++x) {
+			dstTiles[(x / 8) * 64 + morton[x % 8]] = srcRow[x];
 		}
 	}
+}
+
+static bool EncodeScaledSurface(
+	SDL_Surface* original,
+	float scaleX,
+	float scaleY,
+	int scaledW,
+	int scaledH,
+	u8* dst,
+	int width,
+	int height
+)
+{
+	const int bandRows = 32;
+
+	SDL_Surface* band = SDL_CreateSurface(width, bandRows, SDL_PIXELFORMAT_RGBA8888);
+	if (!band) {
+		return false;
+	}
+
+	memset(dst, 0, width * height * 4);
+
+	bool unscaled = scaleX == 1.0f && scaleY == 1.0f;
+	SDL_ScaleMode scaleMode = (scaleX >= 1.0f && scaleY >= 1.0f) ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR;
+	int rows = std::min(scaledH, height);
+
+	for (int y = 0; y < rows; y += bandRows) {
+		int numRows = std::min(bandRows, rows - y);
+		SDL_FillSurfaceRect(band, nullptr, 0);
+
+		if (unscaled) {
+			SDL_Rect srcRect = {0, y, original->w, numRows};
+			SDL_BlitSurface(original, &srcRect, band, nullptr);
+		}
+		else {
+			int srcY = y * original->h / scaledH;
+			SDL_Rect srcRect = {0, srcY, original->w, (y + numRows) * original->h / scaledH - srcY};
+			SDL_Rect dstRect = {0, 0, scaledW, numRows};
+			SDL_BlitSurfaceScaled(original, &srcRect, band, &dstRect, scaleMode);
+		}
+
+		EncodeTextureRows((const u8*) band->pixels, band->pitch, dst, width, height, y, numRows);
+	}
+
+	SDL_DestroySurface(band);
+	return true;
 }
 
 static bool ConvertAndUploadTexture(
@@ -283,14 +272,26 @@ static bool ConvertAndUploadTexture(
 )
 {
 	C3D_Tex* tex = &entry->c3dTex;
-	int scaledW, scaledH;
-	SDL_Surface* resized = ConvertAndResizeSurface(originalSurface, isUI, scaleX, scaleY, scaledW, scaledH);
-	if (!resized) {
-		return false;
+	SDL_Surface* converted = nullptr;
+	int scaledW, scaledH, width, height;
+
+	if (isUI) {
+		scaleX = std::min(scaleX, 1.0f);
+		scaleY = std::min(scaleY, 1.0f);
+		scaledW = static_cast<int>(originalSurface->w * scaleX);
+		scaledH = static_cast<int>(originalSurface->h * scaleY);
+		width = NearestPowerOfTwoClamp(scaledW);
+		height = NearestPowerOfTwoClamp(scaledH);
+	}
+	else {
+		converted = SDL_ConvertSurface(originalSurface, SDL_PIXELFORMAT_RGBA8888);
+		if (!converted) {
+			return false;
+		}
+		scaledW = width = converted->w;
+		scaledH = height = converted->h;
 	}
 
-	int width = resized->w;
-	int height = resized->h;
 	entry->uScale = static_cast<float>(scaledW) / (originalSurface->w * width);
 	entry->vScale = static_cast<float>(scaledH) / (originalSurface->h * height);
 
@@ -311,33 +312,23 @@ static bool ConvertAndUploadTexture(
 	params.maxLevel = maxLevel;
 	params.type = GPU_TEX_2D;
 	if (!C3D_TexInitWithParams(tex, nullptr, params)) {
-		if (resized != originalSurface) {
-			SDL_DestroySurface(resized);
-		}
+		SDL_DestroySurface(converted);
 		return false;
 	}
-
-	uint8_t* tiledData = (uint8_t*) malloc(width * height * 4);
-	if (!tiledData) {
-		if (resized != originalSurface) {
-			SDL_DestroySurface(resized);
-		}
-		return false;
-	}
-
-	EncodeTextureLayout((const u8*) resized->pixels, tiledData, width, height);
-	if (resized != originalSurface) {
-		SDL_DestroySurface(resized);
-	}
-
-	C3D_TexUpload(tex, tiledData);
-	free(tiledData);
 
 	if (isUI) {
+		if (!EncodeScaledSurface(originalSurface, scaleX, scaleY, scaledW, scaledH, (u8*) tex->data, width, height)) {
+			C3D_TexDelete(tex);
+			return false;
+		}
+
 		C3D_TexSetFilter(tex, GPU_NEAREST, GPU_NEAREST);
 		C3D_TexSetWrap(tex, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE);
 	}
 	else {
+		EncodeTextureRows((const u8*) converted->pixels, converted->pitch, (u8*) tex->data, width, height, 0, height);
+		SDL_DestroySurface(converted);
+
 		C3D_TexSetFilter(tex, GPU_LINEAR, GPU_LINEAR);
 		C3D_TexSetWrap(tex, GPU_REPEAT, GPU_REPEAT);
 		C3D_TexSetFilterMipmap(tex, GPU_LINEAR);
