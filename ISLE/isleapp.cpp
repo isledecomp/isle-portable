@@ -300,7 +300,7 @@ IsleApp::~IsleApp()
 void IsleApp::Close()
 {
 	MxDSAction ds;
-	ds.SetUnknown24(-2);
+	ds.SetInstance(-2);
 
 	if (Lego()) {
 		GameState()->Save(0);
@@ -1624,7 +1624,7 @@ inline bool IsleApp::Tick()
 		}
 
 		ds.SetAtomId(stream->GetAtom());
-		ds.SetUnknown24(-1);
+		ds.SetInstance(-1);
 		ds.SetObjectId(0);
 		VideoManager()->EnableFullScreenMovie(TRUE, TRUE);
 
@@ -1635,7 +1635,7 @@ inline bool IsleApp::Tick()
 	}
 	else {
 		ds.SetAtomId(stream->GetAtom());
-		ds.SetUnknown24(-1);
+		ds.SetInstance(-1);
 		ds.SetObjectId(0);
 		if (Start(&ds) != SUCCESS) {
 			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open ISLE.si: Failed to start initial action");

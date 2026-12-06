@@ -19,7 +19,7 @@ using namespace Extensions::Common;
 // 1. No variable substitution -- we bypass the streaming pipeline, so the variable
 //    table lacks our entries. Direct name comparison instead.
 // 2. *-prefixed nodes search extraROIs -- the original's GetActorName() depends on
-//    presenter action context (m_action->GetUnknown24()). We search created extra
+//    presenter action context (m_action->GetInstance()). We search created extra
 //    ROIs directly.
 // 3. No LegoAnimStructMap dedup -- sequential indices, functionally correct.
 // Look up an animation node name in the alias map (case-insensitive).
