@@ -12,12 +12,13 @@
 #include "mxthread.h"
 
 #include <assert.h>
+#include <atomic>
 
 DECOMP_SIZE_ASSERT(MxDiskStreamProviderThread, 0x1c)
 DECOMP_SIZE_ASSERT(MxDiskStreamProvider, 0x60);
 
 // GLOBAL: LEGO1 0x10102878
-MxU32 g_unk0x10102878 = 0;
+std::atomic<MxU32> g_unk0x10102878(0);
 
 // FUNCTION: LEGO1 0x100d0f30
 MxResult MxDiskStreamProviderThread::Run()
