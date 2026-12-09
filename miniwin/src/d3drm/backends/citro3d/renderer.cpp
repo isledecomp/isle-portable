@@ -6,12 +6,59 @@
 #include "miniwin.h"
 #include "vshader_shbin.h"
 
+#include <algorithm>
 #include <cstring>
 #include <vector>
 
 extern "C"
 {
-	u32 __ctru_linear_heap_size = 24 * 1024 * 1024;
+	extern char* fake_heap_start;
+	extern char* fake_heap_end;
+	extern u32 __ctru_heap;
+	extern u32 __ctru_heap_size;
+	extern u32 __ctru_linear_heap;
+	extern u32 __ctru_linear_heap_size;
+
+	void __system_allocateHeaps()
+	{
+		Handle reslimit = 0;
+		if (R_FAILED(svcGetResourceLimit(&reslimit, CUR_PROCESS_HANDLE))) {
+			svcBreak(USERBREAK_PANIC);
+		}
+
+		s64 maxCommit = 0;
+		s64 currentCommit = 0;
+		ResourceLimitType reslimitType = RESLIMIT_COMMIT;
+		svcGetResourceLimitLimitValues(&maxCommit, reslimit, &reslimitType, 1);
+		svcGetResourceLimitCurrentValues(&currentCommit, reslimit, &reslimitType, 1);
+		svcCloseHandle(reslimit);
+
+		const u32 minLinearHeapSize = 24 * 1024 * 1024;
+		u32 remaining = (u32) (maxCommit - currentCommit) & ~0xFFF;
+		if (remaining < minLinearHeapSize) {
+			svcBreak(USERBREAK_PANIC);
+		}
+
+		__ctru_heap_size = std::min<u32>(remaining - minLinearHeapSize, OS_HEAP_AREA_END - OS_HEAP_AREA_BEGIN);
+		__ctru_linear_heap_size = remaining - __ctru_heap_size;
+
+		Result rc =
+			svcControlMemory(&__ctru_heap, OS_HEAP_AREA_BEGIN, 0, __ctru_heap_size, MEMOP_ALLOC, MEMPERM_READWRITE);
+		if (R_FAILED(rc)) {
+			svcBreak(USERBREAK_PANIC);
+		}
+
+		rc =
+			svcControlMemory(&__ctru_linear_heap, 0, 0, __ctru_linear_heap_size, MEMOP_ALLOC_LINEAR, MEMPERM_READWRITE);
+		if (R_FAILED(rc)) {
+			svcBreak(USERBREAK_PANIC);
+		}
+
+		mappableInit(OS_MAP_AREA_BEGIN, OS_MAP_AREA_END);
+
+		fake_heap_start = (char*) __ctru_heap;
+		fake_heap_end = fake_heap_start + __ctru_heap_size;
+	}
 }
 
 static bool g_rendering = false;
