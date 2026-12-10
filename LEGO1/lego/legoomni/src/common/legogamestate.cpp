@@ -898,18 +898,18 @@ void LegoGameState::SwitchArea(Area p_area)
 	Disable(TRUE, LegoOmni::c_disableInput | LegoOmni::c_disable3d);
 	BackgroundAudioManager()->Stop();
 	AnimationManager()->Suspend();
-	VideoManager()->SetUnk0x554(FALSE);
+	VideoManager()->SetThrottleFrameRate(FALSE);
 
 	switch (p_area) {
 	case e_isle:
 		InvokeAction(Extra::ActionType::e_opendisk, *g_isleScript, IsleScript::c__Isle, NULL);
 		break;
 	case e_infomain:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_infomainScript, InfomainScript::c__InfoMain, NULL);
 		break;
 	case e_infodoor:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_infodoorScript, InfodoorScript::c__StartUp, NULL);
 		break;
 	case e_infocenterExited:
@@ -942,7 +942,7 @@ void LegoGameState::SwitchArea(Area p_area)
 		InvokeAction(Extra::ActionType::e_start, *g_isleScript, IsleScript::c_ElevRide, NULL);
 		break;
 	case e_elevopen:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_start, *g_isleScript, IsleScript::c_ElevOpen, NULL);
 		break;
 	case e_seaview:
@@ -955,11 +955,11 @@ void LegoGameState::SwitchArea(Area p_area)
 		InvokeAction(Extra::ActionType::e_start, *g_isleScript, IsleScript::c_ElevDown, NULL);
 		break;
 	case e_regbook:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_regbookScript, RegbookScript::c__StartUp, NULL);
 		break;
 	case e_infoscor:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_infoscorScript, InfoscorScript::c__StartUp, NULL);
 		break;
 	case e_jetrace:
@@ -981,7 +981,7 @@ void LegoGameState::SwitchArea(Area p_area)
 		}
 		break;
 	case e_garage:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_garageScript, GarageScript::c__StartUp, NULL);
 		break;
 	case e_garadoor:
@@ -1015,7 +1015,7 @@ void LegoGameState::SwitchArea(Area p_area)
 		break;
 	}
 	case e_hospital:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_hospitalScript, HospitalScript::c__StartUp, NULL);
 		break;
 	case e_policeExited:
@@ -1031,7 +1031,7 @@ void LegoGameState::SwitchArea(Area p_area)
 			);
 		break;
 	case e_police:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_policeScript, PoliceScript::c__StartUp, NULL);
 		break;
 	case e_polidoor:
@@ -1039,19 +1039,19 @@ void LegoGameState::SwitchArea(Area p_area)
 		InvokeAction(Extra::ActionType::e_start, *g_isleScript, IsleScript::c_PoliDoor, NULL);
 		break;
 	case e_copterbuild:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_copterScript, CopterScript::c__StartUp, NULL);
 		break;
 	case e_dunecarbuild:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_dunecarScript, DunecarScript::c__StartUp, NULL);
 		break;
 	case e_jetskibuild:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_jetskiScript, JetskiScript::c__StartUp, NULL);
 		break;
 	case e_racecarbuild:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_racecarScript, RacecarScript::c__StartUp, NULL);
 		break;
 	case e_act2main: {
@@ -1079,14 +1079,14 @@ void LegoGameState::SwitchArea(Area p_area)
 		break;
 	}
 	case e_jukeboxw:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_jukeboxwScript, JukeboxwScript::c__StartUp, NULL);
 		break;
 	case e_jukeboxExterior:
 		LoadIsle();
 		break;
 	case e_histbook:
-		VideoManager()->SetUnk0x554(TRUE);
+		VideoManager()->SetThrottleFrameRate(TRUE);
 		InvokeAction(Extra::ActionType::e_opendisk, *g_histbookScript, HistbookScript::c__StartUp, NULL);
 		break;
 	default:

@@ -318,7 +318,7 @@ void ThirdPersonCameraExt::CancelPendingClick()
 	LegoInputManager* inputManager = InputManager();
 	if (inputManager) {
 		inputManager->StopAutoDragTimer();
-		inputManager->m_unk0x81 = FALSE;
+		inputManager->m_leftButtonDown = FALSE;
 	}
 }
 

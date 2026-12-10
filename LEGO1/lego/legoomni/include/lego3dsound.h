@@ -19,7 +19,7 @@ public:
 	MxResult Create(ma_sound* p_sound, const char* p_name, MxS32 p_volume);
 	virtual void Destroy();
 	MxU32 UpdatePosition(ma_sound* p_sound);
-	void FUN_10011a60(ma_sound* p_sound, const char* p_name);
+	void SetPositionSource(ma_sound* p_sound, const char* p_name);
 	void Reset();
 	MxS32 SetDistance(MxS32 p_min, MxS32 p_max);
 

@@ -86,7 +86,7 @@ MxResult GasStation::Create(MxDSAction& p_dsAction)
 		m_state->m_state = GasStationState::e_unknown4;
 	}
 	else {
-		m_state->m_state = GasStationState::e_unknown3;
+		m_state->m_state = GasStationState::e_entered;
 	}
 
 	GameState()->m_currentArea = LegoGameState::e_garage;
@@ -403,7 +403,7 @@ MxLong GasStation::HandleControl(LegoControlManagerNotificationParam& p_param)
 		switch (p_param.m_clickedObjectId) {
 		case GarageScript::c_LeftArrow_Ctl:
 		case GarageScript::c_RightArrow_Ctl:
-			m_state->m_state = GasStationState::e_unknown0;
+			m_state->m_state = GasStationState::e_idle;
 			m_destLocation = LegoGameState::Area::e_garadoor;
 
 			m_state->StopActions();
@@ -412,7 +412,7 @@ MxLong GasStation::HandleControl(LegoControlManagerNotificationParam& p_param)
 			TransitionManager()->StartTransition(MxTransitionManager::e_mosaic, 50, FALSE, FALSE);
 			break;
 		case GarageScript::c_Info_Ctl:
-			m_state->m_state = GasStationState::e_unknown0;
+			m_state->m_state = GasStationState::e_idle;
 			m_destLocation = LegoGameState::Area::e_infomain;
 
 			m_state->StopActions();
@@ -421,7 +421,7 @@ MxLong GasStation::HandleControl(LegoControlManagerNotificationParam& p_param)
 			TransitionManager()->StartTransition(MxTransitionManager::e_mosaic, 50, FALSE, FALSE);
 			break;
 		case GarageScript::c_Buggy_Ctl:
-			m_state->m_state = GasStationState::e_unknown0;
+			m_state->m_state = GasStationState::e_idle;
 			m_destLocation = LegoGameState::Area::e_dunecarbuild;
 
 			m_state->StopActions();
@@ -499,7 +499,7 @@ MxBool GasStation::Escape()
 {
 	m_radio.Stop();
 	m_state->StopActions();
-	m_state->m_state = GasStationState::e_unknown0;
+	m_state->m_state = GasStationState::e_idle;
 	m_destLocation = LegoGameState::Area::e_infomain;
 	return TRUE;
 }

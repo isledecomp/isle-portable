@@ -30,12 +30,12 @@ void LegoCacheSound::Init()
 	SDL_zero(m_buffer);
 	SDL_zero(m_cacheSound);
 	m_data = NULL;
-	m_unk0x58 = FALSE;
+	m_isPlaying = FALSE;
 	memset(&m_wfx, 0, sizeof(m_wfx));
 	m_looping = TRUE;
-	m_unk0x6a = FALSE;
+	m_suspended = FALSE;
 	m_volume = 79;
-	m_unk0x70 = FALSE;
+	m_justStarted = FALSE;
 	m_muted = FALSE;
 }
 
@@ -87,7 +87,7 @@ MxResult LegoCacheSound::Create(
 		return FAILURE;
 	}
 
-	m_unk0x48 = GetBaseFilename(p_mediaSrcPath);
+	m_name = GetBaseFilename(p_mediaSrcPath);
 	m_wfx = p_pwfx;
 	return SUCCESS;
 }
@@ -123,7 +123,7 @@ LegoCacheSound* LegoCacheSound::Clone()
 	LegoCacheSound* pnew = new LegoCacheSound();
 	assert(pnew);
 
-	MxResult result = pnew->Create(m_wfx, m_unk0x48, m_volume, m_data, m_dataSize);
+	MxResult result = pnew->Create(m_wfx, m_name, m_volume, m_data, m_dataSize);
 	if (result == SUCCESS) {
 		return pnew;
 	}
@@ -141,11 +141,11 @@ MxResult LegoCacheSound::Play(const char* p_name, MxBool p_looping)
 		return FAILURE;
 	}
 
-	m_unk0x6a = FALSE;
-	m_sound.FUN_10011a60(m_cacheSound, p_name);
+	m_suspended = FALSE;
+	m_sound.SetPositionSource(m_cacheSound, p_name);
 
 	if (p_name != NULL) {
-		m_unk0x74 = p_name;
+		m_playingName = p_name;
 	}
 
 	if (ma_sound_seek_to_pcm_frame(m_cacheSound, 0) != MA_SUCCESS) {
@@ -165,8 +165,8 @@ MxResult LegoCacheSound::Play(const char* p_name, MxBool p_looping)
 		m_looping = TRUE;
 	}
 
-	m_unk0x58 = TRUE;
-	m_unk0x70 = TRUE;
+	m_isPlaying = TRUE;
+	m_justStarted = TRUE;
 	return SUCCESS;
 }
 
@@ -176,54 +176,54 @@ void LegoCacheSound::Stop()
 {
 	ma_sound_stop(m_cacheSound);
 
-	m_unk0x58 = FALSE;
-	m_unk0x6a = FALSE;
+	m_isPlaying = FALSE;
+	m_suspended = FALSE;
 
 	m_sound.Reset();
-	if (m_unk0x74.GetLength() != 0) {
-		m_unk0x74 = "";
+	if (m_playingName.GetLength() != 0) {
+		m_playingName = "";
 	}
 }
 
 // FUNCTION: LEGO1 0x10006be0
 // FUNCTION: BETA10 0x10066d23
-void LegoCacheSound::FUN_10006be0()
+void LegoCacheSound::UpdatePlayback()
 {
 	if (!m_looping) {
-		if (m_unk0x70) {
+		if (m_justStarted) {
 			if (!ma_sound_is_playing(m_cacheSound)) {
 				return;
 			}
 
-			m_unk0x70 = FALSE;
+			m_justStarted = FALSE;
 		}
 
 		if (!ma_sound_is_playing(m_cacheSound)) {
 			ma_sound_stop(m_cacheSound);
 			m_sound.Reset();
-			if (m_unk0x74.GetLength() != 0) {
-				m_unk0x74 = "";
+			if (m_playingName.GetLength() != 0) {
+				m_playingName = "";
 			}
 
-			m_unk0x58 = FALSE;
+			m_isPlaying = FALSE;
 			return;
 		}
 	}
 
-	if (m_unk0x74.GetLength() == 0) {
+	if (m_playingName.GetLength() == 0) {
 		return;
 	}
 
 	if (!m_muted) {
 		if (!m_sound.UpdatePosition(m_cacheSound)) {
-			if (!m_unk0x6a) {
+			if (!m_suspended) {
 				ma_sound_stop(m_cacheSound);
-				m_unk0x6a = TRUE;
+				m_suspended = TRUE;
 			}
 		}
-		else if (m_unk0x6a) {
+		else if (m_suspended) {
 			ma_sound_start(m_cacheSound);
-			m_unk0x6a = FALSE;
+			m_suspended = FALSE;
 		}
 	}
 }

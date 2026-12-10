@@ -153,7 +153,7 @@ public:
 
 	void ProcessEvents();
 	MxBool ProcessOneEvent(LegoEventNotificationParam& p_param);
-	MxBool FUN_1005cdf0(LegoEventNotificationParam& p_param);
+	MxBool HandleInputEvent(LegoEventNotificationParam& p_param);
 	void GetKeyboardState();
 	MxResult GetNavigationKeyStates(MxU32& p_keyFlags);
 	MxResult GetNavigationTouchStates(MxU32& p_keyFlags);
@@ -192,15 +192,15 @@ private:
 	LegoEventQueue* m_eventQueue;         // 0x68
 	MxS32 m_x;                            // 0x6c
 	MxS32 m_y;                            // 0x70
-	MxS32 m_unk0x74;                      // 0x74
+	MxS32 m_dragThreshold;                // 0x74
 	SDL_TimerID m_autoDragTimerID;        // 0x78
 	UINT m_autoDragTime;                  // 0x7c
-	MxBool m_unk0x80;                     // 0x80
-	MxBool m_unk0x81;                     // 0x81
+	MxBool m_dragging;                    // 0x80
+	MxBool m_leftButtonDown;              // 0x81
 	LegoControlManager* m_controlManager; // 0x84
 	MxBool m_inputProcessingDisabled;     // 0x88
 	const bool* m_keyboardState;
-	MxBool m_unk0x195;          // 0x195
+	MxBool m_shiftDrag;         // 0x195
 	MxBool m_buttonDownAsSpace; // 0x335
 	MxBool m_spaceKeyEnabled;   // 0x336
 

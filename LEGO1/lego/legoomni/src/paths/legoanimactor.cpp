@@ -46,7 +46,7 @@ LegoAnimActorStruct::LegoAnimActorStruct(
 
 LegoAnimActorStruct::LegoAnimActorStruct(const LegoAnimActorStruct& p_other)
 	: m_worldSpeed(p_other.m_worldSpeed), m_AnimTreePtr(p_other.m_AnimTreePtr), m_numROIs(p_other.m_numROIs),
-	  m_unk0x10(p_other.m_unk0x10)
+	  m_distanceKeys(p_other.m_distanceKeys)
 {
 	m_roiMap = new LegoROI*[m_numROIs + 1];
 	memcpy(m_roiMap, p_other.m_roiMap, (m_numROIs + 1) * sizeof(LegoROI*));
@@ -67,8 +67,8 @@ LegoAnimActorStruct::~LegoAnimActorStruct()
 		}
 	}
 	delete[] m_roiMap;
-	for (MxU16 i = 0; i < m_unk0x10.size(); i++) {
-		delete m_unk0x10[i];
+	for (MxU16 i = 0; i < m_distanceKeys.size(); i++) {
+		delete m_distanceKeys[i];
 	}
 }
 
@@ -78,25 +78,26 @@ float LegoAnimActorStruct::GetDistance(float p_time)
 	unsigned int i;
 	float f;
 
-	if (m_unk0x10.size() == 0) {
+	if (m_distanceKeys.size() == 0) {
 		return 0.0f;
 	}
 
-	if (((LegoDistanceKey*) m_unk0x10.back())->GetTime() <= p_time) {
-		return ((LegoDistanceKey*) m_unk0x10.back())->GetDistance();
+	if (((LegoDistanceKey*) m_distanceKeys.back())->GetTime() <= p_time) {
+		return ((LegoDistanceKey*) m_distanceKeys.back())->GetDistance();
 	}
 
-	if (((LegoDistanceKey*) m_unk0x10.front())->GetTime() >= p_time) {
+	if (((LegoDistanceKey*) m_distanceKeys.front())->GetTime() >= p_time) {
 		return 0.0f;
 	}
 
-	for (i = 1; i < m_unk0x10.size(); i++) {
-		if (((LegoDistanceKey*) m_unk0x10[i])->GetTime() >= p_time) {
-			f = (p_time - ((LegoDistanceKey*) m_unk0x10[i - 1])->GetTime()) /
-				(((LegoDistanceKey*) m_unk0x10[i])->GetTime() - ((LegoDistanceKey*) m_unk0x10[i - 1])->GetTime());
-			return ((LegoDistanceKey*) m_unk0x10[i - 1])->GetDistance() +
-				   (((LegoDistanceKey*) m_unk0x10[i])->GetDistance() -
-					((LegoDistanceKey*) m_unk0x10[i - 1])->GetDistance()) *
+	for (i = 1; i < m_distanceKeys.size(); i++) {
+		if (((LegoDistanceKey*) m_distanceKeys[i])->GetTime() >= p_time) {
+			f = (p_time - ((LegoDistanceKey*) m_distanceKeys[i - 1])->GetTime()) /
+				(((LegoDistanceKey*) m_distanceKeys[i])->GetTime() -
+				 ((LegoDistanceKey*) m_distanceKeys[i - 1])->GetTime());
+			return ((LegoDistanceKey*) m_distanceKeys[i - 1])->GetDistance() +
+				   (((LegoDistanceKey*) m_distanceKeys[i])->GetDistance() -
+					((LegoDistanceKey*) m_distanceKeys[i - 1])->GetDistance()) *
 					   f;
 		}
 	}
@@ -116,11 +117,11 @@ float LegoAnimActorStruct::GetDuration()
 // FUNCTION: BETA10 0x1003df8c
 float LegoAnimActorStruct::GetTotalDistance()
 {
-	if (m_unk0x10.size() == 0) {
+	if (m_distanceKeys.size() == 0) {
 		return 0.0f;
 	}
 
-	return ((LegoDistanceKey*) m_unk0x10.back())->GetDistance();
+	return ((LegoDistanceKey*) m_distanceKeys.back())->GetDistance();
 }
 
 // FUNCTION: LEGO1 0x1001c140

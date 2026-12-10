@@ -502,9 +502,9 @@ void NetworkManager::EnforceDisableNPCs()
 
 	am->m_numAllowedExtras = 0;
 	am->m_enableCamAnims = FALSE;
-	am->m_unk0x400 = FALSE;
+	am->m_extrasEnabled = FALSE;
 
-	// Suppress build exit camera animations (triggered via FUN_10060dc0,
+	// Suppress build exit camera animations (triggered via StartAnimationForObject,
 	// which bypasses the m_enableCamAnims check)
 	static const char* buildStateNames[] =
 		{"LegoCopterBuildState", "LegoDuneCarBuildState", "LegoJetskiBuildState", "LegoRaceCarBuildState"};
@@ -524,7 +524,7 @@ void NetworkManager::EnforceDisableNPCs()
 	}
 
 	// Purge all extras including ambient NPCs (mama, papa, brickster)
-	// that are spawned by camera path triggers via FUN_10064380.
+	// that are spawned by camera path triggers via PlaceExtraActor.
 	// PurgeExtra(TRUE) deliberately skips mama/papa, so we purge manually.
 	for (MxS32 i = 0; i < (MxS32) sizeOfArray(am->m_extras); i++) {
 		if (am->m_extras[i].roi != nullptr) {
@@ -537,7 +537,7 @@ void NetworkManager::EnforceDisableNPCs()
 			CharacterManager()->ReleaseActor(am->m_extras[i].roi);
 			am->m_extras[i].roi = nullptr;
 			am->m_extras[i].m_characterId = -1;
-			am->m_unk0x414--;
+			am->m_extraCount--;
 		}
 	}
 }

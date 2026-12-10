@@ -38,7 +38,7 @@ void AudioPlayer::Tick(float p_elapsedMs, const char* p_roiName)
 			active.started = true;
 		}
 		if (active.started) {
-			active.sound->FUN_10006be0();
+			active.sound->UpdatePlayback();
 		}
 	}
 }
