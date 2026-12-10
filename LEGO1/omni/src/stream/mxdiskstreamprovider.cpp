@@ -43,14 +43,14 @@ MxDiskStreamProvider::MxDiskStreamProvider()
 {
 	m_pFile = NULL;
 	m_remainingWork = FALSE;
-	m_unk0x35 = FALSE;
+	m_workQueued = FALSE;
 }
 
 // FUNCTION: LEGO1 0x100d1240
 MxDiskStreamProvider::~MxDiskStreamProvider()
 {
 	MxDSObject* action;
-	m_unk0x35 = FALSE;
+	m_workQueued = FALSE;
 
 	do {
 		action = NULL;
@@ -122,7 +122,7 @@ void MxDiskStreamProvider::VTable0x20(MxDSAction* p_action)
 	MxDSObject* action;
 
 	if (p_action->GetObjectId() == -1) {
-		m_unk0x35 = FALSE;
+		m_workQueued = FALSE;
 
 		do {
 			action = NULL;
@@ -169,7 +169,7 @@ MxResult MxDiskStreamProvider::WaitForWorkToComplete()
 {
 	while (m_remainingWork) {
 		m_busySemaphore.Acquire();
-		if (m_unk0x35) {
+		if (m_workQueued) {
 			PerformWork();
 		}
 	}
@@ -209,7 +209,7 @@ MxResult MxDiskStreamProvider::QueueWork(MxDSStreamingAction* p_action)
 		m_list.PushBack(p_action);
 	}
 
-	m_unk0x35 = TRUE;
+	m_workQueued = TRUE;
 	m_busySemaphore.Release();
 	return SUCCESS;
 }

@@ -171,7 +171,7 @@ void ScenePlayer::SetupROIs(const AnimInfo* p_animInfo)
 			for (uint8_t m = 0; m < p_animInfo->m_modelCount; m++) {
 				if (p_animInfo->models[m].modelName &&
 					!SDL_strcasecmp(lowered.c_str(), p_animInfo->models[m].modelName) &&
-					p_animInfo->models[m].m_unk0x2c) {
+					p_animInfo->models[m].m_isVehicle) {
 					isVehicleActor = true;
 					break;
 				}

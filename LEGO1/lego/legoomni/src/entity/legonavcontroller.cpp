@@ -1171,7 +1171,7 @@ MxS32 g_nextAnimation = 0;
 MxU32 g_switchAct = FALSE;
 
 // GLOBAL: LEGO1 0x100f66bc
-LegoAnimationManager::PlayMode g_unk0x100f66bc = LegoAnimationManager::e_unk2;
+LegoAnimationManager::PlayMode g_playMode = LegoAnimationManager::e_noUserActor;
 
 // GLOBAL: LEGO1 0x100f66c0
 SDL_Keycode g_debugPassword[] = {
@@ -1794,7 +1794,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 			break;
 		}
 		case SDLK_SPACE: // Interrupt/end animations or free navigation
-			AnimationManager()->FUN_10061010(TRUE);
+			AnimationManager()->StopAnimations(TRUE);
 			break;
 		case SDLK_Z: { // Make nearby plants "dance"
 			LegoOmni* omni = Lego();
@@ -1965,11 +1965,11 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 							// Add to animation object ID offset
 							g_nextAnimation += key - '0';
 							g_animationCalcStep = 0;
-							AnimationManager()->FUN_10060dc0(
+							AnimationManager()->StartAnimationForObject(
 								g_nextAnimation,
 								NULL,
 								TRUE,
-								g_unk0x100f66bc,
+								g_playMode,
 								NULL,
 								TRUE,
 								TRUE,
@@ -1977,7 +1977,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 								TRUE
 							);
 
-							g_unk0x100f66bc = LegoAnimationManager::e_unk2;
+							g_playMode = LegoAnimationManager::e_noUserActor;
 						}
 					}
 
@@ -2071,7 +2071,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 				case SDLK_A:
 					if (g_animationCalcStep == 1) {
 						Lego()->m_initialized = TRUE;
-						AnimationManager()->FUN_10060570(TRUE);
+						AnimationManager()->SetAnimSequenceActive(TRUE);
 						g_animationCalcStep = 0;
 					}
 					else {
@@ -2158,11 +2158,11 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 					break;
 				case SDLK_V:
 					if (g_nextAnimation > 0 && g_animationCalcStep == 0) {
-						AnimationManager()->FUN_10061010(FALSE);
+						AnimationManager()->StopAnimations(FALSE);
 					}
 
 					if (g_animationCalcStep != 0) {
-						g_unk0x100f66bc = LegoAnimationManager::e_unk2;
+						g_playMode = LegoAnimationManager::e_noUserActor;
 					}
 
 					g_nextAnimation = 0;
@@ -2208,7 +2208,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 					}
 					break;
 				case SDLK_MINUS:
-					g_unk0x100f66bc = LegoAnimationManager::e_unk1;
+					g_playMode = LegoAnimationManager::e_userActor;
 					break;
 				}
 			}

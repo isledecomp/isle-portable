@@ -515,7 +515,7 @@ void JetskiRace::SetProgressPosition(MxS32 p_actorId, MxS16 p_progress)
 // FUNCTION: LEGO1 0x10016a10
 MxBool JetskiRace::Escape()
 {
-	AnimationManager()->FUN_10061010(FALSE);
+	AnimationManager()->StopAnimations(FALSE);
 	DeleteObjects(&m_atomId, 500, 999);
 	m_act1State->m_state = Act1State::e_none;
 	VariableTable()->SetVariable(g_raceState, "");
@@ -588,8 +588,17 @@ void CarRace::ReadyWorld()
 	MxS32 index = SDL_rand(8);
 	m_introAnimation = g_introAnimations[index];
 
-	AnimationManager()
-		->FUN_10060dc0(m_introAnimation, NULL, TRUE, LegoAnimationManager::e_unk0, NULL, FALSE, TRUE, FALSE, TRUE);
+	AnimationManager()->StartAnimationForObject(
+		m_introAnimation,
+		NULL,
+		TRUE,
+		LegoAnimationManager::e_fromAnimation,
+		NULL,
+		FALSE,
+		TRUE,
+		FALSE,
+		TRUE
+	);
 
 	m_opponent1Locator = (MxStillPresenter*) Find("MxPresenter", "CarLocator2");
 	m_opponent1Locator->SetPosition(m_progressBarRect.GetLeft(), m_progressBarRect.GetTop());
@@ -622,11 +631,11 @@ MxLong CarRace::HandleEndAction(MxEndActionNotificationParam& p_param)
 			result = 1;
 		}
 		else if (m_firstFinishAnimation == objectId) {
-			AnimationManager()->FUN_10060dc0(
+			AnimationManager()->StartAnimationForObject(
 				m_secondFinishAnimation,
 				NULL,
 				TRUE,
-				LegoAnimationManager::e_unk0,
+				LegoAnimationManager::e_fromAnimation,
 				NULL,
 				FALSE,
 				TRUE,
@@ -736,11 +745,11 @@ MxLong CarRace::HandlePathStruct(LegoPathStructNotificationParam& p_param)
 						raceState->m_score = score;
 					}
 
-					AnimationManager()->FUN_10060dc0(
+					AnimationManager()->StartAnimationForObject(
 						m_firstFinishAnimation,
 						NULL,
 						TRUE,
-						LegoAnimationManager::e_unk0,
+						LegoAnimationManager::e_fromAnimation,
 						NULL,
 						FALSE,
 						TRUE,
@@ -897,7 +906,7 @@ MxBool CarRace::Escape()
 {
 	InvokeAction(Extra::e_stop, *g_carraceScript, CarraceScript::c_irtx08ra_PlayWav, NULL);
 
-	AnimationManager()->FUN_10061010(FALSE);
+	AnimationManager()->StopAnimations(FALSE);
 	DeleteObjects(&m_atomId, 500, 999);
 	m_act1State->m_state = Act1State::e_none;
 	VariableTable()->SetVariable(g_strHIT_WALL_SOUND, "");

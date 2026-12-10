@@ -30,7 +30,7 @@ void LegoLoadCacheSoundPresenter::Init()
 	m_cacheSound = NULL;
 	m_data = NULL;
 	m_dataSize = 0;
-	m_unk0x7c = FALSE;
+	m_dataHandled = FALSE;
 }
 
 // FUNCTION: LEGO1 0x100184f0
@@ -92,7 +92,7 @@ void LegoLoadCacheSoundPresenter::StreamingTickle()
 // FUNCTION: LEGO1 0x100186f0
 void LegoLoadCacheSoundPresenter::DoneTickle()
 {
-	if (m_unk0x7c) {
+	if (m_dataHandled) {
 		EndAction();
 	}
 }
@@ -106,7 +106,7 @@ MxResult LegoLoadCacheSoundPresenter::PutData()
 		if (m_cacheSound != NULL) {
 			m_cacheSound = SoundManager()->GetCacheSoundManager()->ManageSoundEntry(m_cacheSound);
 		}
-		m_unk0x7c = TRUE;
+		m_dataHandled = TRUE;
 	}
 
 	m_criticalSection.Leave();

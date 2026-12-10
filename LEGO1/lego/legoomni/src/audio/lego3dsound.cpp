@@ -186,7 +186,7 @@ MxU32 Lego3DSound::UpdatePosition(ma_sound* p_sound)
 
 // FUNCTION: LEGO1 0x10011a60
 // FUNCTION: BETA10 0x10039d04
-void Lego3DSound::FUN_10011a60(ma_sound* p_sound, const char* p_name)
+void Lego3DSound::SetPositionSource(ma_sound* p_sound, const char* p_name)
 {
 	assert(p_sound);
 

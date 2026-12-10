@@ -180,9 +180,9 @@ bool Catalog::ParseDTAFile(int8_t p_worldId, AnimInfo*& p_outAnims, uint16_t& p_
 
 		// Compute derived fields (mirrors LoadWorldInfo logic)
 		anims[i].m_characterIndex = -1;
-		anims[i].m_unk0x29 = FALSE;
+		anims[i].m_enabled = FALSE;
 		for (int k = 0; k < 3; k++) {
-			anims[i].m_unk0x2a[k] = -1;
+			anims[i].m_vehicleIds[k] = -1;
 		}
 
 		// Compute vehicle indices from model names
@@ -190,8 +190,8 @@ bool Catalog::ParseDTAFile(int8_t p_worldId, AnimInfo*& p_outAnims, uint16_t& p_
 		for (uint8_t m = 0; m < anims[i].m_modelCount && vehicleCount < 3; m++) {
 			MxU32 vehicleIdx;
 			if (AnimationManager()->FindVehicle(anims[i].models[m].modelName, vehicleIdx) &&
-				anims[i].models[m].m_unk0x2c) {
-				anims[i].m_unk0x2a[vehicleCount++] = (MxS8) vehicleIdx;
+				anims[i].models[m].m_isVehicle) {
+				anims[i].m_vehicleIds[vehicleCount++] = (MxS8) vehicleIdx;
 			}
 		}
 	}
@@ -220,7 +220,7 @@ void Catalog::BuildEntries(const WorldAnimData& p_world)
 		CatalogEntry entry;
 		entry.animIndex = WorldAnimIndex(p_world.worldSlot, i);
 		entry.worldId = p_world.worldId;
-		entry.spectatorMask = animInfo.m_unk0x0c;
+		entry.spectatorMask = animInfo.m_actorMask;
 		entry.location = animInfo.m_location;
 		entry.modelCount = animInfo.m_modelCount;
 
@@ -235,11 +235,11 @@ void Catalog::BuildEntries(const WorldAnimData& p_world)
 			}
 		}
 
-		// Compute vehicleMask from the pre-populated vehicle list (m_unk0x2a).
+		// Compute vehicleMask from the pre-populated vehicle list (m_vehicleIds).
 		entry.vehicleMask = 0;
 		for (int k = 0; k < 3; k++) {
-			if (animInfo.m_unk0x2a[k] >= 0 && animInfo.m_unk0x2a[k] < (int8_t) sizeOfArray(g_vehicles)) {
-				entry.vehicleMask |= (1 << animInfo.m_unk0x2a[k]);
+			if (animInfo.m_vehicleIds[k] >= 0 && animInfo.m_vehicleIds[k] < (int8_t) sizeOfArray(g_vehicles)) {
+				entry.vehicleMask |= (1 << animInfo.m_vehicleIds[k]);
 			}
 		}
 

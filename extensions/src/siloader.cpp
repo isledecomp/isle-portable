@@ -131,7 +131,7 @@ std::optional<MxResult> SiLoaderExt::HandleStart(MxDSAction& p_action)
 	}
 
 	if (std::find(disable3d.begin(), disable3d.end(), object) != disable3d.end()) {
-		VideoManager()->FUN_1007c520();
+		VideoManager()->Enter2DMode();
 	}
 
 	return std::nullopt;
