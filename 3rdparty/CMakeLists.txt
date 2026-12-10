@@ -61,8 +61,8 @@ if(DOWNLOAD_DEPENDENCIES)
     include(FetchContent)
     FetchContent_Populate(
         libweaver
-        URL https://github.com/isledecomp/SIEdit/archive/abb6d47139d7a03c5c1bad9b89e2267849e27904.tar.gz
-        URL_MD5 d786156fd9a2c5c755e27fd5c5a9ee28
+        URL https://github.com/isledecomp/SIEdit/archive/e4b6565374cdfda4dfe6285b621f9a8ce4f73a4b.tar.gz
+        URL_MD5 782720c6266936b8ff3bf2adae93ae30
     )
     add_library(libweaver STATIC
         ${libweaver_SOURCE_DIR}/lib/core.cpp
