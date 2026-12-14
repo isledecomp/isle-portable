@@ -300,10 +300,10 @@ D3DMATRIX ToD3DMATRIX(const Matrix4x4& in)
 void SetMaterialAndTexture(const FColor& color, float shininess, IDirect3DTexture9* texture)
 {
 	D3DMATERIAL9 mat = {};
-	mat.Diffuse.r = color.r / 255.0f;
-	mat.Diffuse.g = color.g / 255.0f;
-	mat.Diffuse.b = color.b / 255.0f;
-	mat.Diffuse.a = color.a / 255.0f;
+	mat.Diffuse.r = color.r;
+	mat.Diffuse.g = color.g;
+	mat.Diffuse.b = color.b;
+	mat.Diffuse.a = color.a;
 	mat.Ambient = mat.Diffuse;
 
 	if (shininess != 0) {
