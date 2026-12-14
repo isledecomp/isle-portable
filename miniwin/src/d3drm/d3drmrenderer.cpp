@@ -1,4 +1,5 @@
 #include "d3drmrenderer.h"
+#include "ddraw_impl.h"
 #ifdef USE_OPENGL1
 #include "d3drmrenderer_opengl1.h"
 #endif
@@ -164,6 +165,16 @@ void Direct3DRMRenderer_EnumDevices(const IDirect3DMiniwin* d3d, LPD3DENUMDEVICE
 #ifdef USE_SDL_GPU
 	Direct3DRMSDL3GPU_EnumDevice(cb, ctx);
 #endif
+#if defined(SDL_PLATFORM_WINDOWS) && (defined(USE_OPENGLES3) || defined(USE_OPENGLES2) || defined(USE_OPENGL1))
+	SDL_Window* window = DDWindow;
+	SDL_Window* probeWindow = nullptr;
+	if (window) {
+		probeWindow = SDL_CreateWindow("", 640, 480, SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL);
+		if (probeWindow) {
+			DDWindow = probeWindow;
+		}
+	}
+#endif
 #ifdef USE_OPENGLES3
 	OpenGLES3Renderer_EnumDevice(d3d, cb, ctx);
 #endif
@@ -172,6 +183,12 @@ void Direct3DRMRenderer_EnumDevices(const IDirect3DMiniwin* d3d, LPD3DENUMDEVICE
 #endif
 #ifdef USE_OPENGL1
 	OpenGL1Renderer_EnumDevice(d3d, cb, ctx);
+#endif
+#if defined(SDL_PLATFORM_WINDOWS) && (defined(USE_OPENGLES3) || defined(USE_OPENGLES2) || defined(USE_OPENGL1))
+	if (probeWindow) {
+		DDWindow = window;
+		SDL_DestroyWindow(probeWindow);
+	}
 #endif
 #ifdef USE_CITRO3D
 	Citro3DRenderer_EnumDevice(cb, ctx);
