@@ -157,7 +157,7 @@ void Controller::OnActorEnter(IslePathActor* p_actor)
 		return;
 	}
 
-	if (m_pendingWorldTransition && m_active) {
+	if (m_pendingWorldTransition && m_active && m_animator.GetCurrentVehicleType() == VEHICLE_NONE) {
 		return;
 	}
 
