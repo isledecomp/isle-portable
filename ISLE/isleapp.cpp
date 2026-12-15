@@ -1076,7 +1076,9 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 	}
 
 #ifdef EXTENSIONS
-	Extensions::ThirdPersonCameraExt::HandleSDLEvent(event);
+	if (g_isle) {
+		Extensions::ThirdPersonCameraExt::HandleSDLEvent(event);
+	}
 #endif
 
 	return SDL_APP_CONTINUE;
