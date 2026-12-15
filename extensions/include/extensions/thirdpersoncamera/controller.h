@@ -35,6 +35,8 @@ public:
 	void OnActorEnter(IslePathActor* p_actor);
 	void OnActorExit(IslePathActor* p_actor);
 	void OnCamAnimEnd(LegoPathActor* p_actor);
+	void OnCamAnimTransform();
+	bool GetListenerVelocity(float* p_velocity) const;
 
 	void Tick(float p_deltaTime);
 
@@ -137,6 +139,8 @@ private:
 	void CancelExternalAnim();
 	void Deactivate();
 	void ReinitForCharacter(bool p_preserveCamera = false);
+	bool IsCamAnimPlaying() const;
+	bool IsDrivingCamera() const;
 
 	OrbitCamera m_orbit;
 	InputHandler m_input;
@@ -153,6 +157,8 @@ private:
 	LegoROI* m_playerROI;
 	bool m_mouseLookEnabled;
 	SDL_Window* m_window;
+	bool m_camAnimTransformed;
+	MxLong m_camAnimTime;
 };
 
 } // namespace ThirdPersonCamera

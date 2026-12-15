@@ -198,6 +198,22 @@ void ThirdPersonCameraExt::HandleCamAnimEnd(LegoPathActor* p_actor)
 	}
 }
 
+void ThirdPersonCameraExt::HandleCamAnimTransform()
+{
+	if (s_camera) {
+		s_camera->OnCamAnimTransform();
+	}
+}
+
+MxBool ThirdPersonCameraExt::HandleListenerVelocity(float* p_velocity)
+{
+	if (s_camera && s_camera->GetListenerVelocity(p_velocity)) {
+		return TRUE;
+	}
+
+	return FALSE;
+}
+
 void ThirdPersonCameraExt::OnSDLEvent(SDL_Event* p_event)
 {
 	if (!s_camera || !s_inIsleWorld || IsRestrictedArea(GameState()->m_currentArea)) {

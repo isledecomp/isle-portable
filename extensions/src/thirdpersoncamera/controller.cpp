@@ -20,6 +20,7 @@
 #include "mxgeometry/mxgeometry3d.h"
 #include "mxgeometry/mxmatrix.h"
 #include "mxmisc.h"
+#include "mxtimer.h"
 #include "realtime/vector.h"
 #include "roi/legoroi.h"
 
@@ -35,6 +36,7 @@ using namespace Extensions::Common;
 using namespace Extensions::ThirdPersonCamera;
 
 static constexpr float SPEED_EPSILON = 0.01f;
+static constexpr MxLong CAM_ANIM_HOLD_MS = 100;
 
 static void ReaddROI(LegoROI& p_roi)
 {
@@ -45,7 +47,8 @@ static void ReaddROI(LegoROI& p_roi)
 Controller::Controller()
 	: m_animator(CharacterAnimatorConfig{/*.saveExtraAnimTransform=*/true, /*.propSuffix=*/0}), m_enabled(false),
 	  m_active(false), m_pendingWorldTransition(false), m_animPlaying(false), m_animLockDisplay(false),
-	  m_lmbForwardEngaged(false), m_playerROI(nullptr), m_mouseLookEnabled(true), m_window(nullptr)
+	  m_lmbForwardEngaged(false), m_playerROI(nullptr), m_mouseLookEnabled(true), m_window(nullptr),
+	  m_camAnimTransformed(false), m_camAnimTime(0)
 {
 }
 
@@ -289,8 +292,7 @@ void Controller::Tick(float p_deltaTime)
 		}
 	}
 
-	if ((!m_animPlaying || !m_animLockDisplay) &&
-		(!UserActor() || UserActor()->GetActorState() != LegoPathActor::c_disabled)) {
+	if (IsDrivingCamera()) {
 		m_orbit.ApplyOrbitCamera();
 	}
 
@@ -589,4 +591,44 @@ void Controller::ReinitForCharacter(bool p_preserveCamera)
 			m_orbit.SetupCamera(userActor);
 		}
 	}
+}
+
+void Controller::OnCamAnimTransform()
+{
+	m_camAnimTransformed = true;
+	m_camAnimTime = Timer()->GetTime();
+}
+
+bool Controller::IsCamAnimPlaying() const
+{
+	return m_camAnimTransformed && Timer()->GetTime() - m_camAnimTime <= CAM_ANIM_HOLD_MS;
+}
+
+bool Controller::IsDrivingCamera() const
+{
+	if (!m_active || !m_playerROI || (m_animPlaying && m_animLockDisplay) || IsCamAnimPlaying()) {
+		return false;
+	}
+
+	LegoPathActor* userActor = UserActor();
+	return !userActor || userActor->GetActorState() != LegoPathActor::c_disabled;
+}
+
+bool Controller::GetListenerVelocity(float* p_velocity) const
+{
+	if (!IsDrivingCamera()) {
+		return false;
+	}
+
+	LegoPathActor* userActor = UserActor();
+	if (!userActor || !userActor->GetROI()) {
+		return false;
+	}
+
+	const float* direction = userActor->GetROI()->GetWorldDirection();
+	float speed = userActor->GetWorldSpeed();
+	p_velocity[0] = direction[0] * speed;
+	p_velocity[1] = direction[1] * speed;
+	p_velocity[2] = direction[2] * speed;
+	return true;
 }

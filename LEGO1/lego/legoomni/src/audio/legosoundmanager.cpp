@@ -2,6 +2,7 @@
 #include "realtime/matrix4d.inl.h"
 #include "realtime/vectorlength.inl.h"
 
+#include "extensions/thirdpersoncamera.h"
 #include "legocachesoundmanager.h"
 #include "mxautolock.h"
 #include "mxmain.h"
@@ -9,6 +10,8 @@
 #include <assert.h>
 
 DECOMP_SIZE_ASSERT(LegoSoundManager, 0x44)
+
+using namespace Extensions;
 
 // FUNCTION: LEGO1 0x100298a0
 // FUNCTION: BETA10 0x100cffb0
@@ -113,7 +116,9 @@ void LegoSoundManager::UpdateListener(
 		}
 
 		if (p_velocity != NULL) {
-			ma_engine_listener_set_velocity(m_engine, 0, p_velocity[0], p_velocity[1], -p_velocity[2]);
+			float velocity[3] = {p_velocity[0], p_velocity[1], p_velocity[2]};
+			Extension<ThirdPersonCameraExt>::Call(TP::HandleListenerVelocity, velocity);
+			ma_engine_listener_set_velocity(m_engine, 0, velocity[0], velocity[1], -velocity[2]);
 		}
 	}
 }
