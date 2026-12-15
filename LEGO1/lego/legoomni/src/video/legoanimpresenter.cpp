@@ -1004,6 +1004,7 @@ void LegoAnimPresenter::ApplyTransformWithVisibilityAndCam(LegoAnim* p_anim, MxL
 
 		if (m_currentWorld != NULL && m_currentWorld->GetCameraController() != NULL) {
 			m_currentWorld->GetCameraController()->TransformPointOfView(transform, FALSE);
+			Extension<ThirdPersonCameraExt>::Call(TP::HandleCamAnimTransform);
 		}
 	}
 

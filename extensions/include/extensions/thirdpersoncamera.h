@@ -30,6 +30,8 @@ public:
 	static void HandleActorEnter(IslePathActor* p_actor);
 	static void HandleActorExit(IslePathActor* p_actor);
 	static void HandleCamAnimEnd(LegoPathActor* p_actor);
+	static void HandleCamAnimTransform();
+	static MxBool HandleListenerVelocity(float* p_velocity);
 	static void OnSDLEvent(SDL_Event* p_event);
 	static MxBool IsThirdPersonCameraActive();
 	static MxBool HandleTouchInput(SDL_Event* p_event);
@@ -70,6 +72,8 @@ constexpr auto HandleWorldEnable = &ThirdPersonCameraExt::HandleWorldEnable;
 constexpr auto HandleActorEnter = &ThirdPersonCameraExt::HandleActorEnter;
 constexpr auto HandleActorExit = &ThirdPersonCameraExt::HandleActorExit;
 constexpr auto HandleCamAnimEnd = &ThirdPersonCameraExt::HandleCamAnimEnd;
+constexpr auto HandleCamAnimTransform = &ThirdPersonCameraExt::HandleCamAnimTransform;
+constexpr auto HandleListenerVelocity = &ThirdPersonCameraExt::HandleListenerVelocity;
 constexpr auto HandleSDLEvent = &ThirdPersonCameraExt::OnSDLEvent;
 constexpr auto IsThirdPersonCameraActive = &ThirdPersonCameraExt::IsThirdPersonCameraActive;
 constexpr auto HandleTouchInput = &ThirdPersonCameraExt::HandleTouchInput;
@@ -83,6 +87,8 @@ constexpr decltype(&ThirdPersonCameraExt::HandleWorldEnable) HandleWorldEnable =
 constexpr decltype(&ThirdPersonCameraExt::HandleActorEnter) HandleActorEnter = nullptr;
 constexpr decltype(&ThirdPersonCameraExt::HandleActorExit) HandleActorExit = nullptr;
 constexpr decltype(&ThirdPersonCameraExt::HandleCamAnimEnd) HandleCamAnimEnd = nullptr;
+constexpr decltype(&ThirdPersonCameraExt::HandleCamAnimTransform) HandleCamAnimTransform = nullptr;
+constexpr decltype(&ThirdPersonCameraExt::HandleListenerVelocity) HandleListenerVelocity = nullptr;
 constexpr decltype(&ThirdPersonCameraExt::OnSDLEvent) HandleSDLEvent = nullptr;
 constexpr decltype(&ThirdPersonCameraExt::IsThirdPersonCameraActive) IsThirdPersonCameraActive = nullptr;
 constexpr decltype(&ThirdPersonCameraExt::HandleTouchInput) HandleTouchInput = nullptr;
