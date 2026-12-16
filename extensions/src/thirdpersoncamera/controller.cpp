@@ -13,6 +13,7 @@
 #include "legocameracontroller.h"
 #include "legonavcontroller.h"
 #include "legopathactor.h"
+#include "legopathboundary.h"
 #include "legovideomanager.h"
 #include "legoworld.h"
 #include "misc.h"
@@ -37,11 +38,31 @@ using namespace Extensions::ThirdPersonCamera;
 
 static constexpr float SPEED_EPSILON = 0.01f;
 static constexpr MxLong CAM_ANIM_HOLD_MS = 100;
+static constexpr float MIN_GROUND_NORMAL_Y = 0.1f;
 
 static void ReaddROI(LegoROI& p_roi)
 {
 	VideoManager()->Get3DManager()->Remove(p_roi);
 	VideoManager()->Get3DManager()->Add(p_roi);
+}
+
+static void PlaceOnBoundaryGround(LegoPathActor* p_actor)
+{
+	LegoPathBoundary* boundary = p_actor->GetBoundary();
+	LegoROI* roi = p_actor->GetROI();
+	if (!boundary || !roi) {
+		return;
+	}
+
+	Mx4DPointFloat& plane = *boundary->GetUp();
+	if (SDL_fabsf(plane[1]) < MIN_GROUND_NORMAL_Y) {
+		return;
+	}
+
+	MxMatrix transform(roi->GetLocal2World());
+	transform[3][1] = -(plane[0] * transform[3][0] + plane[2] * transform[3][2] + plane[3]) / plane[1];
+	roi->WrappedSetLocal2WorldWithWorldDataUpdate(transform);
+	VideoManager()->Get3DManager()->Moved(*roi);
 }
 
 Controller::Controller()
@@ -249,6 +270,7 @@ void Controller::OnCamAnimEnd(LegoPathActor* p_actor)
 		return;
 	}
 
+	PlaceOnBoundaryGround(p_actor);
 	m_orbit.SetupCamera(p_actor);
 }
 
