@@ -50,7 +50,7 @@ static void PlaceOnBoundaryGround(LegoPathActor* p_actor)
 {
 	LegoPathBoundary* boundary = p_actor->GetBoundary();
 	LegoROI* roi = p_actor->GetROI();
-	if (!boundary || !roi) {
+	if (!p_actor->GetController() || !boundary || !roi) {
 		return;
 	}
 
@@ -564,6 +564,7 @@ void Controller::ReinitForCharacter(bool p_preserveCamera)
 		return;
 	}
 
+	PlaceOnBoundaryGround(userActor);
 	m_animator.SetCurrentVehicleType(vehicleType);
 
 	if (vehicleType != VEHICLE_NONE) {
