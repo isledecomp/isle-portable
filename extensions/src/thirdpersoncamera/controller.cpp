@@ -637,13 +637,12 @@ bool Controller::HasSceneTakenView() const
 		return false;
 	}
 
-	LegoPathActor* userActor = UserActor();
 	LegoROI* viewROI = VideoManager()->GetViewROI();
-	if (!userActor || !userActor->GetROI() || !viewROI) {
+	if (!viewROI) {
 		return true;
 	}
 
-	return !m_orbit.IsViewAtOrbit(userActor->GetROI(), viewROI->GetWorldPosition());
+	return !m_orbit.IsViewWhereApplied(viewROI->GetWorldPosition());
 }
 
 bool Controller::IsDrivingCamera() const

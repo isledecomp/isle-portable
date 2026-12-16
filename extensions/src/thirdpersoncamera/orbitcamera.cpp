@@ -5,6 +5,7 @@
 #include "legoinputmanager.h"
 #include "legonavcontroller.h"
 #include "legopathactor.h"
+#include "legovideomanager.h"
 #include "legoworld.h"
 #include "misc.h"
 #include "mxgeometry/mxmatrix.h"
@@ -15,7 +16,7 @@ using namespace Extensions::ThirdPersonCamera;
 
 OrbitCamera::OrbitCamera()
 	: m_orbitPitch(DEFAULT_ORBIT_PITCH), m_orbitDistance(DEFAULT_ORBIT_DISTANCE), m_absoluteYaw(DEFAULT_ORBIT_YAW),
-	  m_smoothedSpeed(0.0f)
+	  m_smoothedSpeed(0.0f), m_hasAppliedView(false)
 {
 }
 
@@ -72,6 +73,7 @@ void OrbitCamera::SetupCamera(LegoPathActor* p_actor)
 
 	world->GetCameraController()->SetWorldTransform(at, camDir, up);
 	p_actor->TransformPointOfView();
+	RecordAppliedView();
 }
 
 void OrbitCamera::ApplyOrbitCamera()
@@ -89,6 +91,7 @@ void OrbitCamera::ApplyOrbitCamera()
 
 	world->GetCameraController()->SetWorldTransform(at, camDir, up);
 	actor->TransformPointOfView();
+	RecordAppliedView();
 }
 
 void OrbitCamera::ResetOrbitState()
@@ -97,6 +100,7 @@ void OrbitCamera::ResetOrbitState()
 	m_orbitDistance = DEFAULT_ORBIT_DISTANCE;
 	m_absoluteYaw = DEFAULT_ORBIT_YAW;
 	m_smoothedSpeed = 0.0f;
+	m_hasAppliedView = false;
 }
 
 void OrbitCamera::ClampPitch()
@@ -284,18 +288,30 @@ MxBool OrbitCamera::HandleCameraRelativeMovement(
 	return TRUE;
 }
 
-bool OrbitCamera::IsViewAtOrbit(LegoROI* p_roi, const float* p_viewPosition) const
+void OrbitCamera::RecordAppliedView()
 {
-	Mx3DPointFloat at, dir, up;
-	ComputeOrbitVectors(GetLocalYaw(p_roi), at, dir, up);
+	LegoROI* viewROI = VideoManager()->GetViewROI();
+	if (viewROI) {
+		m_appliedView = Mx3DPointFloat(
+			viewROI->GetWorldPosition()[0],
+			viewROI->GetWorldPosition()[1],
+			viewROI->GetWorldPosition()[2]
+		);
+		m_hasAppliedView = true;
+	}
+}
 
-	const Matrix4& transform = p_roi->GetLocal2World();
+bool OrbitCamera::IsViewWhereApplied(const float* p_viewPosition) const
+{
+	if (!m_hasAppliedView) {
+		return false;
+	}
+
 	float distanceSquared = 0.0f;
 	for (int i = 0; i < 3; i++) {
-		float expected = at[0] * transform[0][i] + at[1] * transform[1][i] + at[2] * transform[2][i] + transform[3][i];
-		float delta = p_viewPosition[i] - expected;
+		float delta = p_viewPosition[i] - m_appliedView[i];
 		distanceSquared += delta * delta;
 	}
 
-	return distanceSquared <= VIEW_AT_ORBIT_EPSILON * VIEW_AT_ORBIT_EPSILON;
+	return distanceSquared <= VIEW_MOVED_TOLERANCE * VIEW_MOVED_TOLERANCE;
 }
