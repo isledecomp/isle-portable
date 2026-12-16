@@ -140,7 +140,9 @@ private:
 	void Deactivate();
 	void ReinitForCharacter(bool p_preserveCamera = false);
 	bool IsCamAnimPlaying() const;
+	bool IsUserActorHeldByScene() const;
 	bool IsDrivingCamera() const;
+	void SetDisplayVisibility(MxBool p_visible);
 
 	OrbitCamera m_orbit;
 	InputHandler m_input;
@@ -159,6 +161,7 @@ private:
 	SDL_Window* m_window;
 	bool m_camAnimTransformed;
 	MxLong m_camAnimTime;
+	bool m_hiddenByScene;
 };
 
 } // namespace ThirdPersonCamera

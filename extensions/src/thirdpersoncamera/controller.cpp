@@ -48,7 +48,7 @@ Controller::Controller()
 	: m_animator(CharacterAnimatorConfig{/*.saveExtraAnimTransform=*/true, /*.propSuffix=*/0}), m_enabled(false),
 	  m_active(false), m_pendingWorldTransition(false), m_animPlaying(false), m_animLockDisplay(false),
 	  m_lmbForwardEngaged(false), m_playerROI(nullptr), m_mouseLookEnabled(true), m_window(nullptr),
-	  m_camAnimTransformed(false), m_camAnimTime(0)
+	  m_camAnimTransformed(false), m_camAnimTime(0), m_hiddenByScene(false)
 {
 }
 
@@ -294,6 +294,17 @@ void Controller::Tick(float p_deltaTime)
 
 	if (IsDrivingCamera()) {
 		m_orbit.ApplyOrbitCamera();
+	}
+
+	if (!m_animPlaying && IsUserActorHeldByScene()) {
+		m_hiddenByScene = true;
+		SetDisplayVisibility(FALSE);
+		return;
+	}
+
+	if (m_hiddenByScene) {
+		m_hiddenByScene = false;
+		SetDisplayVisibility(TRUE);
 	}
 
 	// Small vehicle with ride animation (skip when external animation is active —
@@ -604,14 +615,29 @@ bool Controller::IsCamAnimPlaying() const
 	return m_camAnimTransformed && Timer()->GetTime() - m_camAnimTime <= CAM_ANIM_HOLD_MS;
 }
 
-bool Controller::IsDrivingCamera() const
+bool Controller::IsUserActorHeldByScene() const
 {
-	if (!m_active || !m_playerROI || (m_animPlaying && m_animLockDisplay) || IsCamAnimPlaying()) {
-		return false;
+	if (IsCamAnimPlaying()) {
+		return true;
 	}
 
 	LegoPathActor* userActor = UserActor();
-	return !userActor || userActor->GetActorState() != LegoPathActor::c_disabled;
+	return userActor && (userActor->GetActorState() == LegoPathActor::c_disabled || !userActor->GetController());
+}
+
+bool Controller::IsDrivingCamera() const
+{
+	return m_active && m_playerROI && !(m_animPlaying && m_animLockDisplay) && !IsUserActorHeldByScene();
+}
+
+void Controller::SetDisplayVisibility(MxBool p_visible)
+{
+	m_playerROI->SetVisibility(p_visible);
+
+	LegoROI* vehicleROI = m_animator.GetRideVehicleROI();
+	if (vehicleROI) {
+		vehicleROI->SetVisibility(p_visible);
+	}
 }
 
 bool Controller::GetListenerVelocity(float* p_velocity) const
