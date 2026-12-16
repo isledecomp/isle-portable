@@ -5,6 +5,7 @@
 #include "legoinputmanager.h"
 #include "legonavcontroller.h"
 #include "legopathactor.h"
+#include "legovideomanager.h"
 #include "legoworld.h"
 #include "misc.h"
 #include "mxgeometry/mxmatrix.h"
@@ -15,7 +16,7 @@ using namespace Extensions::ThirdPersonCamera;
 
 OrbitCamera::OrbitCamera()
 	: m_orbitPitch(DEFAULT_ORBIT_PITCH), m_orbitDistance(DEFAULT_ORBIT_DISTANCE), m_absoluteYaw(DEFAULT_ORBIT_YAW),
-	  m_smoothedSpeed(0.0f)
+	  m_smoothedSpeed(0.0f), m_hasAppliedView(false)
 {
 }
 
@@ -72,6 +73,7 @@ void OrbitCamera::SetupCamera(LegoPathActor* p_actor)
 
 	world->GetCameraController()->SetWorldTransform(at, camDir, up);
 	p_actor->TransformPointOfView();
+	RecordAppliedView();
 }
 
 void OrbitCamera::ApplyOrbitCamera()
@@ -89,6 +91,7 @@ void OrbitCamera::ApplyOrbitCamera()
 
 	world->GetCameraController()->SetWorldTransform(at, camDir, up);
 	actor->TransformPointOfView();
+	RecordAppliedView();
 }
 
 void OrbitCamera::ResetOrbitState()
@@ -97,6 +100,7 @@ void OrbitCamera::ResetOrbitState()
 	m_orbitDistance = DEFAULT_ORBIT_DISTANCE;
 	m_absoluteYaw = DEFAULT_ORBIT_YAW;
 	m_smoothedSpeed = 0.0f;
+	m_hasAppliedView = false;
 }
 
 void OrbitCamera::ClampPitch()
@@ -282,4 +286,32 @@ MxBool OrbitCamera::HandleCameraRelativeMovement(
 	}
 
 	return TRUE;
+}
+
+void OrbitCamera::RecordAppliedView()
+{
+	LegoROI* viewROI = VideoManager()->GetViewROI();
+	if (viewROI) {
+		m_appliedView = Mx3DPointFloat(
+			viewROI->GetWorldPosition()[0],
+			viewROI->GetWorldPosition()[1],
+			viewROI->GetWorldPosition()[2]
+		);
+		m_hasAppliedView = true;
+	}
+}
+
+bool OrbitCamera::IsViewWhereApplied(const float* p_viewPosition) const
+{
+	if (!m_hasAppliedView) {
+		return false;
+	}
+
+	float distanceSquared = 0.0f;
+	for (int i = 0; i < 3; i++) {
+		float delta = p_viewPosition[i] - m_appliedView[i];
+		distanceSquared += delta * delta;
+	}
+
+	return distanceSquared <= VIEW_MOVED_TOLERANCE * VIEW_MOVED_TOLERANCE;
 }

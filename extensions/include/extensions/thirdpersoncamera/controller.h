@@ -31,6 +31,8 @@ public:
 	void Disable(bool p_preserveTouch = false);
 	bool IsEnabled() const { return m_enabled; }
 	bool IsActive() const { return m_active; }
+	bool IsSceneHoldingPlayer() const;
+	bool HasSceneTakenView() const;
 
 	void OnActorEnter(IslePathActor* p_actor);
 	void OnActorExit(IslePathActor* p_actor);
@@ -140,7 +142,9 @@ private:
 	void Deactivate();
 	void ReinitForCharacter(bool p_preserveCamera = false);
 	bool IsCamAnimPlaying() const;
+	bool IsUserActorHeldByScene() const;
 	bool IsDrivingCamera() const;
+	void SetDisplayVisibility(MxBool p_visible);
 
 	OrbitCamera m_orbit;
 	InputHandler m_input;
@@ -159,6 +163,7 @@ private:
 	SDL_Window* m_window;
 	bool m_camAnimTransformed;
 	MxLong m_camAnimTime;
+	bool m_hiddenByScene;
 };
 
 } // namespace ThirdPersonCamera
