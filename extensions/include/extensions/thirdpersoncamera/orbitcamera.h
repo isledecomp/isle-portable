@@ -28,6 +28,7 @@ public:
 	void InitAbsoluteYaw(LegoROI* p_roi);
 
 	void RestoreFirstPersonCamera();
+	bool IsViewAtOrbit(LegoROI* p_roi, const float* p_viewPosition) const;
 
 	MxBool HandleCameraRelativeMovement(
 		LegoNavController* p_nav,
@@ -61,6 +62,7 @@ public:
 	static constexpr float JOYSTICK_CENTER = 50.0f;
 	static constexpr float JOYSTICK_DEAD_ZONE = 0.1f;
 	static constexpr float MOVEMENT_DIR_EPSILON = 0.001f;
+	static constexpr float VIEW_AT_ORBIT_EPSILON = 0.01f;
 
 private:
 	void ComputeOrbitVectors(float p_yaw, Mx3DPointFloat& p_at, Mx3DPointFloat& p_dir, Mx3DPointFloat& p_up) const;

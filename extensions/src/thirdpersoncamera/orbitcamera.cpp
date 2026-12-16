@@ -283,3 +283,19 @@ MxBool OrbitCamera::HandleCameraRelativeMovement(
 
 	return TRUE;
 }
+
+bool OrbitCamera::IsViewAtOrbit(LegoROI* p_roi, const float* p_viewPosition) const
+{
+	Mx3DPointFloat at, dir, up;
+	ComputeOrbitVectors(GetLocalYaw(p_roi), at, dir, up);
+
+	const Matrix4& transform = p_roi->GetLocal2World();
+	float distanceSquared = 0.0f;
+	for (int i = 0; i < 3; i++) {
+		float expected = at[0] * transform[0][i] + at[1] * transform[1][i] + at[2] * transform[2][i] + transform[3][i];
+		float delta = p_viewPosition[i] - expected;
+		distanceSquared += delta * delta;
+	}
+
+	return distanceSquared <= VIEW_AT_ORBIT_EPSILON * VIEW_AT_ORBIT_EPSILON;
+}

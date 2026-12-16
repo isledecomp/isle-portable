@@ -341,7 +341,7 @@ void ThirdPersonCameraExt::CancelPendingClick()
 
 MxBool ThirdPersonCameraExt::HandlePtAtCamTarget(Vector3& p_target)
 {
-	if (!s_camera || !s_camera->IsActive() || !s_camera->GetPlayerROI() || s_camera->IsSceneHoldingPlayer()) {
+	if (!s_camera || !s_camera->IsActive() || !s_camera->GetPlayerROI() || s_camera->HasSceneTakenView()) {
 		return FALSE;
 	}
 

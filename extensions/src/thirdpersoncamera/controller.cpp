@@ -297,7 +297,7 @@ void Controller::Tick(float p_deltaTime)
 		m_orbit.ApplyOrbitCamera();
 	}
 
-	if (IsSceneHoldingPlayer()) {
+	if (HasSceneTakenView()) {
 		m_hiddenByScene = true;
 		SetDisplayVisibility(FALSE);
 		return;
@@ -629,6 +629,21 @@ bool Controller::IsUserActorHeldByScene() const
 bool Controller::IsSceneHoldingPlayer() const
 {
 	return !m_animPlaying && IsUserActorHeldByScene();
+}
+
+bool Controller::HasSceneTakenView() const
+{
+	if (!IsSceneHoldingPlayer()) {
+		return false;
+	}
+
+	LegoPathActor* userActor = UserActor();
+	LegoROI* viewROI = VideoManager()->GetViewROI();
+	if (!userActor || !userActor->GetROI() || !viewROI) {
+		return true;
+	}
+
+	return !m_orbit.IsViewAtOrbit(userActor->GetROI(), viewROI->GetWorldPosition());
 }
 
 bool Controller::IsDrivingCamera() const
