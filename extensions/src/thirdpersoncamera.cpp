@@ -226,13 +226,14 @@ void ThirdPersonCameraExt::OnSDLEvent(SDL_Event* p_event)
 		s_camera->SetLmbForwardEngaged(false);
 	}
 
-	if (s_camera->ConsumeAutoDisable() && !s_camera->IsAnimPlaying()) {
+	bool sceneHolding = s_camera->IsSceneHoldingPlayer();
+	if (s_camera->ConsumeAutoDisable() && !s_camera->IsAnimPlaying() && !sceneHolding) {
 		s_camera->Disable(/*p_preserveTouch=*/true);
 		if (s_camera->IsLeftButtonHeld()) {
 			s_camera->SetLmbForwardEngaged(true);
 		}
 	}
-	else if (s_camera->ConsumeAutoEnable()) {
+	else if (s_camera->ConsumeAutoEnable() && !sceneHolding) {
 		// Clear the movement system's touch state for camera-owned fingers only,
 		// so any virtual thumbstick input from 1st-person mode is zeroed while
 		// leaving a left-side movement finger intact.
@@ -340,7 +341,7 @@ void ThirdPersonCameraExt::CancelPendingClick()
 
 MxBool ThirdPersonCameraExt::HandlePtAtCamTarget(Vector3& p_target)
 {
-	if (!s_camera || !s_camera->IsActive() || !s_camera->GetPlayerROI()) {
+	if (!s_camera || !s_camera->IsActive() || !s_camera->GetPlayerROI() || s_camera->IsSceneHoldingPlayer()) {
 		return FALSE;
 	}
 

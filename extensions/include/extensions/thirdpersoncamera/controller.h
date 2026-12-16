@@ -31,6 +31,7 @@ public:
 	void Disable(bool p_preserveTouch = false);
 	bool IsEnabled() const { return m_enabled; }
 	bool IsActive() const { return m_active; }
+	bool IsSceneHoldingPlayer() const;
 
 	void OnActorEnter(IslePathActor* p_actor);
 	void OnActorExit(IslePathActor* p_actor);

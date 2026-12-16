@@ -71,7 +71,7 @@ void Controller::UpdateMouseCapture()
 		return;
 	}
 
-	bool want = m_enabled && m_active && m_mouseLookEnabled;
+	bool want = m_enabled && m_active && m_mouseLookEnabled && !IsSceneHoldingPlayer();
 	if (want == SDL_GetWindowRelativeMouseMode(m_window)) {
 		return;
 	}
@@ -244,6 +244,7 @@ void Controller::OnActorExit(IslePathActor* p_actor)
 void Controller::OnCamAnimEnd(LegoPathActor* p_actor)
 {
 	m_pendingWorldTransition = false;
+	m_camAnimTransformed = false;
 
 	if (!m_active) {
 		return;
@@ -296,7 +297,7 @@ void Controller::Tick(float p_deltaTime)
 		m_orbit.ApplyOrbitCamera();
 	}
 
-	if (!m_animPlaying && IsUserActorHeldByScene()) {
+	if (IsSceneHoldingPlayer()) {
 		m_hiddenByScene = true;
 		SetDisplayVisibility(FALSE);
 		return;
@@ -623,6 +624,11 @@ bool Controller::IsUserActorHeldByScene() const
 
 	LegoPathActor* userActor = UserActor();
 	return userActor && (userActor->GetActorState() == LegoPathActor::c_disabled || !userActor->GetController());
+}
+
+bool Controller::IsSceneHoldingPlayer() const
+{
+	return !m_animPlaying && IsUserActorHeldByScene();
 }
 
 bool Controller::IsDrivingCamera() const
