@@ -5,6 +5,7 @@
 #include "misc.h"
 #include "mxdsaction.h"
 #include "mxmisc.h"
+#include "mxnotificationmanager.h"
 #include "mxstreamer.h"
 
 #include <SDL3/SDL.h>
@@ -282,6 +283,32 @@ MxBool SiLoaderExt::HandleEndAction(MxEndActionNotificationParam& p_param)
 	}
 
 	return TRUE;
+}
+
+std::optional<MxBool> SiLoaderExt::HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param)
+{
+	if (p_param.GetNotification() != c_notificationEndAction) {
+		return std::nullopt;
+	}
+
+	MxDSAction* action = ((MxEndActionNotificationParam&) p_param).GetAction();
+	StreamObject object{action->GetAtomId(), action->GetObjectId()};
+
+	for (const auto& key : replace) {
+		if (key.second == object) {
+			MxDSAction original;
+			original.SetAtomId(key.first.first);
+			original.SetObjectId(key.first.second);
+			original.SetInstance(action->GetInstance());
+			NotificationManager()->Send(
+				p_world,
+				MxEndActionNotificationParam(c_notificationEndAction, p_param.GetSender(), &original, TRUE)
+			);
+			return TRUE;
+		}
+	}
+
+	return std::nullopt;
 }
 
 bool SiLoaderExt::LoadFile(const char* p_file)

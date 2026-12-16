@@ -28,9 +28,7 @@ public:
 	static std::optional<MxBool> HandleDelete(MxDSAction& p_action);
 	static MxBool HandleEndAction(MxEndActionNotificationParam& p_param);
 	static MxBool HandleEnable(LegoWorld* p_world, MxBool p_enable);
-
-	template <typename... Args>
-	static std::optional<StreamObject> ReplacedIn(MxDSAction& p_action, Args... p_args);
+	static std::optional<MxBool> HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param);
 
 	static const std::vector<std::string>& GetFiles() { return files; }
 
@@ -56,27 +54,6 @@ private:
 	static bool IsWorld(const StreamObject& p_object);
 };
 
-#ifdef EXTENSIONS
-template <typename... Args>
-std::optional<SiLoaderExt::StreamObject> SiLoaderExt::ReplacedIn(MxDSAction& p_action, Args... p_args)
-{
-	StreamObject object{p_action.GetAtomId(), p_action.GetObjectId()};
-	auto checkAtomId = [&p_action, &object](const auto& p_atomId) -> std::optional<StreamObject> {
-		for (const auto& key : replace) {
-			if (key.second == object && key.first.first == p_atomId) {
-				return key.first;
-			}
-		}
-
-		return std::nullopt;
-	};
-
-	std::optional<StreamObject> result;
-	((void) (!result.has_value() && (result = checkAtomId(p_args), true)), ...);
-	return result;
-}
-#endif
-
 namespace SI
 {
 #ifdef EXTENSIONS
@@ -88,9 +65,7 @@ constexpr auto HandleRemove = &SiLoaderExt::HandleRemove;
 constexpr auto HandleDelete = &SiLoaderExt::HandleDelete;
 constexpr auto HandleEndAction = &SiLoaderExt::HandleEndAction;
 constexpr auto HandleEnable = &SiLoaderExt::HandleEnable;
-constexpr auto ReplacedIn = [](auto&&... args) {
-	return SiLoaderExt::ReplacedIn(std::forward<decltype(args)>(args)...);
-};
+constexpr auto HandleNotifyCurrentEntity = &SiLoaderExt::HandleNotifyCurrentEntity;
 #else
 constexpr decltype(&SiLoaderExt::Load) Load = nullptr;
 constexpr decltype(&SiLoaderExt::HandleFind) HandleFind = nullptr;
@@ -100,10 +75,7 @@ constexpr decltype(&SiLoaderExt::HandleRemove) HandleRemove = nullptr;
 constexpr decltype(&SiLoaderExt::HandleDelete) HandleDelete = nullptr;
 constexpr decltype(&SiLoaderExt::HandleEndAction) HandleEndAction = nullptr;
 constexpr decltype(&SiLoaderExt::HandleEnable) HandleEnable = nullptr;
-constexpr auto ReplacedIn = [](auto&&... args) -> std::optional<SiLoaderExt::StreamObject> {
-	((void) args, ...);
-	return std::nullopt;
-};
+constexpr decltype(&SiLoaderExt::HandleNotifyCurrentEntity) HandleNotifyCurrentEntity = nullptr;
 #endif
 } // namespace SI
 

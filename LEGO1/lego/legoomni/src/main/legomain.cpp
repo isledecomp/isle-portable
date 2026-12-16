@@ -572,6 +572,12 @@ void LegoOmni::NotifyCurrentEntity(const MxNotificationParam& p_param)
 {
 	LegoWorld* currentWorld = GetCurrentWorld();
 	if (currentWorld) {
+		auto result =
+			Extension<SiLoaderExt>::Call(SI::HandleNotifyCurrentEntity, currentWorld, p_param).value_or(std::nullopt);
+		if (result && result.value()) {
+			return;
+		}
+
 		NotificationManager()->Send(currentWorld, p_param);
 	}
 }

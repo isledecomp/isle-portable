@@ -6,7 +6,6 @@
 #include "carrace.h"
 #include "dunebuggy.h"
 #include "extensions/multiplayer.h"
-#include "extensions/siloader.h"
 #include "helicopter.h"
 #include "isle_actions.h"
 #include "islepathactor.h"
@@ -234,14 +233,6 @@ MxLong Isle::HandleEndAction(MxEndActionNotificationParam& p_param)
 
 				if (script >= JukeboxScript::c_JBMusic1 && script <= JukeboxScript::c_JBMusic6) {
 					assert(m_jukebox);
-					m_jukebox->StopAction((JukeboxScript::Script) script);
-					result = 1;
-				}
-			}
-			else if (auto replacedObject = Extension<SiLoaderExt>::Call(SI::ReplacedIn, *p_param.GetAction(), *g_jukeboxScript).value_or(std::nullopt)) {
-				MxS32 script = replacedObject->second;
-
-				if (script >= JukeboxScript::c_JBMusic1 && script <= JukeboxScript::c_JBMusic6) {
 					m_jukebox->StopAction((JukeboxScript::Script) script);
 					result = 1;
 				}
