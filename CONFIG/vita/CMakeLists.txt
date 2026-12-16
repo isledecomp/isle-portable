@@ -72,6 +72,8 @@ vita_create_self(isle-config.self isle-config
 include(ExternalProject)
 ExternalProject_Add(psp2cxml_tool
   GIT_REPOSITORY https://github.com/Princess-of-Sleeping/psp2cxml-tool
+  GIT_TAG d971a9a9892c122b4edef15d335326b2a551fec4
+  PATCH_COMMAND patch -p1 -i ${CMAKE_CURRENT_SOURCE_DIR}/psp2cxml_zlib.patch
   CMAKE_ARGS
     -DCMAKE_BUILD_TYPE=Release
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5
