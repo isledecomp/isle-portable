@@ -5,8 +5,8 @@ if(DOWNLOAD_DEPENDENCIES)
     include(FetchContent)
     FetchContent_Declare(
         miniaudio
-        URL https://github.com/mackron/miniaudio/archive/refs/tags/0.11.25.tar.gz
-        URL_HASH MD5=6fae6da8f30afb3ddcba26fcaa64f540
+        URL https://github.com/mackron/miniaudio/archive/refs/tags/0.11.26.tar.gz
+        URL_HASH MD5=a0c86a113216a65fb43189e2eea72d03
     )
     block()
         set(BUILD_SHARED_LIBS OFF)
