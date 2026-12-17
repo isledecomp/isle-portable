@@ -105,6 +105,10 @@ LegoAct2::~LegoAct2()
 	InputManager()->UnRegister(this);
 	if (UserActor()) {
 		Remove(UserActor());
+
+		if (UserActor()->IsA("IslePathActor") && ((IslePathActor*) UserActor())->GetWorld() == this) {
+			((IslePathActor*) UserActor())->SetWorld(NULL);
+		}
 	}
 
 	for (MxS32 i = 0; i < (MxS32) sizeOfArray(m_bricks); i++) {
