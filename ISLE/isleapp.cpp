@@ -464,6 +464,10 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 		return SDL_APP_FAILURE;
 	}
 
+#ifdef __EMSCRIPTEN__
+	SDL_SetEventEnabled(SDL_EVENT_PINCH_UPDATE, false);
+#endif
+
 	// [library:window]
 	// Original game checks for an existing instance here.
 	// We don't really need that.
