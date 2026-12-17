@@ -63,6 +63,7 @@
 #include "emscripten/messagebox.h"
 #include "emscripten/window.h"
 
+#include <emscripten/html5.h>
 #include <emscripten/threading.h>
 #endif
 
@@ -514,17 +515,14 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 
 #ifdef __EMSCRIPTEN__
 	g_gameStateMutex = SDL_CreateMutex();
-	SDL_AddEventWatch(
-		[](void* userdata, SDL_Event* event) -> bool {
-			if (event->type == SDL_EVENT_TERMINATING && g_isle && g_isle->GetGameStarted()) {
-				SaveOnTerminate();
-				return false;
-			}
+	emscripten_set_beforeunload_callback(NULL, NULL);
+	emscripten_set_beforeunload_callback(NULL, [](int, const void*, void*) -> const char* {
+		if (g_isle && g_isle->GetGameStarted()) {
+			SaveOnTerminate();
+		}
 
-			return true;
-		},
-		NULL
-	);
+		return NULL;
+	});
 #endif
 #ifdef __3DS__
 	N3DS_SetupAptHooks();
