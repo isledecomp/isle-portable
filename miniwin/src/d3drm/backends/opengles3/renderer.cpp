@@ -19,6 +19,7 @@
 #endif
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 static GLuint CompileShader(GLenum type, const char* source)
