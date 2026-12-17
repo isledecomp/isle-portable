@@ -75,6 +75,7 @@ public:
 	void TurnAround();
 
 	void SetWorld(LegoWorld* p_world) { m_world = p_world; }
+	LegoWorld* GetWorld() { return m_world; }
 
 	static void RegisterSpawnLocations();
 
