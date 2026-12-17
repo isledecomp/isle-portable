@@ -144,6 +144,9 @@ private:
 	bool IsCamAnimPlaying() const;
 	bool IsUserActorHeldByScene() const;
 	bool IsDrivingCamera() const;
+	bool IsMovementBlocked() const;
+	bool WantsMouseLook() const;
+	void ReleaseSceneView();
 	void SetDisplayVisibility(MxBool p_visible);
 
 	OrbitCamera m_orbit;
@@ -164,6 +167,7 @@ private:
 	bool m_camAnimTransformed;
 	MxLong m_camAnimTime;
 	bool m_hiddenByScene;
+	bool m_keepingSceneView;
 };
 
 } // namespace ThirdPersonCamera

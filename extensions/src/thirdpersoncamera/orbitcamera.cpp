@@ -129,12 +129,17 @@ void OrbitCamera::RestoreFirstPersonCamera()
 	LegoWorld* world = CurrentWorld();
 
 	if (userActor && world && world->GetCameraController()) {
-		static const Mx3DPointFloat eyeOffset(0.0f, 1.25f, 0.0f);
-		static const Mx3DPointFloat forward(0.0f, 0.0f, 1.0f);
-		static const Mx3DPointFloat up(0.0f, 1.0f, 0.0f);
-		world->GetCameraController()->SetWorldTransform(eyeOffset, forward, up);
+		SetFirstPersonTransform(world);
 		userActor->TransformPointOfView();
 	}
+}
+
+void OrbitCamera::SetFirstPersonTransform(LegoWorld* p_world)
+{
+	static const Mx3DPointFloat eyeOffset(0.0f, 1.25f, 0.0f);
+	static const Mx3DPointFloat forward(0.0f, 0.0f, 1.0f);
+	static const Mx3DPointFloat up(0.0f, 1.0f, 0.0f);
+	p_world->GetCameraController()->SetWorldTransform(eyeOffset, forward, up);
 }
 
 MxBool OrbitCamera::HandleCameraRelativeMovement(
@@ -148,60 +153,8 @@ MxBool OrbitCamera::HandleCameraRelativeMovement(
 	bool p_lmbHeld
 )
 {
-	LegoInputManager* inputManager = InputManager();
-	MxU32 keyFlags = 0;
-	if (!inputManager || inputManager->GetNavigationKeyStates(keyFlags) == FAILURE) {
-		keyFlags = 0;
-	}
-
-	float camForwardX = -SDL_sinf(m_absoluteYaw);
-	float camForwardZ = SDL_cosf(m_absoluteYaw);
-	float camRightX = SDL_cosf(m_absoluteYaw);
-	float camRightZ = SDL_sinf(m_absoluteYaw);
-
-	float moveDirX = 0.0f;
-	float moveDirZ = 0.0f;
-
-	if (keyFlags & LegoInputManager::c_up) {
-		moveDirX += camForwardX;
-		moveDirZ += camForwardZ;
-	}
-	if (keyFlags & LegoInputManager::c_down) {
-		moveDirX -= camForwardX;
-		moveDirZ -= camForwardZ;
-	}
-	if (keyFlags & LegoInputManager::c_left) {
-		moveDirX -= camRightX;
-		moveDirZ -= camRightZ;
-	}
-	if (keyFlags & LegoInputManager::c_right) {
-		moveDirX += camRightX;
-		moveDirZ += camRightZ;
-	}
-	if (p_lmbHeld) {
-		moveDirX += camForwardX;
-		moveDirZ += camForwardZ;
-	}
-
-	if (keyFlags == 0 && !p_lmbHeld && inputManager) {
-		MxU32 joystickX, joystickY, povPosition;
-		if (inputManager->GetJoystickState(&joystickX, &joystickY, &povPosition) == SUCCESS) {
-			float jx = (joystickX - JOYSTICK_CENTER) / JOYSTICK_CENTER;
-			float jy = -(joystickY - JOYSTICK_CENTER) / JOYSTICK_CENTER;
-
-			if (SDL_fabsf(jx) < JOYSTICK_DEAD_ZONE) {
-				jx = 0.0f;
-			}
-			if (SDL_fabsf(jy) < JOYSTICK_DEAD_ZONE) {
-				jy = 0.0f;
-			}
-
-			moveDirX += camForwardX * jy + camRightX * jx;
-			moveDirZ += camForwardZ * jy + camRightZ * jx;
-		}
-	}
-
-	float moveDirLen = SDL_sqrtf(moveDirX * moveDirX + moveDirZ * moveDirZ);
+	float moveDirX, moveDirZ;
+	float moveDirLen = ReadMovementInput(p_lmbHeld, moveDirX, moveDirZ);
 	bool hasInput = moveDirLen > MOVEMENT_DIR_EPSILON;
 
 	if (p_isBlocked) {
@@ -314,4 +267,68 @@ bool OrbitCamera::IsViewWhereApplied(const float* p_viewPosition) const
 	}
 
 	return distanceSquared <= VIEW_MOVED_TOLERANCE * VIEW_MOVED_TOLERANCE;
+}
+
+bool OrbitCamera::HasMovementInput(bool p_lmbHeld) const
+{
+	float moveDirX, moveDirZ;
+	return ReadMovementInput(p_lmbHeld, moveDirX, moveDirZ) > MOVEMENT_DIR_EPSILON;
+}
+
+float OrbitCamera::ReadMovementInput(bool p_lmbHeld, float& p_moveDirX, float& p_moveDirZ) const
+{
+	LegoInputManager* inputManager = InputManager();
+	MxU32 keyFlags = 0;
+	if (!inputManager || inputManager->GetNavigationKeyStates(keyFlags) == FAILURE) {
+		keyFlags = 0;
+	}
+
+	float camForwardX = -SDL_sinf(m_absoluteYaw);
+	float camForwardZ = SDL_cosf(m_absoluteYaw);
+	float camRightX = SDL_cosf(m_absoluteYaw);
+	float camRightZ = SDL_sinf(m_absoluteYaw);
+
+	p_moveDirX = 0.0f;
+	p_moveDirZ = 0.0f;
+
+	if (keyFlags & LegoInputManager::c_up) {
+		p_moveDirX += camForwardX;
+		p_moveDirZ += camForwardZ;
+	}
+	if (keyFlags & LegoInputManager::c_down) {
+		p_moveDirX -= camForwardX;
+		p_moveDirZ -= camForwardZ;
+	}
+	if (keyFlags & LegoInputManager::c_left) {
+		p_moveDirX -= camRightX;
+		p_moveDirZ -= camRightZ;
+	}
+	if (keyFlags & LegoInputManager::c_right) {
+		p_moveDirX += camRightX;
+		p_moveDirZ += camRightZ;
+	}
+	if (p_lmbHeld) {
+		p_moveDirX += camForwardX;
+		p_moveDirZ += camForwardZ;
+	}
+
+	if (keyFlags == 0 && !p_lmbHeld && inputManager) {
+		MxU32 joystickX, joystickY, povPosition;
+		if (inputManager->GetJoystickState(&joystickX, &joystickY, &povPosition) == SUCCESS) {
+			float jx = (joystickX - JOYSTICK_CENTER) / JOYSTICK_CENTER;
+			float jy = -(joystickY - JOYSTICK_CENTER) / JOYSTICK_CENTER;
+
+			if (SDL_fabsf(jx) < JOYSTICK_DEAD_ZONE) {
+				jx = 0.0f;
+			}
+			if (SDL_fabsf(jy) < JOYSTICK_DEAD_ZONE) {
+				jy = 0.0f;
+			}
+
+			p_moveDirX += camForwardX * jy + camRightX * jx;
+			p_moveDirZ += camForwardZ * jy + camRightZ * jx;
+		}
+	}
+
+	return SDL_sqrtf(p_moveDirX * p_moveDirX + p_moveDirZ * p_moveDirZ);
 }
