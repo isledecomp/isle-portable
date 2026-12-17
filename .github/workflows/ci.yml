@@ -109,7 +109,7 @@ jobs:
         uses: emscripten-core/setup-emsdk@v15
         if: ${{ matrix.emsdk }}
         with:
-          version: 6.0.10
+          version: 7.0.5
 
       - name: Setup ninja
         if: ${{ matrix.msvc }}

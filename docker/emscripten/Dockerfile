@@ -1,4 +1,4 @@
-FROM emscripten/emsdk:6.0.10 AS builder
+FROM emscripten/emsdk:7.0.5 AS builder
 
 ARG CMAKE_VERSION=3.29.3
 
