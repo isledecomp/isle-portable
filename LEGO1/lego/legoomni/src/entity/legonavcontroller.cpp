@@ -1,7 +1,9 @@
 #include "legonavcontroller.h"
 
 #include "3dmanager/lego3dmanager.h"
+#include "act2main_actions.h"
 #include "act3.h"
+#include "act3_actions.h"
 #include "extensions/thirdpersoncamera.h"
 #include "infocenter.h"
 #include "isle.h"
@@ -28,6 +30,7 @@
 #include "mxutilities.h"
 #include "realtime/realtime.h"
 #include "realtime/realtimeview.h"
+#include "scripts.h"
 #include "viewmanager/viewmanager.h"
 
 #include <SDL3/SDL_stdinc.h>
@@ -1982,23 +1985,33 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 					}
 
 					if (g_switchAct && key >= SDLK_1 && key <= SDLK_5) {
+						LegoWorld* world = CurrentWorld();
 						LegoGameState::Area endingPreviousArea = LegoGameState::e_act3script;
 
+						if (world == NULL || !world->GetWorldStarted()) {
+							g_switchAct = FALSE;
+							return 1;
+						}
+
 						switch (GameState()->GetCurrentAct()) {
-						case LegoGameState::e_act1:
-							if (key == SDLK_4 || key == SDLK_5) {
-								Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);
+						case LegoGameState::e_act1: {
+							Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);
 
-								if (isle != NULL) {
-									LegoWorld* world = CurrentWorld();
+							if (key == SDLK_1 && world == isle) {
+								g_switchAct = FALSE;
+								return 1;
+							}
 
-									if (world == isle) {
-										isle->SwitchToInfocenter();
-										endingPreviousArea = LegoGameState::e_isle;
-									}
-									else if (world != NULL && !world->IsA("Infocenter") && world->Escape()) {
-										endingPreviousArea = GameState()->m_currentArea;
-									}
+							if (key == SDLK_1 || key == SDLK_4 || key == SDLK_5) {
+								if (world == isle) {
+									isle->SwitchToInfocenter();
+									endingPreviousArea = LegoGameState::e_isle;
+								}
+								else if (!world->IsA("Infocenter") && world->Escape()) {
+									endingPreviousArea = GameState()->m_currentArea;
+								}
+								else if (isle != NULL) {
+									endingPreviousArea = LegoGameState::e_isle;
 								}
 							}
 
@@ -2007,20 +2020,51 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 								((IslePathActor*) UserActor())->Exit();
 							}
 
-							GameState()->m_currentArea = LegoGameState::e_isle;
+							if (key != SDLK_1 && !world->IsA("Infocenter")) {
+								GameState()->m_currentArea = LegoGameState::e_isle;
+							}
 							break;
+						}
 						case LegoGameState::e_act2:
-							GameState()->m_currentArea = LegoGameState::e_act2main;
+							if (world == FindWorld(*g_act2mainScript, Act2mainScript::c__Act2Main)) {
+								world->Escape();
+								GameState()->m_currentArea = LegoGameState::e_act2main;
+								endingPreviousArea = LegoGameState::e_act2main;
+							}
 							break;
-						case LegoGameState::e_act3:
-							GameState()->m_currentArea = LegoGameState::e_act3script;
+						case LegoGameState::e_act3: {
+							LegoWorld* act3 = FindWorld(*g_act3Script, Act3Script::c__Act3);
+
+							if (world == act3) {
+								Act3State* act3State = (Act3State*) GameState()->GetState("Act3State");
+								if (act3State != NULL) {
+									act3State->m_state = Act3State::e_initial;
+								}
+
+								world->Escape();
+								GameState()->m_currentArea = LegoGameState::e_act3script;
+
+								if (key == SDLK_1) {
+									world->Enable(FALSE);
+								}
+							}
+							else if (key == SDLK_1 && act3 != NULL) {
+								Lego()->RemoveWorld(*g_act3Script, 0);
+							}
 							break;
+						}
 						}
 
 						switch (key) {
 						case SDLK_1:
+							if (UserActor() == NULL && GameState()->GetActorId() != LegoActor::e_none) {
+								GameState()->SetActor(GameState()->GetActorId());
+							}
+
 							GameState()->SetCurrentAct(LegoGameState::e_act1);
-							GameState()->SwitchArea(LegoGameState::e_isle);
+							GameState()->SwitchArea(
+								UserActor() != NULL ? LegoGameState::e_infocenterExited : LegoGameState::e_isle
+							);
 							break;
 						case SDLK_2:
 							GameState()->SwitchArea(LegoGameState::e_act2main);
@@ -2028,20 +2072,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 						case SDLK_3:
 							GameState()->SwitchArea(LegoGameState::e_act3script);
 							break;
-						case SDLK_4: {
-							Act3State* act3State = (Act3State*) GameState()->GetState("Act3State");
-							if (act3State == NULL) {
-								act3State = new Act3State();
-								assert(act3State);
-								GameState()->RegisterState(act3State);
-							}
-
-							GameState()->SetCurrentAct(LegoGameState::e_act3);
-							act3State->m_state = Act3State::e_goodEnding;
-							GameState()->m_currentArea = endingPreviousArea;
-							GameState()->SwitchArea(LegoGameState::e_infomain);
-							break;
-						}
+						case SDLK_4:
 						case SDLK_5: {
 							Act3State* act3State = (Act3State*) GameState()->GetState("Act3State");
 							if (act3State == NULL) {
@@ -2051,7 +2082,18 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 							}
 
 							GameState()->SetCurrentAct(LegoGameState::e_act3);
-							act3State->m_state = Act3State::e_badEnding;
+							act3State->m_state = key == SDLK_4 ? Act3State::e_goodEnding : Act3State::e_badEnding;
+
+							InfocenterState* infocenterState =
+								(InfocenterState*) GameState()->GetState("InfocenterState");
+							if (infocenterState != NULL && infocenterState->m_step == InfocenterState::e_exitQueried) {
+								infocenterState->m_step = InfocenterState::e_notRegistered;
+							}
+
+							if (world->IsA("Infocenter")) {
+								GameState()->StopArea(LegoGameState::e_infomain);
+							}
+
 							GameState()->m_currentArea = endingPreviousArea;
 							GameState()->SwitchArea(LegoGameState::e_infomain);
 							break;
