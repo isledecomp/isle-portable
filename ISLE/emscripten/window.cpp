@@ -27,7 +27,7 @@ void Emscripten_SetupWindow(SDL_Window* p_window)
 	strategy.canvasResizedCallbackUserData = p_window;
 	strategy.canvasResizedCallback = [](int eventType, const void* reserved, void* userData) -> bool {
 		int width, height;
-		emscripten_get_canvas_element_size("canvas", &width, &height);
+		emscripten_get_canvas_element_size("#canvas", &width, &height);
 		emscripten_get_element_css_size("#canvas", &g_fullWidth, &g_fullHeight);
 
 		if (g_originalResolution) {
@@ -49,7 +49,7 @@ void Emscripten_SetupWindow(SDL_Window* p_window)
 		return true;
 	};
 
-	emscripten_enter_soft_fullscreen("canvas", &strategy);
+	emscripten_enter_soft_fullscreen("#canvas", &strategy);
 }
 
 void Emscripten_SetScaleAspect(bool p_scaleAspect)
