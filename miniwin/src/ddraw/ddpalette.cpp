@@ -35,7 +35,7 @@ HRESULT DirectDrawPaletteImpl::SetEntries(DWORD dwFlags, DWORD dwStartingEntry, 
 		colors[i + dwStartingEntry].a = SDL_ALPHA_OPAQUE;
 	}
 
-	SDL_SetPaletteColors(m_palette, colors, dwStartingEntry, dwCount);
+	SDL_SetPaletteColors(m_palette, colors + dwStartingEntry, dwStartingEntry, dwCount);
 
 	return DD_OK;
 }
