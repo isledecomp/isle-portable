@@ -292,9 +292,7 @@ MxBool ThirdPersonCameraExt::HandleTouchInput(SDL_Event* p_event)
 
 	case SDL_EVENT_FINGER_UP:
 	case SDL_EVENT_FINGER_CANCELED:
-		if (s_camera->TryReleaseFinger(p_event->tfinger.fingerID)) {
-			return TRUE;
-		}
+		s_camera->TryReleaseFinger(p_event->tfinger.fingerID);
 		return FALSE;
 
 	default:
