@@ -28,7 +28,9 @@ public:
 	void InitAbsoluteYaw(LegoROI* p_roi);
 
 	void RestoreFirstPersonCamera();
+	static void SetFirstPersonTransform(LegoWorld* p_world);
 	bool IsViewWhereApplied(const float* p_viewPosition) const;
+	bool HasMovementInput(bool p_lmbHeld) const;
 
 	MxBool HandleCameraRelativeMovement(
 		LegoNavController* p_nav,
@@ -45,6 +47,8 @@ public:
 	void AdjustPitch(float p_delta) { m_orbitPitch += p_delta; }
 	void AdjustDistance(float p_delta) { m_orbitDistance += p_delta; }
 
+	float GetAbsoluteYaw() const { return m_absoluteYaw; }
+	float GetOrbitPitch() const { return m_orbitPitch; }
 	float GetOrbitDistance() const { return m_orbitDistance; }
 	void SetOrbitDistance(float p_orbitDistance) { m_orbitDistance = p_orbitDistance; }
 	void ResetSmoothedSpeed() { m_smoothedSpeed = 0.0f; }
@@ -67,6 +71,7 @@ public:
 private:
 	void ComputeOrbitVectors(float p_yaw, Mx3DPointFloat& p_at, Mx3DPointFloat& p_dir, Mx3DPointFloat& p_up) const;
 	float GetLocalYaw(LegoROI* p_roi) const;
+	float ReadMovementInput(bool p_lmbHeld, float& p_moveDirX, float& p_moveDirZ) const;
 	void RecordAppliedView();
 
 	float m_orbitPitch;

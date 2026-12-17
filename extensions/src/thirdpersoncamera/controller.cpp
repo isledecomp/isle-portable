@@ -69,7 +69,7 @@ Controller::Controller()
 	: m_animator(CharacterAnimatorConfig{/*.saveExtraAnimTransform=*/true, /*.propSuffix=*/0}), m_enabled(false),
 	  m_active(false), m_pendingWorldTransition(false), m_animPlaying(false), m_animLockDisplay(false),
 	  m_lmbForwardEngaged(false), m_playerROI(nullptr), m_mouseLookEnabled(true), m_window(nullptr),
-	  m_camAnimTransformed(false), m_camAnimTime(0), m_hiddenByScene(false)
+	  m_camAnimTransformed(false), m_camAnimTime(0), m_hiddenByScene(false), m_keepingSceneView(false)
 {
 }
 
@@ -92,7 +92,7 @@ void Controller::UpdateMouseCapture()
 		return;
 	}
 
-	bool want = m_enabled && m_active && m_mouseLookEnabled && !IsSceneHoldingPlayer();
+	bool want = WantsMouseLook();
 	if (want == SDL_GetWindowRelativeMouseMode(m_window)) {
 		return;
 	}
@@ -146,6 +146,7 @@ void Controller::Deactivate()
 
 	m_active = false;
 	m_pendingWorldTransition = false;
+	m_keepingSceneView = false;
 	m_lmbForwardEngaged = false;
 	m_animator.StopROISounds();
 	m_animator.StopClickAnimation();
@@ -188,6 +189,7 @@ void Controller::OnActorEnter(IslePathActor* p_actor)
 	// Stop external animation before modifying ride/display state —
 	// the animation caller may hold a reference to the ride vehicle ROI.
 	CancelExternalAnim();
+	m_keepingSceneView = false;
 
 	LegoROI* newROI = userActor->GetROI();
 	if (!newROI) {
@@ -272,7 +274,24 @@ void Controller::OnCamAnimEnd(LegoPathActor* p_actor)
 	}
 
 	PlaceOnBoundaryGround(p_actor);
-	m_orbit.SetupCamera(p_actor);
+
+	LegoROI* viewROI = VideoManager()->GetViewROI();
+	if (viewROI && m_orbit.IsViewWhereApplied(viewROI->GetWorldPosition())) {
+		m_orbit.SetupCamera(p_actor);
+		return;
+	}
+
+	if (p_actor->GetROI()) {
+		m_orbit.InitAbsoluteYaw(p_actor->GetROI());
+	}
+
+	m_orbit.RestoreFirstPersonCamera();
+	m_keepingSceneView = true;
+
+	if (m_playerROI) {
+		m_hiddenByScene = true;
+		SetDisplayVisibility(FALSE);
+	}
 }
 
 void Controller::Tick(float p_deltaTime)
@@ -296,6 +315,14 @@ void Controller::Tick(float p_deltaTime)
 					m_display.SetDisplayActorIndex(derived);
 				}
 			}
+		}
+	}
+
+	if (!m_active && m_enabled && m_pendingWorldTransition && UserActor() && UserActor()->GetROI()) {
+		ReinitForCharacter();
+
+		if (!m_active) {
+			m_pendingWorldTransition = false;
 		}
 	}
 
@@ -475,8 +502,13 @@ void Controller::OnWorldDisabled(LegoWorld* p_world)
 	// Stop external animation before destroying the display ROI
 	CancelExternalAnim();
 
+	if (m_active && p_world->GetCameraController()) {
+		OrbitCamera::SetFirstPersonTransform(p_world);
+	}
+
 	m_active = false;
 	m_pendingWorldTransition = false;
+	m_keepingSceneView = false;
 	m_playerROI = nullptr;
 	m_animator.StopROISounds();
 	m_animator.StopClickAnimation();
@@ -494,6 +526,18 @@ MxBool Controller::HandleCameraRelativeMovement(
 	float p_deltaTime
 )
 {
+	if (m_keepingSceneView) {
+		if (IsMovementBlocked() || !m_orbit.HasMovementInput(m_input.IsLmbHeldForMovement())) {
+			p_newPos = p_curPos;
+			p_newDir = p_curDir;
+			p_nav->m_linearVel = 0.0f;
+			p_nav->m_rotationalVel = 0.0f;
+			return TRUE;
+		}
+
+		ReleaseSceneView();
+	}
+
 	return m_orbit.HandleCameraRelativeMovement(
 		p_nav,
 		p_curPos,
@@ -501,7 +545,7 @@ MxBool Controller::HandleCameraRelativeMovement(
 		p_newPos,
 		p_newDir,
 		p_deltaTime,
-		m_animator.IsExtraAnimBlocking() || (m_animPlaying && m_animLockDisplay),
+		IsMovementBlocked(),
 		m_input.IsLmbHeldForMovement()
 	);
 }
@@ -521,7 +565,17 @@ void Controller::HandleSDLEventImpl(SDL_Event* p_event)
 		}
 	}
 
-	m_input.HandleSDLEvent(p_event, m_orbit, m_active, m_active && m_mouseLookEnabled);
+	float yaw = m_orbit.GetAbsoluteYaw();
+	float pitch = m_orbit.GetOrbitPitch();
+	float distance = m_orbit.GetOrbitDistance();
+
+	m_input.HandleSDLEvent(p_event, m_orbit, m_active, WantsMouseLook());
+
+	bool orbitChanged =
+		yaw != m_orbit.GetAbsoluteYaw() || pitch != m_orbit.GetOrbitPitch() || distance != m_orbit.GetOrbitDistance();
+	if (m_keepingSceneView && orbitChanged && !IsUserActorHeldByScene()) {
+		ReleaseSceneView();
+	}
 }
 
 MxBool Controller::HandleFirstPersonForward(
@@ -551,6 +605,8 @@ MxBool Controller::HandleFirstPersonForward(
 
 void Controller::ReinitForCharacter(bool p_preserveCamera)
 {
+	m_keepingSceneView = false;
+
 	if (!GameState() || IsRestrictedArea(GameState()->m_currentArea)) {
 		m_active = false;
 		return;
@@ -656,6 +712,10 @@ bool Controller::IsSceneHoldingPlayer() const
 
 bool Controller::HasSceneTakenView() const
 {
+	if (m_keepingSceneView) {
+		return true;
+	}
+
 	if (!IsSceneHoldingPlayer()) {
 		return false;
 	}
@@ -670,7 +730,33 @@ bool Controller::HasSceneTakenView() const
 
 bool Controller::IsDrivingCamera() const
 {
-	return m_active && m_playerROI && !(m_animPlaying && m_animLockDisplay) && !IsUserActorHeldByScene();
+	return m_active && m_playerROI && !(m_animPlaying && m_animLockDisplay) && !IsUserActorHeldByScene() &&
+		   !m_keepingSceneView;
+}
+
+bool Controller::IsMovementBlocked() const
+{
+	return m_animator.IsExtraAnimBlocking() || (m_animPlaying && m_animLockDisplay);
+}
+
+bool Controller::WantsMouseLook() const
+{
+	return m_enabled && m_active && m_mouseLookEnabled && !IsSceneHoldingPlayer() && !m_keepingSceneView;
+}
+
+void Controller::ReleaseSceneView()
+{
+	m_keepingSceneView = false;
+
+	LegoPathActor* userActor = UserActor();
+	if (m_active && userActor) {
+		m_orbit.SetupCamera(userActor);
+	}
+
+	if (m_hiddenByScene && m_playerROI) {
+		m_hiddenByScene = false;
+		SetDisplayVisibility(TRUE);
+	}
 }
 
 void Controller::SetDisplayVisibility(MxBool p_visible)
