@@ -30,6 +30,7 @@
 #include "mxutilities.h"
 #include "realtime/realtime.h"
 #include "realtime/realtimeview.h"
+#include "scripts.h"
 #include "viewmanager/viewmanager.h"
 
 #include <SDL3/SDL_stdinc.h>
