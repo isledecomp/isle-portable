@@ -12,12 +12,14 @@
 #include "isle_actions.h"
 #include "legoactor.h"
 #include "legoactors.h"
+#include "legocontrolmanager.h"
 #include "legoentity.h"
 #include "legoeventnotificationparam.h"
 #include "legogamestate.h"
 #include "legopathactor.h"
 #include "misc.h"
 #include "roi/legoroi.h"
+#include "scripts.h"
 
 #include <SDL3/SDL_stdinc.h>
 
@@ -41,6 +43,24 @@ Multiplayer::NetworkManager* MultiplayerExt::s_networkManager = nullptr;
 Multiplayer::NetworkTransport* MultiplayerExt::s_transport = nullptr;
 Multiplayer::PlatformCallbacks* MultiplayerExt::s_callbacks = nullptr;
 static Multiplayer::EmoteAnimHandler s_localEmoteHandler;
+
+namespace
+{
+class HornListener : public MxCore {
+public:
+	MxLong Notify(MxParam& p_param) override
+	{
+		LegoControlManagerNotificationParam& param = (LegoControlManagerNotificationParam&) p_param;
+
+		if (param.GetNotification() == c_notificationControl && param.m_enabledChild == 1 &&
+			param.m_clickedAtom == g_isleScript->GetInternal()) {
+			MultiplayerExt::HandleHornPressed(param.m_clickedObjectId);
+		}
+
+		return 0;
+	}
+};
+} // namespace
 
 void MultiplayerExt::Initialize()
 {
@@ -90,6 +110,9 @@ void MultiplayerExt::HandleCreate()
 {
 	if (s_networkManager) {
 		s_networkManager->HandleCreate();
+
+		static HornListener s_hornListener;
+		ControlManager()->Register(&s_hornListener);
 	}
 }
 
