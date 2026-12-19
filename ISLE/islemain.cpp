@@ -14,6 +14,8 @@
 #include "mxutilities.h"
 #include "platform/platform.h"
 
+#include <extensions/thirdpersoncamera.h>
+
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -36,7 +38,7 @@ static void ShowFatalError(const char* p_message)
 	Platform()->ShowMessageBox(SDL_MESSAGEBOX_ERROR, "LEGO® Island Error", p_message, NULL);
 }
 
-void FinishLoadingWorlds()
+static void FinishLoadingWorlds()
 {
 	if (!Lego() || !Lego()->IsWorldLoading()) {
 		return;
@@ -60,7 +62,7 @@ static void ShowStartupError()
 	);
 }
 
-void HandleWindowMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
+static void HandleWindowMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
 	switch (p_message) {
 	case WM_ISLE_SETCURSOR:
@@ -212,6 +214,162 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 
 		IsleInput::MoveVirtualMouseViaJoystick();
 	}
+
+	return SDL_APP_CONTINUE;
+}
+
+SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
+{
+	if (!Platform()->AcceptEvent(event)) {
+		return SDL_APP_CONTINUE;
+	}
+
+	IslePlatform::FrameLock lock;
+
+	if (!g_isle) {
+		return SDL_APP_CONTINUE;
+	}
+
+	if (InputManager()) {
+		InputDevices()->UpdateLastInputMethod(event);
+	}
+
+	IsleInput::ConvertEventToRenderCoordinates(event);
+
+	if (!Platform()->FilterEvent(event)) {
+		return SDL_APP_CONTINUE;
+	}
+
+	switch (event->type) {
+	case SDL_EVENT_WINDOW_FOCUS_GAINED:
+		if (!g_isle->GetActiveInBackground()) {
+			g_isle->SetWindowActive(TRUE);
+			Lego()->Resume();
+		}
+		break;
+	case SDL_EVENT_WINDOW_FOCUS_LOST:
+		if (!g_isle->GetActiveInBackground() && g_isle->GetGameStarted()) {
+			g_isle->SetWindowActive(FALSE);
+			Lego()->Pause();
+			Platform()->OnFocusLost();
+		}
+		break;
+	case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+	case SDL_EVENT_QUIT:
+		if (!g_closed) {
+			FinishLoadingWorlds();
+			delete g_isle;
+			g_isle = NULL;
+			g_closed = TRUE;
+		}
+		break;
+	case SDL_EVENT_KEY_DOWN:
+		IsleInput::HandleKeyDown(event->key);
+		break;
+	case SDL_EVENT_MOUSE_ADDED:
+		if (InputManager()) {
+			InputDevices()->AddMouse(event->mdevice.which);
+		}
+		break;
+	case SDL_EVENT_MOUSE_REMOVED:
+		if (InputManager()) {
+			InputDevices()->RemoveMouse(event->mdevice.which);
+		}
+		break;
+	case SDL_EVENT_GAMEPAD_ADDED:
+		if (InputManager()) {
+			InputDevices()->AddJoystick(event->jdevice.which);
+		}
+		break;
+	case SDL_EVENT_GAMEPAD_REMOVED:
+		if (InputManager()) {
+			InputDevices()->RemoveJoystick(event->jdevice.which);
+		}
+		break;
+	case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+		IsleInput::HandleGamepadButtonDown(event->gbutton);
+		break;
+	case SDL_EVENT_GAMEPAD_BUTTON_UP:
+		IsleInput::HandleGamepadButtonUp(event->gbutton);
+		break;
+	case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+		IsleInput::HandleGamepadAxisMotion(event->gaxis);
+		break;
+	case SDL_EVENT_MOUSE_MOTION:
+		IsleInput::HandleMouseMotion(event->motion);
+		break;
+	case SDL_EVENT_FINGER_MOTION:
+		IsleInput::HandleFingerMotion(event);
+		break;
+	case SDL_EVENT_MOUSE_BUTTON_DOWN:
+		IsleInput::HandleMouseButtonDown(event->button);
+		break;
+	case SDL_EVENT_FINGER_DOWN:
+		IsleInput::HandleFingerDown(event);
+		break;
+	case SDL_EVENT_MOUSE_BUTTON_UP:
+		IsleInput::HandleMouseButtonUp(event->button);
+		break;
+	case SDL_EVENT_FINGER_UP:
+	case SDL_EVENT_FINGER_CANCELED:
+		IsleInput::HandleFingerUp(event);
+		break;
+	}
+
+#ifdef MINIWIN
+	MSG msg;
+	if (Miniwin_TranslateEvent(event, &msg)) {
+		HandleWindowMessage(msg.message, msg.wParam, msg.lParam);
+	}
+	else
+#endif
+		if (event->user.type == g_legoSdlEvents.m_presenterProgress) {
+		MxDSAction* action = static_cast<MxDSAction*>(event->user.data1);
+		MxPresenter::TickleState state = static_cast<MxPresenter::TickleState>(event->user.code);
+
+		if (!g_isle->GetGameStarted()) {
+			Platform()->OnPresenterProgress(action, state);
+		}
+
+		if (!g_isle->GetGameStarted() && action && state == MxPresenter::e_ready &&
+			!SDL_strncmp(action->GetObjectName(), "Lego_Smk", 8)) {
+			g_isle->SetGameStarted(TRUE);
+			Platform()->OnGameStarted((SDL_Window*) g_isle->GetWindowHandle());
+			SDL_Log("Game started");
+		}
+	}
+	else if (event->user.type == g_legoSdlEvents.m_gameEvent) {
+		auto rumble = [](float p_strength, float p_lowFrequencyRumble, float p_highFrequencyRumble, MxU32 p_milliseconds
+					  ) {
+			if (g_isle->GetHaptic() &&
+				!InputDevices()
+					 ->HandleRumbleEvent(p_strength, p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds)) {
+				Platform()->Rumble(p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds);
+			}
+		};
+
+		switch (event->user.code) {
+		case e_hitActor:
+			rumble(0.5f, 0.5f, 0.5f, 700);
+			break;
+		case e_skeletonKick:
+			rumble(0.8f, 0.8f, 0.8f, 2500);
+			break;
+		case e_raceFinished:
+		case e_goodEnding:
+		case e_badEnding:
+			rumble(1.0f, 1.0f, 1.0f, 3000);
+			break;
+		}
+
+		Platform()->OnGameEvent(event->user.code, event->user.data1);
+	}
+
+#ifdef EXTENSIONS
+	if (g_isle) {
+		Extensions::ThirdPersonCameraExt::HandleSDLEvent(event);
+	}
+#endif
 
 	return SDL_APP_CONTINUE;
 }
