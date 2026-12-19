@@ -815,6 +815,13 @@ if (ISLE_BUILD_APP)
     )
     set_property(TARGET isle PROPERTY SUFFIX ".html")
   endif()
+  if(NINTENDO_SWITCH)
+    target_sources(isle PRIVATE ISLE/platform/switch.cpp)
+  elseif(WINDOWS_STORE)
+    target_sources(isle PRIVATE ISLE/platform/xboxone.cpp)
+  else()
+    target_sources(isle PRIVATE ISLE/platform/desktop.cpp)
+  endif()
   if(NINTENDO_3DS)
     target_sources(isle PRIVATE
       ISLE/3ds/apthooks.cpp
