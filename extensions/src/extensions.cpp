@@ -1,5 +1,6 @@
 #include "extensions/extensions.h"
 
+#include "extensions/kiosk.h"
 #include "extensions/multiplayer.h"
 #include "extensions/siloader.h"
 #include "extensions/textureloader.h"
@@ -37,9 +38,17 @@ static void InitMultiplayer(std::map<std::string, std::string> p_options)
 	MultiplayerExt::Initialize();
 }
 
+static void InitKiosk(std::map<std::string, std::string> p_options)
+{
+	KioskExt::options = std::move(p_options);
+	KioskExt::enabled = true;
+	KioskExt::Initialize();
+}
+
 using InitFn = void (*)(std::map<std::string, std::string>);
 
-static const InitFn extensionInits[] = {InitTextureLoader, InitSiLoader, InitThirdPersonCamera, InitMultiplayer};
+static const InitFn extensionInits[] =
+	{InitTextureLoader, InitSiLoader, InitThirdPersonCamera, InitMultiplayer, InitKiosk};
 
 void Extensions::Enable(const char* p_key, std::map<std::string, std::string> p_options)
 {

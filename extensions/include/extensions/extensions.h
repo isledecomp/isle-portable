@@ -10,8 +10,13 @@
 
 namespace Extensions
 {
-constexpr const char* availableExtensions[] =
-	{"extensions:texture loader", "extensions:si loader", "extensions:third person camera", "extensions:multiplayer"};
+constexpr const char* availableExtensions[] = {
+	"extensions:texture loader",
+	"extensions:si loader",
+	"extensions:third person camera",
+	"extensions:multiplayer",
+	"extensions:kiosk"
+};
 
 LEGO1_EXPORT void Enable(const char* p_key, std::map<std::string, std::string> p_options);
 

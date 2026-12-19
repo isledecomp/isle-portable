@@ -1,0 +1,56 @@
+#pragma once
+
+#include "extensions/extensions.h"
+#include "legogamestate.h"
+#include "mxtypes.h"
+
+#include <SDL3/SDL_events.h>
+#include <map>
+#include <string>
+
+class LegoWorld;
+class MxNotificationParam;
+
+namespace Extensions
+{
+class KioskExt {
+public:
+	static void Initialize();
+
+	static MxBool HandleInfocenterReady();
+	static MxBool HandleSwitchArea(LegoGameState::Area p_area);
+	static MxBool HandleSaveLoad();
+	static void HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param);
+
+	LEGO1_EXPORT static bool IsEnabled();
+	LEGO1_EXPORT static void Tick();
+	LEGO1_EXPORT static MxBool FilterSDLEvent(SDL_Event* p_event);
+	LEGO1_EXPORT static bool IsKnownScenario(const char* p_id);
+	LEGO1_EXPORT static void ListScenarios();
+
+	static void RequestStart();
+	static void RequestAbort();
+
+	static std::map<std::string, std::string> options;
+	static bool enabled;
+};
+
+namespace Kiosk
+{
+#ifdef EXTENSIONS
+constexpr auto HandleInfocenterReady = &KioskExt::HandleInfocenterReady;
+constexpr auto HandleSwitchArea = &KioskExt::HandleSwitchArea;
+constexpr auto HandleSaveLoad = &KioskExt::HandleSaveLoad;
+constexpr auto HandleNotifyCurrentEntity = &KioskExt::HandleNotifyCurrentEntity;
+constexpr auto Tick = &KioskExt::Tick;
+constexpr auto FilterSDLEvent = &KioskExt::FilterSDLEvent;
+#else
+constexpr decltype(&KioskExt::HandleInfocenterReady) HandleInfocenterReady = nullptr;
+constexpr decltype(&KioskExt::HandleSwitchArea) HandleSwitchArea = nullptr;
+constexpr decltype(&KioskExt::HandleSaveLoad) HandleSaveLoad = nullptr;
+constexpr decltype(&KioskExt::HandleNotifyCurrentEntity) HandleNotifyCurrentEntity = nullptr;
+constexpr decltype(&KioskExt::Tick) Tick = nullptr;
+constexpr decltype(&KioskExt::FilterSDLEvent) FilterSDLEvent = nullptr;
+#endif
+} // namespace Kiosk
+}; // namespace Extensions
