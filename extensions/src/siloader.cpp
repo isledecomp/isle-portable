@@ -7,6 +7,7 @@
 #include "mxmisc.h"
 #include "mxnotificationmanager.h"
 #include "mxstreamer.h"
+#include "scripts.h"
 
 #include <SDL3/SDL.h>
 #include <interleaf.h>
@@ -468,7 +469,11 @@ bool SiLoaderExt::IsWorld(const StreamObject& p_object)
 {
 	// The convention in LEGO Island is that world objects are always at ID 0
 	if (p_object.second == 0) {
-		for (int i = 0; i < LegoOmni::e_numWorlds; i++) {
+		if (p_object.first == *g_histbookScript || p_object.first == *g_jukeboxwScript) {
+			return true;
+		}
+
+		for (int i = LegoOmni::e_act1; i <= LegoOmni::e_test; i++) {
 			if (p_object.first == *Lego()->GetWorldAtom((LegoOmni::World) i)) {
 				return true;
 			}
