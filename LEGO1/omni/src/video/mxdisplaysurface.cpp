@@ -541,7 +541,8 @@ void MxDisplaySurface::VTable0x30(
 	MxS32 p_right,
 	MxS32 p_bottom,
 	MxS32 p_width,
-	MxS32 p_height
+	MxS32 p_height,
+	MxBool p_RLE
 )
 {
 	if (!GetRectIntersection(
@@ -616,29 +617,35 @@ void MxDisplaySurface::VTable0x30(
 	MxS32 bytesPerPixel = tempDesc.ddpfPixelFormat.dwRGBBitCount / 8;
 	MxU8* surface = (MxU8*) tempDesc.lpSurface;
 
-	MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
-	MxLong length = -bytesPerPixel * p_width + tempDesc.lPitch;
+	if (p_RLE) {
+		MxS32 size = p_bitmap->GetBmiHeader()->biSizeImage;
+		DrawTransparentRLE(data, surface, size, p_width, p_height, tempDesc.lPitch, bytesPerPixel * 8);
+	}
+	else {
+		MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
+		MxLong length = -bytesPerPixel * p_width + tempDesc.lPitch;
 
-	for (MxS32 i = 0; i < p_height; i++) {
-		for (MxS32 j = 0; j < p_width; j++) {
-			if (*data != 0) {
-				switch (bytesPerPixel) {
-				case 1:
-					*surface = *data;
-					break;
-				case 2:
-					*(MxU16*) surface = m_16bitPal[*data];
-					break;
-				default:
-					*(MxU32*) surface = m_32bitPal[*data];
-					break;
+		for (MxS32 i = 0; i < p_height; i++) {
+			for (MxS32 j = 0; j < p_width; j++) {
+				if (*data != 0) {
+					switch (bytesPerPixel) {
+					case 1:
+						*surface = *data;
+						break;
+					case 2:
+						*(MxU16*) surface = m_16bitPal[*data];
+						break;
+					default:
+						*(MxU32*) surface = m_32bitPal[*data];
+						break;
+					}
 				}
+				data++;
+				surface += bytesPerPixel;
 			}
-			data++;
-			surface += bytesPerPixel;
+			data += stride;
+			surface += length;
 		}
-		data += stride;
-		surface += length;
 	}
 
 	tempSurface->Unlock(NULL);
@@ -646,6 +653,162 @@ void MxDisplaySurface::VTable0x30(
 	m_ddSurface2->BltFast(p_right, p_bottom, tempSurface, NULL, DDBLTFAST_WAIT | DDBLTFAST_SRCCOLORKEY);
 
 	tempSurface->Release();
+}
+
+// FUNCTION: LEGO1 0x100bb500
+// FUNCTION: BETA10 0x10140cd6
+void MxDisplaySurface::DrawTransparentRLE(
+	MxU8*& p_bitmapData,
+	MxU8*& p_surfaceData,
+	MxU32 p_bitmapSize,
+	MxS32 p_width,
+	MxS32 p_height,
+	MxLong p_pitch,
+	MxU8 p_bpp
+)
+{
+	/* Assumes partial RLE for the bitmap: only the skipped pixels are compressed.
+	The drawn pixels are uncompressed. The procedure is:
+	1. Read 3 bytes from p_bitmapData. Skip this many pixels on the surface.
+	2. Read 3 bytes from p_bitmapData. Draw this many pixels on the surface.
+	3. Repeat until the end of p_bitmapData is reached. */
+
+	MxU8* end = p_bitmapData + p_bitmapSize;
+	MxU8* surfCopy = p_surfaceData; // unused?
+
+	// The total number of pixels drawn or skipped
+	MxU32 count = 0;
+
+	// Used in both 8 and 16 bit branches
+	MxU32 skipCount;
+	MxU32 drawCount;
+	MxU32 t;
+	MxU32 rowRemainder;
+
+	if (p_bpp == 16) {
+		// DECOMP: why goto?
+		goto sixteen_bit;
+	}
+
+	while (p_bitmapData < end) {
+		skipCount = *p_bitmapData++;
+		t = *p_bitmapData++;
+		skipCount += t << 8;
+		t = *p_bitmapData++;
+		skipCount += t << 16;
+
+		rowRemainder = p_width - count % p_width;
+		count += skipCount;
+
+		if (skipCount >= rowRemainder) {
+			p_surfaceData += rowRemainder; // skip the rest of this row
+			skipCount -= rowRemainder;
+			p_surfaceData += p_pitch - p_width;               // seek to start of next row
+			p_surfaceData += p_pitch * (skipCount / p_width); // skip entire rows if any
+		}
+
+		// skip any pixels at the start of this row
+		p_surfaceData += skipCount % p_width;
+		if (p_bitmapData >= end) {
+			break;
+		}
+
+		drawCount = *p_bitmapData++;
+		t = *p_bitmapData++;
+		drawCount += t << 8;
+		t = *p_bitmapData++;
+		drawCount += t << 16;
+
+		rowRemainder = p_width - count % p_width;
+		count += drawCount;
+
+		if (drawCount >= rowRemainder) {
+			memcpy(p_surfaceData, p_bitmapData, rowRemainder);
+			p_surfaceData += rowRemainder;
+			p_bitmapData += rowRemainder;
+
+			drawCount -= rowRemainder;
+
+			// seek to start of bitmap on this screen row
+			p_surfaceData += p_pitch - p_width;
+			MxS32 rows = drawCount / p_width;
+
+			for (MxU32 i = 0; i < rows; i++) {
+				memcpy(p_surfaceData, p_bitmapData, p_width);
+				p_bitmapData += p_width;
+				p_surfaceData += p_pitch;
+			}
+		}
+
+		MxS32 tail = drawCount % p_width;
+		memcpy(p_surfaceData, p_bitmapData, tail);
+		p_surfaceData += tail;
+		p_bitmapData += tail;
+	}
+	return;
+
+sixteen_bit:
+	while (p_bitmapData < end) {
+		skipCount = *p_bitmapData++;
+		t = *p_bitmapData++;
+		skipCount += t << 8;
+		t = *p_bitmapData++;
+		skipCount += t << 16;
+
+		MxU32 rowRemainder = p_width - count % p_width;
+		count += skipCount;
+
+		if (skipCount >= rowRemainder) {
+			p_surfaceData += 2 * rowRemainder;
+			skipCount -= rowRemainder;
+			p_surfaceData += p_pitch - 2 * p_width;
+			p_surfaceData += p_pitch * (skipCount / p_width);
+		}
+
+		p_surfaceData += 2 * (skipCount % p_width);
+		if (p_bitmapData >= end) {
+			break;
+		}
+
+		drawCount = *p_bitmapData++;
+		t = *p_bitmapData++;
+		drawCount += t << 8;
+		t = *p_bitmapData++;
+		drawCount += t << 16;
+
+		rowRemainder = p_width - count % p_width;
+		count += drawCount;
+
+		if (drawCount >= rowRemainder) {
+			// memcpy
+			for (MxU32 j = 0; j < rowRemainder; j++) {
+				*((MxU16*) p_surfaceData) = m_16bitPal[*p_bitmapData++];
+				p_surfaceData += 2;
+			}
+
+			drawCount -= rowRemainder;
+
+			p_surfaceData += p_pitch - 2 * p_width;
+			MxU32 rows = drawCount / p_width;
+
+			for (MxU32 i = 0; i < rows; i++) {
+				// memcpy
+				for (MxS32 j = 0; j < p_width; j++) {
+					*((MxU16*) p_surfaceData) = m_16bitPal[*p_bitmapData++];
+					p_surfaceData += 2;
+				}
+
+				p_surfaceData += p_pitch - 2 * p_width;
+			}
+		}
+
+		MxS32 tail = drawCount % p_width;
+		// memcpy
+		for (MxS32 j = 0; j < tail; j++) {
+			*((MxU16*) p_surfaceData) = m_16bitPal[*p_bitmapData++];
+			p_surfaceData += 2;
+		}
+	}
 }
 
 // FUNCTION: LEGO1 0x100bb850
@@ -1192,7 +1355,8 @@ void MxDisplaySurface::VTable0x2c(
 	MxS32 p_right,
 	MxS32 p_bottom,
 	MxS32 p_width,
-	MxS32 p_height
+	MxS32 p_height,
+	MxBool p_RLE
 )
 {
 	// DECOMP: Almost an exact copy of VTable0x28, except that it uses the argument DDSURFACEDESC
@@ -1217,6 +1381,19 @@ void MxDisplaySurface::VTable0x2c(
 	MxS32 bytesPerPixel = m_surfaceDesc.ddpfPixelFormat.dwRGBBitCount / 8;
 	MxLong destStride = p_desc->lPitch;
 	MxU8* dest = (MxU8*) p_desc->lpSurface + bytesPerPixel * p_right + (p_bottom * destStride);
+
+	if (p_RLE) {
+		DrawTransparentRLE(
+			src,
+			dest,
+			p_bitmap->GetBmiHeader()->biSizeImage,
+			p_width,
+			p_height,
+			p_desc->lPitch,
+			bytesPerPixel * 8
+		);
+		return;
+	}
 
 	MxLong srcStride = GetAdjustedStride(p_bitmap);
 	MxLong srcSkip = srcStride - p_width;

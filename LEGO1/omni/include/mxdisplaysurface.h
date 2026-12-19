@@ -57,7 +57,8 @@ public:
 		MxS32 p_right,
 		MxS32 p_bottom,
 		MxS32 p_width,
-		MxS32 p_height
+		MxS32 p_height,
+		MxBool p_RLE
 	); // vtable+0x2c
 	virtual void VTable0x30(
 		MxBitmap* p_bitmap,
@@ -66,7 +67,8 @@ public:
 		MxS32 p_right,
 		MxS32 p_bottom,
 		MxS32 p_width,
-		MxS32 p_height
+		MxS32 p_height,
+		MxBool p_RLE
 	); // vtable+0x30
 	virtual void VTable0x34(
 		MxU8* p_pixels,
@@ -101,6 +103,17 @@ public:
 	LPDIRECTDRAWSURFACE GetDirectDrawSurface1() { return m_ddSurface1; }
 	LPDIRECTDRAWSURFACE GetDirectDrawSurface2() { return m_ddSurface2; }
 	MxVideoParam& GetVideoParam() { return m_videoParam; }
+
+	void DrawTransparentRLE(
+		MxU8*& p_bitmapData,
+		MxU8*& p_surfaceData,
+		MxU32 p_bitmapSize,
+		MxS32 p_width,
+		MxS32 p_height,
+		MxLong p_pitch,
+		MxU8 p_bpp
+	);
+
 	LPDIRECTDRAWSURFACE CreateOffscreenSurface(MxS32 p_width, MxS32 p_height);
 
 private:
