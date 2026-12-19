@@ -30,6 +30,7 @@
 #include "mxtimer.h"
 #include "mxtransitionmanager.h"
 #include "mxvariabletable.h"
+#include "platform/platform.h"
 #include "res/arrow_bmp.h"
 #include "res/busy_bmp.h"
 #include "res/isle_bmp.h"
@@ -58,10 +59,6 @@
 
 #include <emscripten/html5.h>
 #include <emscripten/threading.h>
-#endif
-
-#ifdef __3DS__
-#include "3ds/apthooks.h"
 #endif
 
 #ifdef __vita__
@@ -528,9 +525,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 		return NULL;
 	});
 #endif
-#ifdef __3DS__
-	N3DS_SetupAptHooks();
-#endif
+	Platform()->OnStartup();
 	return SDL_APP_CONTINUE;
 }
 

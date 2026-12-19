@@ -15,6 +15,7 @@
 #include "legovideomanager.h"
 #include "misc.h"
 #include "mxutilities.h"
+#include "platform/platform.h"
 
 #include <array>
 #include <miniwin/miniwindevice.h>
@@ -35,6 +36,11 @@ bool g_dpadUp = false;
 bool g_dpadDown = false;
 bool g_dpadLeft = false;
 bool g_dpadRight = false;
+
+static MxS32 g_cpadX = 0;
+static MxS32 g_cpadY = 0;
+static MxS32 g_cstickX = 0;
+static MxS32 g_cstickY = 0;
 
 IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice()
 {
@@ -338,37 +344,37 @@ void IsleInput::HandleGamepadAxisMotion(const SDL_GamepadAxisEvent& p_event)
 		axisValue = p_event.value;
 	}
 
-#ifdef __3DS__
 	// The circle pad (left stick) doubles as a cursor stick since only
 	// New 3DS models have a C-stick; both contribute to cursor movement
-	static MxS32 g_cpadX = 0, g_cpadY = 0, g_cstickX = 0, g_cstickY = 0;
-	switch (p_event.axis) {
-	case SDL_GAMEPAD_AXIS_LEFTX:
-		g_cpadX = axisValue;
-		break;
-	case SDL_GAMEPAD_AXIS_LEFTY:
-		g_cpadY = axisValue;
-		break;
-	case SDL_GAMEPAD_AXIS_RIGHTX:
-		g_cstickX = axisValue;
-		break;
-	case SDL_GAMEPAD_AXIS_RIGHTY:
-		g_cstickY = axisValue;
-		break;
+	if (Platform()->GetInputProfile().m_leftStickMovesCursor) {
+		switch (p_event.axis) {
+		case SDL_GAMEPAD_AXIS_LEFTX:
+			g_cpadX = axisValue;
+			break;
+		case SDL_GAMEPAD_AXIS_LEFTY:
+			g_cpadY = axisValue;
+			break;
+		case SDL_GAMEPAD_AXIS_RIGHTX:
+			g_cstickX = axisValue;
+			break;
+		case SDL_GAMEPAD_AXIS_RIGHTY:
+			g_cstickY = axisValue;
+			break;
+		}
+		MxS32 combinedX = SDL_clamp(g_cpadX + g_cstickX, -SDL_JOYSTICK_AXIS_MAX, SDL_JOYSTICK_AXIS_MAX);
+		MxS32 combinedY = SDL_clamp(g_cpadY + g_cstickY, -SDL_JOYSTICK_AXIS_MAX, SDL_JOYSTICK_AXIS_MAX);
+		g_lastJoystickMouseX = ((MxFloat) combinedX) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+		g_lastJoystickMouseY = ((MxFloat) combinedY) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
 	}
-	MxS32 combinedX = SDL_clamp(g_cpadX + g_cstickX, -SDL_JOYSTICK_AXIS_MAX, SDL_JOYSTICK_AXIS_MAX);
-	MxS32 combinedY = SDL_clamp(g_cpadY + g_cstickY, -SDL_JOYSTICK_AXIS_MAX, SDL_JOYSTICK_AXIS_MAX);
-	g_lastJoystickMouseX = ((MxFloat) combinedX) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
-	g_lastJoystickMouseY = ((MxFloat) combinedY) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
-#endif
-#ifndef __3DS__
-	if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHTX) {
-		g_lastJoystickMouseX = ((MxFloat) axisValue) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+	else {
+		if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHTX) {
+			g_lastJoystickMouseX = ((MxFloat) axisValue) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+		}
+		else if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHTY) {
+			g_lastJoystickMouseY = ((MxFloat) axisValue) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+		}
 	}
-	else if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHTY) {
-		g_lastJoystickMouseY = ((MxFloat) axisValue) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
-	}
-#endif
+
 	if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
 		if (axisValue != 0 && !g_mousedown) {
 			g_mousedown = TRUE;
@@ -550,20 +556,20 @@ void IsleInput::MoveVirtualMouseViaJoystick()
 	float dpadX = 0.0f;
 	float dpadY = 0.0f;
 
-#ifndef __3DS__
-	if (g_dpadLeft) {
-		dpadX -= g_isle->GetCursorSensitivity();
+	if (Platform()->GetInputProfile().m_dpadMovesCursor) {
+		if (g_dpadLeft) {
+			dpadX -= g_isle->GetCursorSensitivity();
+		}
+		if (g_dpadRight) {
+			dpadX += g_isle->GetCursorSensitivity();
+		}
+		if (g_dpadUp) {
+			dpadY -= g_isle->GetCursorSensitivity();
+		}
+		if (g_dpadDown) {
+			dpadY += g_isle->GetCursorSensitivity();
+		}
 	}
-	if (g_dpadRight) {
-		dpadX += g_isle->GetCursorSensitivity();
-	}
-	if (g_dpadUp) {
-		dpadY -= g_isle->GetCursorSensitivity();
-	}
-	if (g_dpadDown) {
-		dpadY += g_isle->GetCursorSensitivity();
-	}
-#endif
 
 	// Use joystick axis if non-zero, else fall back to dpad
 	float moveX = ((g_lastJoystickMouseX != 0) ? g_lastJoystickMouseX : dpadX) * frames;

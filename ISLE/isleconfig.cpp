@@ -17,10 +17,6 @@
 #include "emscripten/filesystem.h"
 #endif
 
-#ifdef __3DS__
-#include "3ds/config.h"
-#endif
-
 #ifdef IOS
 #include "ios/config.h"
 #endif
@@ -316,9 +312,6 @@ bool IsleApp::LoadConfig()
 		Config::WriteDefaults(*this, dict, prefPath);
 		Platform()->WriteDefaultConfig(dict);
 
-#ifdef __3DS__
-		N3DS_SetupDefaultConfigOverrides(dict);
-#endif
 #ifdef IOS
 		IOS_SetupDefaultConfigOverrides(dict);
 #endif
@@ -337,15 +330,13 @@ bool IsleApp::LoadConfig()
 #ifdef __EMSCRIPTEN__
 	Emscripten_SetupDefaultConfigOverrides(dict);
 #endif
-#ifdef __3DS__
-	N3DS_ApplyConfig(dict);
-#endif
 #ifdef IOS
 	// [library:config]
 	// iOS relocates both the app bundle and the data container on every app update,
 	// so absolute paths stored in the config go stale. Re-derive them on every launch.
 	IOS_SetupDefaultConfigOverrides(dict);
 #endif
+	Platform()->ApplyConfig(dict);
 	Config::Read(*this, dict, prefPath);
 
 	iniparser_freedict(dict);
