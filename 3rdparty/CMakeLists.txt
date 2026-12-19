@@ -53,9 +53,9 @@ else()
 endif()
 
 add_library(libsmacker STATIC
-    ${libsmacker_SOURCE_DIR}/smacker.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/smacker/smack.c
 )
-target_include_directories(libsmacker PUBLIC ${libsmacker_SOURCE_DIR})
+target_include_directories(libsmacker PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/smacker ${libsmacker_SOURCE_DIR})
 
 if(DOWNLOAD_DEPENDENCIES)
     include(FetchContent)
