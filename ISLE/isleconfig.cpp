@@ -47,6 +47,212 @@ enum {
 	c_bitDepth16 = 16
 };
 
+struct IsleApp::Config {
+	typedef void (*Accessor)(IsleApp& p_app, dictionary* p_dictionary, const char* p_key);
+
+	struct Entry {
+		const char* m_key;
+		Accessor m_write;
+		Accessor m_read;
+	};
+
+	template <typename T, T IsleApp::*Member>
+	static void WriteBool(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		iniparser_set(p_dictionary, p_key, p_app.*Member ? "true" : "false");
+	}
+
+	template <typename T, T IsleApp::*Member>
+	static void ReadBool(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		p_app.*Member = iniparser_getboolean(p_dictionary, p_key, p_app.*Member);
+	}
+
+	template <typename T, T IsleApp::*Member>
+	static void WriteInt(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		char buf[32];
+		iniparser_set(p_dictionary, p_key, SDL_itoa((int) (p_app.*Member), buf, 10));
+	}
+
+	template <typename T, T IsleApp::*Member>
+	static void ReadInt(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		p_app.*Member = (T) iniparser_getint(p_dictionary, p_key, (int) (p_app.*Member));
+	}
+
+	template <typename T, T IsleApp::*Member>
+	static void WriteFloat(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		char buf[32];
+		SDL_snprintf(buf, sizeof(buf), "%f", (double) (p_app.*Member));
+		iniparser_set(p_dictionary, p_key, buf);
+	}
+
+	template <typename T, T IsleApp::*Member>
+	static void ReadFloat(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		p_app.*Member = (T) iniparser_getdouble(p_dictionary, p_key, p_app.*Member);
+	}
+
+	static void WriteBackBuffers(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		iniparser_set(p_dictionary, p_key, "-1");
+	}
+
+	static void ReadBackBuffers(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		MxS32 backBuffersInVRAM = iniparser_getboolean(p_dictionary, p_key, -1);
+		if (backBuffersInVRAM != -1) {
+			p_app.m_backBuffersInVram = !backBuffersInVRAM;
+		}
+	}
+
+	static void ReadBitDepth(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		MxS32 bitDepth = iniparser_getint(p_dictionary, p_key, -1);
+		if (bitDepth != -1) {
+			if (bitDepth == c_bitDepth8) {
+				p_app.m_using8bit = TRUE;
+			}
+			else if (bitDepth == c_bitDepth16) {
+				p_app.m_using16bit = TRUE;
+			}
+		}
+	}
+
+	static void ReadFrameDelta(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		p_app.m_frameRate = (1000.0f / iniparser_getdouble(p_dictionary, p_key, p_app.m_frameDelta));
+		p_app.m_frameDelta = static_cast<int>(iniparser_getdouble(p_dictionary, p_key, p_app.m_frameDelta));
+	}
+
+	static void ReadMaxAllowedExtras(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		p_app.m_maxAllowedExtras = SDL_clamp(iniparser_getint(p_dictionary, p_key, p_app.m_maxAllowedExtras), 0, 40);
+	}
+
+	static void ReadDeviceId(IsleApp& p_app, dictionary* p_dictionary, const char* p_key)
+	{
+		const char* deviceId = iniparser_getstring(p_dictionary, p_key, NULL);
+		if (deviceId != NULL) {
+			p_app.m_deviceId = SDL_strdup(deviceId);
+		}
+	}
+
+	static const Entry g_entries[];
+
+	static void WriteDefaults(IsleApp& p_app, dictionary* p_dictionary, const char* p_prefPath);
+	static void Read(IsleApp& p_app, dictionary* p_dictionary, const char* p_prefPath);
+};
+
+#define CONFIG_BOOL(KEY, MEMBER)                                                                                       \
+	{                                                                                                                  \
+		KEY, &WriteBool<decltype(IsleApp::MEMBER), &IsleApp::MEMBER>,                                                  \
+			&ReadBool<decltype(IsleApp::MEMBER), &IsleApp::MEMBER>                                                     \
+	}
+#define CONFIG_INT(KEY, MEMBER)                                                                                        \
+	{                                                                                                                  \
+		KEY, &WriteInt<decltype(IsleApp::MEMBER), &IsleApp::MEMBER>,                                                   \
+			&ReadInt<decltype(IsleApp::MEMBER), &IsleApp::MEMBER>                                                      \
+	}
+#define CONFIG_FLOAT(KEY, MEMBER)                                                                                      \
+	{                                                                                                                  \
+		KEY, &WriteFloat<decltype(IsleApp::MEMBER), &IsleApp::MEMBER>,                                                 \
+			&ReadFloat<decltype(IsleApp::MEMBER), &IsleApp::MEMBER>                                                    \
+	}
+
+const IsleApp::Config::Entry IsleApp::Config::g_entries[] = {
+	CONFIG_BOOL("isle:Flip Surfaces", m_flipSurfaces),
+	CONFIG_BOOL("isle:Full Screen", m_fullScreen),
+	CONFIG_BOOL("isle:Exclusive Full Screen", m_exclusiveFullScreen),
+	CONFIG_BOOL("isle:Wide View Angle", m_wideViewAngle),
+	CONFIG_BOOL("isle:3DSound", m_use3dSound),
+	CONFIG_BOOL("isle:Music", m_useMusic),
+	CONFIG_FLOAT("isle:Cursor Sensitivity", m_cursorSensitivity),
+	{"isle:Back Buffers in Video RAM", &WriteBackBuffers, &ReadBackBuffers},
+	{"isle:Display Bit Depth", NULL, &ReadBitDepth},
+	CONFIG_INT("isle:Island Quality", m_islandQuality),
+	CONFIG_INT("isle:Island Texture", m_islandTexture),
+	CONFIG_FLOAT("isle:Max LOD", m_maxLod),
+	{"isle:Max Allowed Extras",
+	 &WriteInt<decltype(IsleApp::m_maxAllowedExtras), &IsleApp::m_maxAllowedExtras>,
+	 &ReadMaxAllowedExtras},
+	CONFIG_INT("isle:Transition Type", m_transitionType),
+	CONFIG_INT("isle:Touch Scheme", m_touchScheme),
+	CONFIG_BOOL("isle:Haptic", m_haptic),
+	CONFIG_BOOL("isle:WASD", m_wasd),
+	CONFIG_INT("isle:Horizontal Resolution", m_xRes),
+	CONFIG_INT("isle:Vertical Resolution", m_yRes),
+	CONFIG_INT("isle:Exclusive X Resolution", m_exclusiveXRes),
+	CONFIG_INT("isle:Exclusive Y Resolution", m_exclusiveYRes),
+	CONFIG_FLOAT("isle:Exclusive Framerate", m_exclusiveFrameRate),
+	{"isle:Frame Delta", &WriteInt<MxLong, &IsleApp::m_frameDelta>, &ReadFrameDelta},
+	CONFIG_INT("isle:MSAA", m_msaaSamples),
+	CONFIG_FLOAT("isle:Anisotropic", m_anisotropic),
+	CONFIG_INT("isle:Lighting Model", m_lightingModel),
+	CONFIG_INT("isle:Render Style", m_renderStyle),
+	CONFIG_BOOL("isle:Active in Background", m_activeInBackground),
+	{"isle:3D Device ID", NULL, &ReadDeviceId},
+};
+
+void IsleApp::Config::WriteDefaults(IsleApp& p_app, dictionary* p_dictionary, const char* p_prefPath)
+{
+	iniparser_set(p_dictionary, "isle", NULL);
+
+	iniparser_set(p_dictionary, "isle:diskpath", SDL_GetBasePath());
+	iniparser_set(p_dictionary, "isle:cdpath", MxOmni::GetCD());
+	iniparser_set(p_dictionary, "isle:mediapath", SDL_GetBasePath());
+	iniparser_set(p_dictionary, "isle:savepath", p_prefPath);
+
+	for (const Entry& entry : g_entries) {
+		if (entry.m_write) {
+			entry.m_write(p_app, p_dictionary, entry.m_key);
+		}
+	}
+
+#ifdef EXTENSIONS
+	iniparser_set(p_dictionary, "extensions", NULL);
+	for (const char* key : Extensions::availableExtensions) {
+		iniparser_set(p_dictionary, key, "false");
+	}
+#endif
+}
+
+void IsleApp::Config::Read(IsleApp& p_app, dictionary* p_dictionary, const char* p_prefPath)
+{
+	MxOmni::SetHD((p_app.m_hdPath = SDL_strdup(iniparser_getstring(p_dictionary, "isle:diskpath", SDL_GetBasePath()))));
+	MxOmni::SetCD((p_app.m_cdPath = SDL_strdup(iniparser_getstring(p_dictionary, "isle:cdpath", MxOmni::GetCD()))));
+	p_app.m_savePath = SDL_strdup(iniparser_getstring(p_dictionary, "isle:savepath", p_prefPath));
+	p_app.m_mediaPath = SDL_strdup(iniparser_getstring(p_dictionary, "isle:mediapath", p_app.m_hdPath));
+
+	for (const Entry& entry : g_entries) {
+		entry.m_read(p_app, p_dictionary, entry.m_key);
+	}
+
+	if (!p_app.m_fullScreen) {
+		p_app.m_videoParam.GetRect() = MxRect32(0, 0, (p_app.m_xRes - 1), (p_app.m_yRes - 1));
+	}
+
+#ifdef EXTENSIONS
+	for (const char* key : Extensions::availableExtensions) {
+		if (iniparser_getboolean(p_dictionary, key, 0)) {
+			std::vector<const char*> extensionKeys;
+			const char* section = SDL_strchr(key, ':') + 1;
+			extensionKeys.resize(iniparser_getsecnkeys(p_dictionary, section));
+			iniparser_getseckeys(p_dictionary, section, extensionKeys.data());
+
+			std::map<std::string, std::string> extensionDict;
+			for (const char* key : extensionKeys) {
+				extensionDict[key] = iniparser_getstring(p_dictionary, key, NULL);
+			}
+
+			Extensions::Enable(key, std::move(extensionDict));
+		}
+	}
+#endif
+}
+
 // FUNCTION: ISLE 0x4028d0
 bool IsleApp::LoadConfig()
 {
@@ -115,57 +321,8 @@ bool IsleApp::LoadConfig()
 			return false;
 		}
 
-		char buf[32];
 		dict = dictionary_new(0);
-		iniparser_set(dict, "isle", NULL);
-
-		iniparser_set(dict, "isle:diskpath", SDL_GetBasePath());
-		iniparser_set(dict, "isle:cdpath", MxOmni::GetCD());
-		iniparser_set(dict, "isle:mediapath", SDL_GetBasePath());
-		iniparser_set(dict, "isle:savepath", prefPath);
-
-		iniparser_set(dict, "isle:Flip Surfaces", m_flipSurfaces ? "true" : "false");
-		iniparser_set(dict, "isle:Full Screen", m_fullScreen ? "true" : "false");
-		iniparser_set(dict, "isle:Exclusive Full Screen", m_exclusiveFullScreen ? "true" : "false");
-		iniparser_set(dict, "isle:Wide View Angle", m_wideViewAngle ? "true" : "false");
-
-		iniparser_set(dict, "isle:3DSound", m_use3dSound ? "true" : "false");
-		iniparser_set(dict, "isle:Music", m_useMusic ? "true" : "false");
-
-		SDL_snprintf(buf, sizeof(buf), "%f", m_cursorSensitivity);
-		iniparser_set(dict, "isle:Cursor Sensitivity", buf);
-
-		iniparser_set(dict, "isle:Back Buffers in Video RAM", "-1");
-
-		iniparser_set(dict, "isle:Island Quality", SDL_itoa(m_islandQuality, buf, 10));
-		iniparser_set(dict, "isle:Island Texture", SDL_itoa(m_islandTexture, buf, 10));
-		SDL_snprintf(buf, sizeof(buf), "%f", m_maxLod);
-		iniparser_set(dict, "isle:Max LOD", buf);
-		iniparser_set(dict, "isle:Max Allowed Extras", SDL_itoa(m_maxAllowedExtras, buf, 10));
-		iniparser_set(dict, "isle:Transition Type", SDL_itoa(m_transitionType, buf, 10));
-		iniparser_set(dict, "isle:Touch Scheme", SDL_itoa(m_touchScheme, buf, 10));
-		iniparser_set(dict, "isle:Haptic", m_haptic ? "true" : "false");
-		iniparser_set(dict, "isle:WASD", m_wasd ? "true" : "false");
-		iniparser_set(dict, "isle:Horizontal Resolution", SDL_itoa(m_xRes, buf, 10));
-		iniparser_set(dict, "isle:Vertical Resolution", SDL_itoa(m_yRes, buf, 10));
-		iniparser_set(dict, "isle:Exclusive X Resolution", SDL_itoa(m_exclusiveXRes, buf, 10));
-		iniparser_set(dict, "isle:Exclusive Y Resolution", SDL_itoa(m_exclusiveYRes, buf, 10));
-		SDL_snprintf(buf, sizeof(buf), "%f", m_exclusiveFrameRate);
-		iniparser_set(dict, "isle:Exclusive Framerate", buf);
-		iniparser_set(dict, "isle:Frame Delta", SDL_itoa(m_frameDelta, buf, 10));
-		iniparser_set(dict, "isle:MSAA", SDL_itoa(m_msaaSamples, buf, 10));
-		SDL_snprintf(buf, sizeof(buf), "%f", m_anisotropic);
-		iniparser_set(dict, "isle:Anisotropic", buf);
-		iniparser_set(dict, "isle:Lighting Model", SDL_itoa(m_lightingModel, buf, 10));
-		iniparser_set(dict, "isle:Render Style", SDL_itoa(m_renderStyle, buf, 10));
-		iniparser_set(dict, "isle:Active in background", m_activeInBackground ? "true" : "false");
-
-#ifdef EXTENSIONS
-		iniparser_set(dict, "extensions", NULL);
-		for (const char* key : Extensions::availableExtensions) {
-			iniparser_set(dict, key, "false");
-		}
-#endif
+		Config::WriteDefaults(*this, dict, prefPath);
 
 #ifdef __3DS__
 		N3DS_SetupDefaultConfigOverrides(dict);
@@ -203,81 +360,7 @@ bool IsleApp::LoadConfig()
 	// so absolute paths stored in the config go stale. Re-derive them on every launch.
 	IOS_SetupDefaultConfigOverrides(dict);
 #endif
-
-	MxOmni::SetHD((m_hdPath = SDL_strdup(iniparser_getstring(dict, "isle:diskpath", SDL_GetBasePath()))));
-	MxOmni::SetCD((m_cdPath = SDL_strdup(iniparser_getstring(dict, "isle:cdpath", MxOmni::GetCD()))));
-	m_savePath = SDL_strdup(iniparser_getstring(dict, "isle:savepath", prefPath));
-	m_mediaPath = SDL_strdup(iniparser_getstring(dict, "isle:mediapath", m_hdPath));
-	m_flipSurfaces = iniparser_getboolean(dict, "isle:Flip Surfaces", m_flipSurfaces);
-	m_fullScreen = iniparser_getboolean(dict, "isle:Full Screen", m_fullScreen);
-	m_exclusiveFullScreen = iniparser_getboolean(dict, "isle:Exclusive Full Screen", m_exclusiveFullScreen);
-	m_wideViewAngle = iniparser_getboolean(dict, "isle:Wide View Angle", m_wideViewAngle);
-	m_use3dSound = iniparser_getboolean(dict, "isle:3DSound", m_use3dSound);
-	m_useMusic = iniparser_getboolean(dict, "isle:Music", m_useMusic);
-	m_cursorSensitivity = iniparser_getdouble(dict, "isle:Cursor Sensitivity", m_cursorSensitivity);
-
-	MxS32 backBuffersInVRAM = iniparser_getboolean(dict, "isle:Back Buffers in Video RAM", -1);
-	if (backBuffersInVRAM != -1) {
-		m_backBuffersInVram = !backBuffersInVRAM;
-	}
-
-	MxS32 bitDepth = iniparser_getint(dict, "isle:Display Bit Depth", -1);
-	if (bitDepth != -1) {
-		if (bitDepth == c_bitDepth8) {
-			m_using8bit = TRUE;
-		}
-		else if (bitDepth == c_bitDepth16) {
-			m_using16bit = TRUE;
-		}
-	}
-
-	m_islandQuality = iniparser_getint(dict, "isle:Island Quality", m_islandQuality);
-	m_islandTexture = iniparser_getint(dict, "isle:Island Texture", m_islandTexture);
-	m_maxLod = iniparser_getdouble(dict, "isle:Max LOD", m_maxLod);
-	m_maxAllowedExtras = SDL_clamp(iniparser_getint(dict, "isle:Max Allowed Extras", m_maxAllowedExtras), 0, 40);
-	m_transitionType =
-		(MxTransitionManager::TransitionType) iniparser_getint(dict, "isle:Transition Type", m_transitionType);
-	m_touchScheme = (LegoInputDevices::TouchScheme) iniparser_getint(dict, "isle:Touch Scheme", m_touchScheme);
-	m_haptic = iniparser_getboolean(dict, "isle:Haptic", m_haptic);
-	m_wasd = iniparser_getboolean(dict, "isle:WASD", m_wasd);
-	m_xRes = iniparser_getint(dict, "isle:Horizontal Resolution", m_xRes);
-	m_yRes = iniparser_getint(dict, "isle:Vertical Resolution", m_yRes);
-	m_exclusiveXRes = iniparser_getint(dict, "isle:Exclusive X Resolution", m_exclusiveXRes);
-	m_exclusiveYRes = iniparser_getint(dict, "isle:Exclusive Y Resolution", m_exclusiveYRes);
-	m_exclusiveFrameRate = iniparser_getdouble(dict, "isle:Exclusive Framerate", m_exclusiveFrameRate);
-	if (!m_fullScreen) {
-		m_videoParam.GetRect() = MxRect32(0, 0, (m_xRes - 1), (m_yRes - 1));
-	}
-	m_frameRate = (1000.0f / iniparser_getdouble(dict, "isle:Frame Delta", m_frameDelta));
-	m_frameDelta = static_cast<int>(iniparser_getdouble(dict, "isle:Frame Delta", m_frameDelta));
-	m_msaaSamples = iniparser_getint(dict, "isle:MSAA", m_msaaSamples);
-	m_anisotropic = iniparser_getdouble(dict, "isle:Anisotropic", m_anisotropic);
-	m_lightingModel = iniparser_getint(dict, "isle:Lighting Model", m_lightingModel);
-	m_renderStyle = iniparser_getint(dict, "isle:Render Style", m_renderStyle);
-	m_activeInBackground = iniparser_getboolean(dict, "isle:Active in Background", m_activeInBackground);
-
-	const char* deviceId = iniparser_getstring(dict, "isle:3D Device ID", NULL);
-	if (deviceId != NULL) {
-		m_deviceId = SDL_strdup(deviceId);
-	}
-
-#ifdef EXTENSIONS
-	for (const char* key : Extensions::availableExtensions) {
-		if (iniparser_getboolean(dict, key, 0)) {
-			std::vector<const char*> extensionKeys;
-			const char* section = SDL_strchr(key, ':') + 1;
-			extensionKeys.resize(iniparser_getsecnkeys(dict, section));
-			iniparser_getseckeys(dict, section, extensionKeys.data());
-
-			std::map<std::string, std::string> extensionDict;
-			for (const char* key : extensionKeys) {
-				extensionDict[key] = iniparser_getstring(dict, key, NULL);
-			}
-
-			Extensions::Enable(key, std::move(extensionDict));
-		}
-	}
-#endif
+	Config::Read(*this, dict, prefPath);
 
 	iniparser_freedict(dict);
 

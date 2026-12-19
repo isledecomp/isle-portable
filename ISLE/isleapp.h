@@ -70,6 +70,8 @@ public:
 	void DetectDoubleTap(const SDL_TouchFingerEvent& p_event);
 
 private:
+	struct Config;
+
 	char* m_hdPath;              // 0x00
 	char* m_cdPath;              // 0x04
 	char* m_deviceId;            // 0x08
