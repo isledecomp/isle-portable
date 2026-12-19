@@ -3,9 +3,9 @@
 #ifndef __EMSCRIPTEN__
 
 #include "extensions/multiplayer/networktransport.h"
-#include "mxcriticalsection.h"
-#include "mxthread.h"
 
+#include <SDL3/SDL_mutex.h>
+#include <SDL3/SDL_thread.h>
 #include <atomic>
 #include <deque>
 #include <string>
@@ -17,21 +17,7 @@ struct lws;
 namespace Multiplayer
 {
 
-class LwsTransport;
-
-class LwsServiceThread : public MxThread {
-public:
-	LwsServiceThread() : m_transport(nullptr) {}
-	MxResult Run() override;
-	void SetTransport(LwsTransport* p_transport) { m_transport = p_transport; }
-
-private:
-	LwsTransport* m_transport;
-};
-
 class LwsTransport : public NetworkTransport {
-	friend class LwsServiceThread;
-
 public:
 	LwsTransport(const std::string& p_relayBaseUrl);
 	~LwsTransport() override;
@@ -48,6 +34,7 @@ public:
 	int HandleLwsEvent(struct lws* p_wsi, int p_reason, void* p_in, size_t p_len);
 
 private:
+	static int SDLCALL ServiceThread(void* p_transport);
 	void ServiceLoop();
 
 	std::string m_relayBaseUrl;
@@ -57,13 +44,14 @@ private:
 	std::atomic<bool> m_disconnected;
 	std::atomic<bool> m_wasEverConnected;
 
-	MxCriticalSection m_sendCS;
-	MxCriticalSection m_recvCS;
+	SDL_Mutex* m_sendMutex;
+	SDL_Mutex* m_recvMutex;
 	std::deque<std::vector<uint8_t>> m_sendQueue;
 	std::deque<std::vector<uint8_t>> m_recvQueue;
 	std::vector<uint8_t> m_fragment;
 
-	LwsServiceThread* m_serviceThread;
+	SDL_Thread* m_serviceThread;
+	std::atomic<bool> m_serviceRunning;
 	std::atomic<bool> m_wantWritable;
 };
 
