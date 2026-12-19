@@ -4,6 +4,7 @@
 #include "3dmanager/lego3dmanager.h"
 #include "anim/legoanim.h"
 #include "define.h"
+#include "extensions/kiosk.h"
 #include "islepathactor.h"
 #include "legoanimmmpresenter.h"
 #include "legoanimpresenter.h"
@@ -1240,6 +1241,10 @@ MxResult LegoAnimationManager::StartAnimationForObject(
 // FUNCTION: BETA10 0x1004206c
 void LegoAnimationManager::CameraTriggerFire(LegoPathActor* p_actor, MxBool, MxU32 p_location, MxBool p_bool)
 {
+	if (Extensions::Extension<Extensions::KioskExt>::Call(Extensions::Kiosk::HandleCameraTrigger).value_or(FALSE)) {
+		return;
+	}
+
 	if (Lego()->m_initialized && m_enableCamAnims && !m_animRunning) {
 		LegoLocation* location = LegoNavController::GetLocation(p_location);
 

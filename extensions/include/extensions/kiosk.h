@@ -21,6 +21,7 @@ public:
 	static MxBool HandleInfocenterReady();
 	static MxBool HandleSwitchArea(LegoGameState::Area p_area);
 	static MxBool HandleSaveLoad();
+	static MxBool HandleCameraTrigger();
 	static void HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param);
 	static MxBool HandleControl(const LegoControlManagerNotificationParam& p_param);
 
@@ -44,6 +45,7 @@ namespace Kiosk
 constexpr auto HandleInfocenterReady = &KioskExt::HandleInfocenterReady;
 constexpr auto HandleSwitchArea = &KioskExt::HandleSwitchArea;
 constexpr auto HandleSaveLoad = &KioskExt::HandleSaveLoad;
+constexpr auto HandleCameraTrigger = &KioskExt::HandleCameraTrigger;
 constexpr auto HandleNotifyCurrentEntity = &KioskExt::HandleNotifyCurrentEntity;
 constexpr auto HandleControl = &KioskExt::HandleControl;
 constexpr auto Tick = &KioskExt::Tick;
@@ -52,6 +54,7 @@ constexpr auto FilterSDLEvent = &KioskExt::FilterSDLEvent;
 constexpr decltype(&KioskExt::HandleInfocenterReady) HandleInfocenterReady = nullptr;
 constexpr decltype(&KioskExt::HandleSwitchArea) HandleSwitchArea = nullptr;
 constexpr decltype(&KioskExt::HandleSaveLoad) HandleSaveLoad = nullptr;
+constexpr decltype(&KioskExt::HandleCameraTrigger) HandleCameraTrigger = nullptr;
 constexpr decltype(&KioskExt::HandleNotifyCurrentEntity) HandleNotifyCurrentEntity = nullptr;
 constexpr decltype(&KioskExt::HandleControl) HandleControl = nullptr;
 constexpr decltype(&KioskExt::Tick) Tick = nullptr;
