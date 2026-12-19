@@ -3,6 +3,7 @@
 
 namespace Extensions
 {
+class KioskExt;
 class MultiplayerExt;
 class ThirdPersonCameraExt;
 namespace Common

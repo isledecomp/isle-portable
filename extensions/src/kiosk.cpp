@@ -7,6 +7,8 @@
 #include "actions/jetski_actions.h"
 #include "extensions/kiosk/scenarios.h"
 #include "extensions/kiosk/session.h"
+#include "infocenter.h"
+#include "legoactor.h"
 #include "legocontrolmanager.h"
 #include "legoinputmanager.h"
 #include "legomain.h"
@@ -409,6 +411,11 @@ MxBool KioskExt::HandleCameraTrigger()
 	return g_phase != e_playing || g_finale || g_holdScenes;
 }
 
+MxBool KioskExt::HandleRegistered()
+{
+	return g_phase == e_setup || g_phase == e_playing;
+}
+
 void KioskExt::HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param)
 {
 	if (!g_finale || !g_scenario->isFinaleAction ||
@@ -641,7 +648,7 @@ MxBool KioskExt::HandleControl(const LegoControlManagerNotificationParam& p_para
 		block = id == JetskiScript::c_Info_Ctl || (lockExits && id == JetskiScript::c_Exit_Ctl);
 	}
 	else if (is(g_infomainScript)) {
-		block = id == InfomainScript::c_Book_Ctl;
+		block = id == InfomainScript::c_Book_Ctl || id == InfomainScript::c_Door_Ctl;
 	}
 
 	if (block) {
@@ -649,4 +656,45 @@ MxBool KioskExt::HandleControl(const LegoControlManagerNotificationParam& p_para
 	}
 
 	return block;
+}
+
+MxBool KioskExt::PickInfocenterDestination(MxU8 p_actorId, LegoGameState::Area p_destination)
+{
+	LegoWorld* world = CurrentWorld();
+	if (!world || !world->IsA("Infocenter") || !world->GetWorldStarted()) {
+		return FALSE;
+	}
+
+	InfomainScript::Script dialogue;
+	switch (p_actorId) {
+	case LegoActor::e_pepper:
+		dialogue = InfomainScript::c_avo901in_RunAnim;
+		break;
+	case LegoActor::e_mama:
+		dialogue = InfomainScript::c_avo902in_RunAnim;
+		break;
+	case LegoActor::e_papa:
+		dialogue = InfomainScript::c_avo903in_RunAnim;
+		break;
+	case LegoActor::e_nick:
+		dialogue = InfomainScript::c_avo904in_RunAnim;
+		break;
+	case LegoActor::e_laura:
+		dialogue = InfomainScript::c_avo905in_RunAnim;
+		break;
+	default:
+		return FALSE;
+	}
+
+	Infocenter* infocenter = (Infocenter*) world;
+	infocenter->m_selectedCharacter = p_actorId;
+	infocenter->m_destLocation = p_destination;
+	infocenter->m_state->m_step = InfocenterState::e_selectedCharacterAndDestination;
+	GameState()->SetActorId(p_actorId);
+	InputManager()->DisableInputProcessing();
+	InputManager()->SetSpaceKeyEnabled(TRUE);
+	PlayMusic(JukeboxScript::c_InformationCenter_Music);
+	infocenter->PlayAction(dialogue);
+	Disable(FALSE, LegoOmni::c_disableInput | LegoOmni::c_disable3d | LegoOmni::c_clearScreen);
+	return TRUE;
 }

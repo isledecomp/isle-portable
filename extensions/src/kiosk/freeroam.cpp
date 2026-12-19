@@ -1,6 +1,9 @@
+#include "extensions/kiosk.h"
 #include "extensions/kiosk/scenarios.h"
 #include "extensions/kiosk/session.h"
+#include "legoactor.h"
 #include "legoinputmanager.h"
+#include "legopathactor.h"
 #include "misc.h"
 
 namespace Extensions
@@ -16,11 +19,17 @@ void FreeRoamStep(Uint64 p_now)
 	switch (GetStep()) {
 	case 0:
 		BeginSetup();
-		LeaveInfocenter(LegoGameState::e_infocenterExited);
-		SetStep(1, p_now);
+		if (KioskExt::PickInfocenterDestination(LegoActor::e_pepper, LegoGameState::e_pizzeriaExterior)) {
+			Playing("welcome", p_now);
+			SetStep(1, p_now);
+		}
 		break;
 	case 1:
-		if (Settled(IsleReady() && !InputManager()->IsInputProcessingDisabled(), p_now)) {
+		if (Settled(
+				IsleReady() && !InputManager()->IsInputProcessingDisabled() &&
+					UserActor()->GetActorState() != LegoPathActor::c_disabled,
+				p_now
+			)) {
 			Playing("explore", p_now);
 			SetStep(2, p_now);
 		}
