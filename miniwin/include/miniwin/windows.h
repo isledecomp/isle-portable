@@ -56,6 +56,15 @@
 #define SRCCOPY 0x00CC0020
 #define VARIABLE_PITCH 2
 
+#define MAXLONG 0x7fffffff
+
+#define HFILE_ERROR ((HFILE) -1)
+#define INVALID_FILE_SIZE ((DWORD) 0xFFFFFFFF)
+#define OF_READ 0x00000000
+#define OF_WRITE 0x00000001
+#define OF_READWRITE 0x00000002
+#define OFS_MAXPATHNAME 128
+
 // --- Typedefs ---
 typedef uint8_t BYTE, byte;
 typedef BYTE* LPBYTE;
@@ -64,6 +73,7 @@ typedef uint32_t ULONG, DWORD;
 typedef long HRESULT;
 typedef DWORD* LPDWORD;
 typedef uintptr_t DWORD_PTR, UINT_PTR;
+typedef intptr_t LONG_PTR, LPARAM, LRESULT;
 typedef int BOOL, WINBOOL, INT;
 typedef unsigned int UINT;
 typedef unsigned short WORD;
@@ -81,7 +91,7 @@ typedef HINSTANCE HMODULE;
 typedef struct HDC__* HDC;
 typedef struct HPALETTE__* HPALETTE;
 typedef HICON HCURSOR;
-typedef HANDLE HFILE;
+typedef int HFILE;
 typedef int LSTATUS, HKEY, REGSAM;
 typedef int64_t LONGLONG;
 
@@ -150,6 +160,16 @@ struct BITMAPINFO {
 	BITMAPINFOHEADER bmiHeader;
 	RGBQUAD bmiColors[1];
 };
+
+struct OFSTRUCT {
+	BYTE cBytes;
+	BYTE fFixedDisk;
+	WORD nErrCode;
+	WORD Reserved1;
+	WORD Reserved2;
+	char szPathName[OFS_MAXPATHNAME];
+};
+typedef OFSTRUCT* LPOFSTRUCT;
 
 struct GUID {
 	uint32_t m_data1;
@@ -221,5 +241,21 @@ DWORD WINAPI timeGetTime();
 BOOL WINAPI QueryPerformanceCounter(LARGE_INTEGER* lpPerformanceCount);
 
 BOOL WINAPI QueryPerformanceFrequency(LARGE_INTEGER* lpFrequency);
+
+HFILE WINAPI OpenFile(LPCSTR lpFileName, LPOFSTRUCT lpReOpenBuff, UINT uStyle);
+
+HFILE WINAPI _lclose(HFILE hFile);
+
+LONG WINAPI _hread(HFILE hFile, LPVOID lpBuffer, LONG lBytes);
+
+LONG WINAPI _hwrite(HFILE hFile, LPCSTR lpBuffer, LONG lBytes);
+
+UINT WINAPI _lwrite(HFILE hFile, LPCSTR lpBuffer, UINT uBytes);
+
+LONG WINAPI _llseek(HFILE hFile, LONG lOffset, int iOrigin);
+
+DWORD WINAPI GetFileSize(HANDLE hFile, LPDWORD lpFileSizeHigh);
+
+void Miniwin_SetPathMapper(void (*p_mapper)(char* p_path));
 
 #include "miniwin/mmsystem.h"
