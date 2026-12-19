@@ -7,6 +7,7 @@
 class MxAtomSet;
 class MxDSAction;
 class MxEventManager;
+class MxMusicManager;
 class MxNotificationManager;
 class MxObjectFactory;
 class MxSoundManager;
@@ -21,6 +22,7 @@ LEGO1_EXPORT MxTimer* Timer();
 LEGO1_EXPORT MxStreamer* Streamer();
 MxSoundManager* MSoundManager();
 LEGO1_EXPORT MxVariableTable* VariableTable();
+MxMusicManager* MusicManager();
 MxEventManager* EventManager();
 LEGO1_EXPORT MxResult Start(MxDSAction*);
 MxNotificationManager* NotificationManager();

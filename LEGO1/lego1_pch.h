@@ -239,6 +239,7 @@
 #include "omni/include/mxmediapresenter.h"
 #include "omni/include/mxmemorypool.h"
 #include "omni/include/mxmisc.h"
+#include "omni/include/mxmusicmanager.h"
 #include "omni/include/mxnextactiondatastart.h"
 #include "omni/include/mxnotificationmanager.h"
 #include "omni/include/mxnotificationparam.h"
