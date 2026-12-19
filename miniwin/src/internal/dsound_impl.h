@@ -9,6 +9,23 @@
 struct DirectSoundImpl;
 struct DirectSoundBufferImpl;
 
+struct DS3DListenerParams {
+	float position[3];
+	float velocity[3];
+	float front[3];
+	float top[3];
+	float distanceFactor;
+	float rolloffFactor;
+};
+
+struct DS3DBufferParams {
+	float position[3];
+	float minDistance;
+	float maxDistance;
+	DWORD mode;
+	LONG coneOutsideVolume;
+};
+
 struct DirectSoundBufferSource {
 	ma_data_source_base m_base;
 	DirectSoundBufferImpl* m_buffer;
@@ -44,8 +61,15 @@ struct DirectSoundBufferImpl : public IDirectSoundBuffer {
 	HRESULT Unlock(LPVOID pvAudioPtr1, DWORD dwAudioBytes1, LPVOID pvAudioPtr2, DWORD dwAudioBytes2) override;
 	HRESULT Restore() override;
 
+	bool Is3D() const { return m_spatialized; }
 	void BeforeMix();
 	void AfterMix();
+	void Apply3D();
+	void SetRolloff(float rolloff);
+
+	DS3DBufferParams m_3d;
+	DS3DBufferParams m_3dDeferred;
+	bool m_3dDirty;
 
 private:
 	ma_uint32 WriteCursorFrame() const;
@@ -72,6 +96,7 @@ private:
 
 	DirectSoundImpl* m_ds;
 	DWORD m_flags;
+	bool m_spatialized;
 	WAVEFORMATEX m_format;
 	Uint8* m_data;
 	DWORD m_size;
@@ -135,6 +160,52 @@ private:
 	DWORD m_flags;
 };
 
+struct DirectSound3DBufferImpl : public IDirectSound3DBuffer {
+	DirectSound3DBufferImpl(DirectSoundImpl* ds, DirectSoundBufferImpl* buffer);
+	~DirectSound3DBufferImpl() override;
+
+	// IDirectSound3DBuffer interface
+	HRESULT GetMode(LPDWORD pdwMode) override;
+	HRESULT SetConeOutsideVolume(LONG lConeOutsideVolume, DWORD dwApply) override;
+	HRESULT SetMaxDistance(D3DVALUE flMaxDistance, DWORD dwApply) override;
+	HRESULT SetMinDistance(D3DVALUE flMinDistance, DWORD dwApply) override;
+	HRESULT SetMode(DWORD dwMode, DWORD dwApply) override;
+	HRESULT SetPosition(D3DVALUE x, D3DVALUE y, D3DVALUE z, DWORD dwApply) override;
+
+private:
+	void Commit(DWORD dwApply);
+
+	DirectSoundImpl* m_ds;
+	DirectSoundBufferImpl* m_buffer;
+};
+
+struct DirectSound3DListenerImpl : public IDirectSound3DListener {
+	DirectSound3DListenerImpl(DirectSoundImpl* ds, IDirectSoundBuffer* primary);
+	~DirectSound3DListenerImpl() override;
+
+	// IDirectSound3DListener interface
+	HRESULT SetDistanceFactor(D3DVALUE flDistanceFactor, DWORD dwApply) override;
+	HRESULT SetOrientation(
+		D3DVALUE xFront,
+		D3DVALUE yFront,
+		D3DVALUE zFront,
+		D3DVALUE xTop,
+		D3DVALUE yTop,
+		D3DVALUE zTop,
+		DWORD dwApply
+	) override;
+	HRESULT SetPosition(D3DVALUE x, D3DVALUE y, D3DVALUE z, DWORD dwApply) override;
+	HRESULT SetRolloffFactor(D3DVALUE flRolloffFactor, DWORD dwApply) override;
+	HRESULT SetVelocity(D3DVALUE x, D3DVALUE y, D3DVALUE z, DWORD dwApply) override;
+	HRESULT CommitDeferredSettings() override;
+
+private:
+	void Commit(DWORD dwApply);
+
+	DirectSoundImpl* m_ds;
+	IDirectSoundBuffer* m_primary;
+};
+
 struct DirectSoundImpl : public IDirectSound {
 	DirectSoundImpl();
 	~DirectSoundImpl() override;
@@ -147,12 +218,21 @@ struct DirectSoundImpl : public IDirectSound {
 
 	ma_engine* GetEngine();
 	void SetChannels(ma_uint32 channels);
+	void Set3D(bool enabled) { m_3d = enabled; }
+	bool Is3D() const { return m_3d; }
+	void Register(DirectSoundBufferImpl* buffer);
+	void Unregister(DirectSoundBufferImpl* buffer);
 	void AddSource(DirectSoundBufferImpl* buffer);
 	void RemoveSource(DirectSoundBufferImpl* buffer);
+	void Commit();
 
 	SDL_Mutex* m_mutex;
+	DS3DListenerParams m_listener;
+	DS3DListenerParams m_listenerDeferred;
+	bool m_listenerDirty;
 
 private:
+	void ApplyListener();
 	void Render(ma_uint32 frameCount, SDL_AudioStream* stream);
 	static void SDLCALL
 	AudioStreamCallback(void* userdata, SDL_AudioStream* stream, int additionalAmount, int totalAmount);
@@ -161,10 +241,13 @@ private:
 	ma_engine m_engine;
 	bool m_engineInit;
 	ma_uint32 m_channels;
+	float m_speedOfSound;
+	bool m_3d;
 	SDL_AudioStream* m_stream;
 	SDL_TimerID m_pumpTimer;
 	Uint64 m_pumpTicks;
 	Uint64 m_pumpRemainder;
 	std::vector<float> m_mixBuffer;
+	std::vector<DirectSoundBufferImpl*> m_buffers;
 	std::vector<DirectSoundBufferImpl*> m_sources;
 };
