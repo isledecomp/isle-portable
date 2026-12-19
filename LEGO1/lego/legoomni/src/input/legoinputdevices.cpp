@@ -2,6 +2,7 @@
 
 #include "extensions/thirdpersoncamera.h"
 #include "legoinputmanager.h"
+#include "misc.h"
 #include "misc/legoutil.h"
 
 #ifdef MINIWIN
@@ -52,6 +53,62 @@ struct LegoInputDevicesCallbacks {
 			}
 		}
 	}
+
+	static MMRESULT GetJoystickPosition(UINT p_joyID, LPJOYINFOEX p_info, void* p_userdata)
+	{
+		LegoInputDevices* devices = (LegoInputDevices*) p_userdata;
+
+		MxS16 xPos = 0, yPos = 0;
+#ifndef __3DS__
+		for (const auto& [id, joystick] : devices->m_joysticks) {
+			xPos = SDL_GetGamepadAxis(joystick.first, SDL_GAMEPAD_AXIS_LEFTX);
+			yPos = SDL_GetGamepadAxis(joystick.first, SDL_GAMEPAD_AXIS_LEFTY);
+			if (xPos > -8000 && xPos < 8000) {
+				xPos = 0;
+			}
+			if (yPos > -8000 && yPos < 8000) {
+				yPos = 0;
+			}
+
+			if (xPos || yPos) {
+				break;
+			}
+		}
+#else
+		// The circle pad doubles as the cursor stick, so the d-pad is used for
+		// direct movement instead
+		for (const auto& [id, joystick] : devices->m_joysticks) {
+			if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) {
+				xPos = SDL_JOYSTICK_AXIS_MIN;
+			}
+			else if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) {
+				xPos = SDL_JOYSTICK_AXIS_MAX;
+			}
+
+			if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_UP)) {
+				yPos = SDL_JOYSTICK_AXIS_MIN;
+			}
+			else if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) {
+				yPos = SDL_JOYSTICK_AXIS_MAX;
+			}
+
+			if (xPos || yPos) {
+				break;
+			}
+		}
+#endif
+
+		if (!xPos && !yPos) {
+			xPos = devices->m_touchVirtualThumb.x;
+			yPos = devices->m_touchVirtualThumb.y;
+		}
+
+		p_info->dwXpos = xPos + 32768;
+		p_info->dwYpos = yPos + 32768;
+		p_info->dwButtons = 0;
+		p_info->dwPOV = JOY_POVCENTERED;
+		return JOYERR_NOERROR;
+	}
 };
 #endif
 
@@ -61,6 +118,7 @@ LegoInputDevices::LegoInputDevices()
 {
 #ifdef MINIWIN
 	Miniwin_SetKeyboardFilter(LegoInputDevicesCallbacks::FilterKeyboardState, this);
+	Miniwin_SetJoystickSource(LegoInputDevicesCallbacks::GetJoystickPosition, this);
 #endif
 }
 
@@ -68,6 +126,7 @@ LegoInputDevices::~LegoInputDevices()
 {
 #ifdef MINIWIN
 	Miniwin_SetKeyboardFilter(NULL, NULL);
+	Miniwin_SetJoystickSource(NULL, NULL);
 #endif
 
 	for (const auto& [id, joystick] : m_joysticks) {
@@ -180,6 +239,7 @@ MxBool LegoInputDevices::HandleTouchEvent(SDL_Event* p_event, TouchScheme p_touc
 
 	const SDL_TouchFingerEvent& event = p_event->tfinger;
 	m_touchScheme = p_touchScheme;
+	UpdateUseJoystick();
 
 	switch (p_touchScheme) {
 	case e_mouse:
@@ -385,5 +445,19 @@ void LegoInputDevices::UpdateLastInputMethod(SDL_Event* p_event)
 	case SDL_EVENT_FINGER_CANCELED:
 		m_lastInputMethod = SDL_TouchID_v{p_event->tfinger.touchID};
 		break;
+	default:
+		return;
+	}
+
+	UpdateUseJoystick();
+}
+
+void LegoInputDevices::UpdateUseJoystick()
+{
+	if (InputManager()) {
+		InputManager()->SetUseJoystick(
+			std::holds_alternative<SDL_JoystickID_v>(m_lastInputMethod) ||
+			(std::holds_alternative<SDL_TouchID_v>(m_lastInputMethod) && m_touchScheme == e_gamepad)
+		);
 	}
 }

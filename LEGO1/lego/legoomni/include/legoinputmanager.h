@@ -103,8 +103,8 @@ public:
 	void Destroy() override;
 	void CreateAndAcquireKeyboard(HWND p_hwnd);
 	void ReleaseDX();
-	LEGO1_EXPORT MxResult GetJoystick();
-	MxResult GetJoystickState(MxU32* p_joystickX, MxU32* p_joystickY, MxU32* p_povPosition);
+	MxResult GetJoystickId();
+	MxResult GetJoystickState(MxU32* p_joystickX, MxU32* p_joystickY, DWORD* p_buttonsState, MxU32* p_povPosition);
 	void StartAutoDragTimer();
 	LEGO1_EXPORT void StopAutoDragTimer();
 	void EnableInputProcessing();
@@ -115,6 +115,8 @@ public:
 
 	void SetButtonDownAsSpace(MxBool p_buttonDownAsSpace) { m_buttonDownAsSpace = p_buttonDownAsSpace; }
 	void SetSpaceKeyEnabled(MxBool p_spaceKeyEnabled) { m_spaceKeyEnabled = p_spaceKeyEnabled; }
+	void SetUseJoystick(MxBool p_useJoystick) { m_useJoystick = p_useJoystick; }
+	void SetJoystickIndex(MxS32 p_joystickIndex) { m_joystickIndex = p_joystickIndex; }
 
 	// FUNCTION: BETA10 0x1002e390
 	void DisableInputProcessing()
@@ -163,6 +165,10 @@ private:
 	MxBool m_kbStateSuccess;                 // 0x94
 	MxU8 m_keyboardState[256];               // 0x95
 	MxBool m_shiftDrag;                      // 0x195
+	MxS32 m_joyid;                           // 0x198
+	MxS32 m_joystickIndex;                   // 0x19c
+	JOYCAPS m_joyCaps;                       // 0x200
+	MxBool m_useJoystick;                    // 0x334
 	MxBool m_buttonDownAsSpace;              // 0x335
 	MxBool m_spaceKeyEnabled;                // 0x336
 };

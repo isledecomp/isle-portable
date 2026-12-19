@@ -56,10 +56,10 @@ public:
 	const auto& GetLastInputMethod() { return m_lastInputMethod; }
 
 private:
-	friend class LegoInputManager;
 	friend struct LegoInputDevicesCallbacks;
 
 	void InitializeHaptics();
+	void UpdateUseJoystick();
 
 	MxBool m_wasd;
 	TouchScheme m_touchScheme;

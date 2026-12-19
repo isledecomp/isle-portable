@@ -4,7 +4,6 @@
 #include "extensions/thirdpersoncamera.h"
 #include "legocameracontroller.h"
 #include "legocontrolmanager.h"
-#include "legoinputdevices.h"
 #include "legomain.h"
 #include "legoutils.h"
 #include "legovideomanager.h"
@@ -43,6 +42,9 @@ LegoInputManager::LegoInputManager()
 	m_directInputDevice = NULL;
 	m_kbStateSuccess = FALSE;
 	m_shiftDrag = 0;
+	m_joyid = -1;
+	m_joystickIndex = -1;
+	m_useJoystick = FALSE;
 	m_buttonDownAsSpace = FALSE;
 	m_spaceKeyEnabled = FALSE;
 	m_dragThreshold = 0x19;
@@ -73,6 +75,7 @@ MxResult LegoInputManager::Create(HWND p_hwnd)
 	}
 
 	CreateAndAcquireKeyboard(p_hwnd);
+	GetJoystickId();
 
 	if (!m_keyboardNotifyList || !m_eventQueue || !m_directInputDevice) {
 		Destroy();
@@ -206,67 +209,93 @@ MxResult LegoInputManager::GetNavigationKeyStates(MxU32& p_keyFlags)
 	return SUCCESS;
 }
 
+// FUNCTION: LEGO1 0x1005c240
+// FUNCTION: BETA10 0x10089298
+MxResult LegoInputManager::GetJoystickId()
+{
+	JOYINFOEX joyinfoex;
+
+	if (m_useJoystick != FALSE) {
+		MxS32 joyid = m_joystickIndex;
+		if (joyid >= 0) {
+			joyinfoex.dwSize = 0x34;
+			joyinfoex.dwFlags = 0xFF;
+
+			if (joyGetPosEx(joyid, &joyinfoex) == JOYERR_NOERROR &&
+				joyGetDevCaps(joyid, &m_joyCaps, 0x194) == JOYERR_NOERROR) {
+				m_joyid = joyid;
+				return SUCCESS;
+			}
+		}
+
+		for (joyid = JOYSTICKID1; joyid < 16; joyid++) {
+			joyinfoex.dwSize = 0x34;
+			joyinfoex.dwFlags = 0xFF;
+			if (joyGetPosEx(joyid, &joyinfoex) == JOYERR_NOERROR &&
+				joyGetDevCaps(joyid, &m_joyCaps, 0x194) == JOYERR_NOERROR) {
+				m_joyid = joyid;
+				return SUCCESS;
+			}
+		}
+	}
+
+	return FAILURE;
+}
+
 // FUNCTION: LEGO1 0x1005c320
 // FUNCTION: BETA10 0x100893ae
-MxResult LegoInputManager::GetJoystickState(MxU32* p_joystickX, MxU32* p_joystickY, MxU32* p_povPosition)
+MxResult LegoInputManager::GetJoystickState(
+	MxU32* p_joystickX,
+	MxU32* p_joystickY,
+	DWORD* p_buttonsState,
+	MxU32* p_povPosition
+)
 {
-	LegoInputDevices* devices = InputDevices();
+	if (m_useJoystick != FALSE) {
+		if (m_joyid < 0 && GetJoystickId() == -1) {
+			m_useJoystick = FALSE;
+			return FAILURE;
+		}
 
-	if (!std::holds_alternative<LegoInputDevices::SDL_JoystickID_v>(devices->m_lastInputMethod) &&
-		!(std::holds_alternative<LegoInputDevices::SDL_TouchID_v>(devices->m_lastInputMethod) &&
-		  devices->m_touchScheme == LegoInputDevices::e_gamepad)) {
-		return FAILURE;
+		JOYINFOEX joyinfoex;
+		joyinfoex.dwSize = 0x34;
+		joyinfoex.dwFlags = JOY_RETURNX | JOY_RETURNY | JOY_RETURNBUTTONS;
+		MxU32 capabilities = m_joyCaps.wCaps;
+
+		if ((capabilities & JOYCAPS_HASPOV) != 0) {
+			joyinfoex.dwFlags = JOY_RETURNX | JOY_RETURNY | JOY_RETURNPOV | JOY_RETURNBUTTONS;
+
+			if ((capabilities & JOYCAPS_POVCTS) != 0) {
+				joyinfoex.dwFlags = JOY_RETURNX | JOY_RETURNY | JOY_RETURNPOV | JOY_RETURNBUTTONS | JOY_RETURNPOVCTS;
+			}
+		}
+
+		MMRESULT mmresult = joyGetPosEx(m_joyid, &joyinfoex);
+
+		if (mmresult == MMSYSERR_NOERROR) {
+			*p_buttonsState = joyinfoex.dwButtons;
+			MxU32 xmin = m_joyCaps.wXmin;
+			MxU32 ymax = m_joyCaps.wYmax;
+			MxU32 ymin = m_joyCaps.wYmin;
+			MxS32 ydiff = ymax - ymin;
+			*p_joystickX = ((joyinfoex.dwXpos - xmin) * 100) / (m_joyCaps.wXmax - xmin);
+			*p_joystickY = ((joyinfoex.dwYpos - m_joyCaps.wYmin) * 100) / ydiff;
+			if ((m_joyCaps.wCaps & (JOYCAPS_POV4DIR | JOYCAPS_POVCTS)) != 0) {
+				if (joyinfoex.dwPOV == JOY_POVCENTERED) {
+					*p_povPosition = (MxU32) -1;
+					return SUCCESS;
+				}
+				*p_povPosition = joyinfoex.dwPOV / 100;
+				return SUCCESS;
+			}
+			else {
+				*p_povPosition = (MxU32) -1;
+				return SUCCESS;
+			}
+		}
 	}
 
-	MxS16 xPos = 0, yPos = 0;
-#ifndef __3DS__
-	for (const auto& [id, joystick] : devices->m_joysticks) {
-		xPos = SDL_GetGamepadAxis(joystick.first, SDL_GAMEPAD_AXIS_LEFTX);
-		yPos = SDL_GetGamepadAxis(joystick.first, SDL_GAMEPAD_AXIS_LEFTY);
-		if (xPos > -8000 && xPos < 8000) {
-			xPos = 0;
-		}
-		if (yPos > -8000 && yPos < 8000) {
-			yPos = 0;
-		}
-
-		if (xPos || yPos) {
-			break;
-		}
-	}
-#else
-	// The circle pad doubles as the cursor stick, so the d-pad is used for
-	// direct movement instead
-	for (const auto& [id, joystick] : devices->m_joysticks) {
-		if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) {
-			xPos = SDL_JOYSTICK_AXIS_MIN;
-		}
-		else if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) {
-			xPos = SDL_JOYSTICK_AXIS_MAX;
-		}
-
-		if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_UP)) {
-			yPos = SDL_JOYSTICK_AXIS_MIN;
-		}
-		else if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) {
-			yPos = SDL_JOYSTICK_AXIS_MAX;
-		}
-
-		if (xPos || yPos) {
-			break;
-		}
-	}
-#endif
-
-	if (!xPos && !yPos) {
-		xPos = devices->m_touchVirtualThumb.x;
-		yPos = devices->m_touchVirtualThumb.y;
-	}
-
-	*p_joystickX = ((xPos + 32768) * 100) / 65535;
-	*p_joystickY = ((yPos + 32768) * 100) / 65535;
-	*p_povPosition = -1;
-	return SUCCESS;
+	return FAILURE;
 }
 
 // FUNCTION: LEGO1 0x1005c470
