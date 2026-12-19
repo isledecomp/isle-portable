@@ -54,6 +54,8 @@
 #define FOURCC_RIFF mmioFOURCC('R', 'I', 'F', 'F')
 #define FOURCC_LIST mmioFOURCC('L', 'I', 'S', 'T')
 
+#define WAVE_FORMAT_PCM 1
+
 // --- Typedefs ---
 typedef UINT MMRESULT;
 typedef struct HDRVR__* HDRVR;
@@ -122,6 +124,37 @@ typedef struct _MMCKINFO {
 	DWORD dwDataOffset;
 	DWORD dwFlags;
 } MMCKINFO, *LPMMCKINFO;
+
+#pragma pack(push, 1)
+struct WAVEFORMAT {
+	WORD wFormatTag;
+	WORD nChannels;
+	DWORD nSamplesPerSec;
+	DWORD nAvgBytesPerSec;
+	WORD nBlockAlign;
+};
+typedef WAVEFORMAT* LPWAVEFORMAT;
+
+struct PCMWAVEFORMAT {
+	WAVEFORMAT wf;
+	WORD wBitsPerSample;
+};
+typedef PCMWAVEFORMAT* LPPCMWAVEFORMAT;
+
+struct WAVEFORMATEX {
+	WORD wFormatTag;
+	WORD nChannels;
+	DWORD nSamplesPerSec;
+	DWORD nAvgBytesPerSec;
+	WORD nBlockAlign;
+	WORD wBitsPerSample;
+	WORD cbSize;
+};
+typedef WAVEFORMATEX* LPWAVEFORMATEX;
+typedef const WAVEFORMATEX* LPCWAVEFORMATEX;
+#pragma pack(pop)
+static_assert(sizeof(PCMWAVEFORMAT) == 16, "Incorrect size");
+static_assert(sizeof(WAVEFORMATEX) == 18, "Incorrect size");
 
 // --- Functions ---
 UINT midiOutGetNumDevs();

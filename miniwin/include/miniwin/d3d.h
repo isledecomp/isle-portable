@@ -29,6 +29,9 @@ typedef DWORD D3DCOLORMODEL;
 #define D3DCOLOR_RGB 1
 #define D3DCOLOR_MONO 2
 
+// --- Typedefs ---
+typedef float D3DVALUE, *LPD3DVALUE;
+
 // --- Structs ---
 struct D3DVECTOR {
 	float x, y, z;
