@@ -35,7 +35,7 @@ MxResult MxDiskStreamProviderThread::Run()
 MxResult MxDiskStreamProviderThread::StartWithTarget(MxDiskStreamProvider* p_target)
 {
 	m_target = p_target;
-	return Start(0, 0);
+	return Start(0x1000, 0);
 }
 
 // FUNCTION: LEGO1 0x100d0f70
@@ -73,7 +73,7 @@ MxDiskStreamProvider::~MxDiskStreamProvider()
 
 	if (m_remainingWork) {
 		m_remainingWork = FALSE;
-		m_busySemaphore.Release();
+		m_busySemaphore.Release(1);
 		m_thread.Terminate();
 	}
 
@@ -168,7 +168,7 @@ void MxDiskStreamProvider::VTable0x20(MxDSAction* p_action)
 MxResult MxDiskStreamProvider::WaitForWorkToComplete()
 {
 	while (m_remainingWork) {
-		m_busySemaphore.Acquire();
+		m_busySemaphore.Acquire(INFINITE);
 		if (m_workQueued) {
 			PerformWork();
 		}
@@ -210,7 +210,7 @@ MxResult MxDiskStreamProvider::QueueWork(MxDSStreamingAction* p_action)
 	}
 
 	m_workQueued = TRUE;
-	m_busySemaphore.Release();
+	m_busySemaphore.Release(1);
 	return SUCCESS;
 }
 
@@ -227,7 +227,7 @@ void MxDiskStreamProvider::PerformWork()
 
 			if (streamingAction && !CanStartWork((MxDSStreamingAction*) streamingAction)) {
 				m_thread.Sleep(500);
-				m_busySemaphore.Release();
+				m_busySemaphore.Release(1);
 				return;
 			}
 		}

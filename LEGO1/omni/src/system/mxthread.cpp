@@ -3,7 +3,11 @@
 #include "decomp.h"
 #include "mxscheduler.h"
 
-#include <SDL3/SDL_timer.h>
+#ifdef MINIWIN
+#include "miniwin/process.h"
+#else
+#include <process.h>
+#endif
 
 DECOMP_SIZE_ASSERT(MxThread, 0x1c)
 
@@ -24,7 +28,8 @@ void MxScheduler::StartMultiTasking(MxULong)
 // FUNCTION: BETA10 0x10147540
 MxThread::MxThread()
 {
-	m_thread = NULL;
+	m_hThread = NULL;
+	m_threadId = 0;
 	m_running = TRUE;
 }
 
@@ -32,10 +37,12 @@ MxThread::MxThread()
 // FUNCTION: BETA10 0x101475d0
 MxThread::~MxThread()
 {
-	if (m_thread) {
-		SDL_WaitThread(m_thread, NULL);
+	if (m_hThread) {
+		CloseHandle((HANDLE) m_hThread);
 	}
 }
+
+typedef unsigned(__stdcall* ThreadFunc)(void*);
 
 // FUNCTION: LEGO1 0x100bf610
 // FUNCTION: BETA10 0x10147655
@@ -47,17 +54,9 @@ MxResult MxThread::Start(MxS32 p_stackSize, MxS32 p_flag)
 		goto done;
 	}
 
-	{
-		const SDL_PropertiesID props = SDL_CreateProperties();
-		SDL_SetPointerProperty(props, SDL_PROP_THREAD_CREATE_ENTRY_FUNCTION_POINTER, (void*) MxThread::ThreadProc);
-		SDL_SetPointerProperty(props, SDL_PROP_THREAD_CREATE_USERDATA_POINTER, this);
-		SDL_SetNumberProperty(props, SDL_PROP_THREAD_CREATE_STACKSIZE_NUMBER, p_stackSize * 4);
-
-		if (!(m_thread = SDL_CreateThreadWithProperties(props))) {
-			goto done;
-		}
-
-		SDL_DestroyProperties(props);
+	m_hThread = _beginthreadex(NULL, p_stackSize * 4, (ThreadFunc) &MxThread::ThreadProc, this, p_flag, &m_threadId);
+	if (!m_hThread) {
+		goto done;
 	}
 
 	result = SUCCESS;
@@ -70,40 +69,39 @@ done:
 // FUNCTION: BETA10 0x101476ee
 void MxThread::Sleep(MxS32 p_milliseconds)
 {
-	SDL_Delay(p_milliseconds);
+	::Sleep(p_milliseconds);
 }
 
 // FUNCTION: BETA10 0x10147710
 void MxThread::ResumeThread()
 {
-	// unused
+	::ResumeThread((HANDLE) m_hThread);
 }
 
 // FUNCTION: BETA10 0x10147733
 void MxThread::SuspendThread()
 {
-	// unused
+	::SuspendThread((HANDLE) m_hThread);
 }
 
 // FUNCTION: BETA10 0x10147756
-bool MxThread::TerminateThread(MxU32 p_exitCode)
+BOOL MxThread::TerminateThread(MxU32 p_exitCode)
 {
-	// unused
-	return false;
+	// TerminateThread returns nonzero for success, zero for failure
+	return ::TerminateThread((HANDLE) m_hThread, p_exitCode) == 0;
 }
 
 // FUNCTION: BETA10 0x10147793
 MxS32 MxThread::GetThreadPriority(MxU16& p_priority)
 {
-	// unused
-	return -1;
+	return (p_priority = ::GetThreadPriority((HANDLE) m_hThread));
 }
 
 // FUNCTION: BETA10 0x101477c8
-bool MxThread::SetThreadPriority(MxU16 p_priority)
+BOOL MxThread::SetThreadPriority(MxU16 p_priority)
 {
-	// unused
-	return false;
+	// SetThreadPriority returns nonzero for success, zero for failure
+	return ::SetThreadPriority((HANDLE) m_hThread, p_priority) == 0;
 }
 
 // FUNCTION: LEGO1 0x100bf670
@@ -111,12 +109,12 @@ bool MxThread::SetThreadPriority(MxU16 p_priority)
 void MxThread::Terminate()
 {
 	m_running = FALSE;
-	m_semaphore.Acquire();
+	m_semaphore.Acquire(INFINITE);
 }
 
 // FUNCTION: LEGO1 0x100bf680
 // FUNCTION: BETA10 0x1014783b
-int MxThread::ThreadProc(void* p_thread)
+unsigned MxThread::ThreadProc(void* p_thread)
 {
 	return static_cast<MxThread*>(p_thread)->Run();
 }
@@ -125,6 +123,6 @@ int MxThread::ThreadProc(void* p_thread)
 // FUNCTION: BETA10 0x10147855
 MxResult MxThread::Run()
 {
-	m_semaphore.Release();
+	m_semaphore.Release(1);
 	return SUCCESS;
 }

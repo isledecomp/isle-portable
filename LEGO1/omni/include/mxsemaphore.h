@@ -3,7 +3,11 @@
 
 #include "mxtypes.h"
 
-#include <SDL3/SDL_mutex.h>
+#ifdef MINIWIN
+#include "miniwin/windows.h"
+#else
+#include <windows.h>
+#endif
 
 // VTABLE: LEGO1 0x100dccf0
 // VTABLE: BETA10 0x101c28ac
@@ -16,12 +20,12 @@ public:
 
 	virtual MxResult Init(MxU32 p_initialCount, MxU32 p_maxCount);
 
-	void Acquire();
+	void Acquire(MxU32 p_timeoutMS);
 	void TryAcquire();
-	void Release();
+	void Release(MxU32 p_releaseCount);
 
 private:
-	SDL_Semaphore* m_semaphore;
+	HANDLE m_hSemaphore; // 0x04
 };
 
 #endif // MXSEMAPHORE_H

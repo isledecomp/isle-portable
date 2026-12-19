@@ -1,7 +1,11 @@
 #ifndef MXCRITICALSECTION_H
 #define MXCRITICALSECTION_H
 
-#include <SDL3/SDL_mutex.h>
+#ifdef MINIWIN
+#include "miniwin/windows.h"
+#else
+#include <windows.h>
+#endif
 
 // SIZE 0x1c
 class MxCriticalSection {
@@ -19,11 +23,8 @@ public:
 	void Leave();
 
 private:
-	// [library:synchronization]
-	// SDL uses the most efficient mutex implementation available on the target platform.
-	// Originally this class allowed working with either a Win32 CriticalSection or Mutex,
-	// but only CriticalSection was ever used and we don't need both anyway.
-	SDL_Mutex* m_mutex;
+	CRITICAL_SECTION m_criticalSection; // 0x00
+	HANDLE m_mutex;                     // 0x18
 };
 
 #ifdef BETA10

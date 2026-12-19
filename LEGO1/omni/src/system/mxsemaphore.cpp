@@ -9,25 +9,24 @@ DECOMP_SIZE_ASSERT(MxSemaphore, 0x08)
 // FUNCTION: BETA10 0x10159260
 MxSemaphore::MxSemaphore()
 {
-	m_semaphore = NULL;
+	m_hSemaphore = NULL;
 }
 
 // FUNCTION: LEGO1 0x100c87e0
 // FUNCTION: BETA10 0x101592a9
 MxSemaphore::~MxSemaphore()
 {
-	SDL_DestroySemaphore(m_semaphore);
+	CloseHandle(m_hSemaphore);
 }
 
 // FUNCTION: LEGO1 0x100c8800
 // FUNCTION: BETA10 0x101592d5
 MxResult MxSemaphore::Init(MxU32 p_initialCount, MxU32 p_maxCount)
 {
-	// [library:synchronization] No support for max count, but shouldn't be necessary
 	MxResult result = FAILURE;
 
-	m_semaphore = SDL_CreateSemaphore(p_initialCount);
-	if (!m_semaphore) {
+	m_hSemaphore = CreateSemaphore(NULL, p_initialCount, p_maxCount, NULL);
+	if (!m_hSemaphore) {
 		goto done;
 	}
 
@@ -39,22 +38,20 @@ done:
 
 // FUNCTION: LEGO1 0x100c8830
 // FUNCTION: BETA10 0x10159332
-void MxSemaphore::Acquire()
+void MxSemaphore::Acquire(MxU32 p_timeoutMS)
 {
-	// [library:synchronization] Removed timeout since only INFINITE is ever requested
-	SDL_WaitSemaphore(m_semaphore);
+	WaitForSingleObject(m_hSemaphore, p_timeoutMS);
 }
 
 // FUNCTION: BETA10 0x10159385
 void MxSemaphore::TryAcquire()
 {
-	// unused
+	WaitForSingleObject(m_hSemaphore, 0);
 }
 
 // FUNCTION: LEGO1 0x100c8850
 // FUNCTION: BETA10 0x101593aa
-void MxSemaphore::Release()
+void MxSemaphore::Release(MxU32 p_releaseCount)
 {
-	// [library:synchronization] Removed release count since only 1 is ever requested
-	SDL_SignalSemaphore(m_semaphore);
+	ReleaseSemaphore(m_hSemaphore, p_releaseCount, NULL);
 }
