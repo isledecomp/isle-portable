@@ -62,6 +62,47 @@ static void ShowStartupError()
 	);
 }
 
+static void DisplayArgumentHelp(const char* p_execName)
+{
+	SDL_Log("Usage: %s [options]", p_execName);
+	SDL_Log("Options:");
+	SDL_Log("	--ini <path>		Set custom path to .ini config");
+	SDL_Log("	--help			Show this help message");
+}
+
+static SDL_AppResult ParseArguments(int argc, char** argv)
+{
+	for (int i = 1, consumed; i < argc; i += consumed) {
+		consumed = -1;
+
+		if (strcmp(argv[i], "--ini") == 0 && i + 1 < argc) {
+			g_isle->SetIniPath(argv[i + 1]);
+			consumed = 2;
+		}
+		else if (strcmp(argv[i], "--help") == 0) {
+			DisplayArgumentHelp(argv[0]);
+			return SDL_APP_SUCCESS;
+		}
+		if (consumed <= 0) {
+			SDL_Log("Invalid argument(s): %s", argv[i]);
+			DisplayArgumentHelp(argv[0]);
+			return SDL_APP_FAILURE;
+		}
+	}
+
+	return SDL_APP_CONTINUE;
+}
+
+static void CloseIsle()
+{
+	if (!g_closed) {
+		FinishLoadingWorlds();
+		delete g_isle;
+		g_isle = NULL;
+		g_closed = TRUE;
+	}
+}
+
 static void HandleWindowMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
 {
 	switch (p_message) {
@@ -74,12 +115,7 @@ static void HandleWindowMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam
 		}
 		break;
 	case WM_CLOSE:
-		if (!g_closed) {
-			FinishLoadingWorlds();
-			delete g_isle;
-			g_isle = NULL;
-			g_closed = TRUE;
-		}
+		CloseIsle();
 		break;
 	default:
 		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Unknown window message: 0x%x", p_message);
@@ -99,6 +135,64 @@ static bool SDLCALL FilterWindowsMessage(void* p_userdata, MSG* p_msg)
 	return true;
 }
 #endif
+
+static void HandleFocusGained()
+{
+	if (!g_isle->GetActiveInBackground()) {
+		g_isle->SetWindowActive(TRUE);
+		Lego()->Resume();
+	}
+}
+
+static void HandleFocusLost()
+{
+	if (!g_isle->GetActiveInBackground() && g_isle->GetGameStarted()) {
+		g_isle->SetWindowActive(FALSE);
+		Lego()->Pause();
+		Platform()->OnFocusLost();
+	}
+}
+
+static void HandlePresenterProgress(MxDSAction* p_action, MxPresenter::TickleState p_state)
+{
+	if (!g_isle->GetGameStarted()) {
+		Platform()->OnPresenterProgress(p_action, p_state);
+	}
+
+	if (!g_isle->GetGameStarted() && p_action && p_state == MxPresenter::e_ready &&
+		!SDL_strncmp(p_action->GetObjectName(), "Lego_Smk", 8)) {
+		g_isle->SetGameStarted(TRUE);
+		Platform()->OnGameStarted((SDL_Window*) g_isle->GetWindowHandle());
+		SDL_Log("Game started");
+	}
+}
+
+static void Rumble(float p_strength, float p_lowFrequencyRumble, float p_highFrequencyRumble, MxU32 p_milliseconds)
+{
+	if (g_isle->GetHaptic() &&
+		!InputDevices()->HandleRumbleEvent(p_strength, p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds)) {
+		Platform()->Rumble(p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds);
+	}
+}
+
+static void HandleGameEvent(MxS32 p_event, void* p_data)
+{
+	switch (p_event) {
+	case e_hitActor:
+		Rumble(0.5f, 0.5f, 0.5f, 700);
+		break;
+	case e_skeletonKick:
+		Rumble(0.8f, 0.8f, 0.8f, 2500);
+		break;
+	case e_raceFinished:
+	case e_goodEnding:
+	case e_badEnding:
+		Rumble(1.0f, 1.0f, 1.0f, 3000);
+		break;
+	}
+
+	Platform()->OnGameEvent(p_event, p_data);
+}
 
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 {
@@ -144,7 +238,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 
 	Platform()->PreWindowInit(g_isle);
 
-	switch (g_isle->ParseArguments(argc, argv)) {
+	switch (ParseArguments(argc, argv)) {
 	case SDL_APP_FAILURE:
 		Platform()->ShowMessageBox(
 			SDL_MESSAGEBOX_ERROR,
@@ -242,26 +336,14 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 
 	switch (event->type) {
 	case SDL_EVENT_WINDOW_FOCUS_GAINED:
-		if (!g_isle->GetActiveInBackground()) {
-			g_isle->SetWindowActive(TRUE);
-			Lego()->Resume();
-		}
+		HandleFocusGained();
 		break;
 	case SDL_EVENT_WINDOW_FOCUS_LOST:
-		if (!g_isle->GetActiveInBackground() && g_isle->GetGameStarted()) {
-			g_isle->SetWindowActive(FALSE);
-			Lego()->Pause();
-			Platform()->OnFocusLost();
-		}
+		HandleFocusLost();
 		break;
 	case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
 	case SDL_EVENT_QUIT:
-		if (!g_closed) {
-			FinishLoadingWorlds();
-			delete g_isle;
-			g_isle = NULL;
-			g_closed = TRUE;
-		}
+		CloseIsle();
 		break;
 	case SDL_EVENT_KEY_DOWN:
 		IsleInput::HandleKeyDown(event->key);
@@ -324,45 +406,13 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 	else
 #endif
 		if (event->user.type == g_legoSdlEvents.m_presenterProgress) {
-		MxDSAction* action = static_cast<MxDSAction*>(event->user.data1);
-		MxPresenter::TickleState state = static_cast<MxPresenter::TickleState>(event->user.code);
-
-		if (!g_isle->GetGameStarted()) {
-			Platform()->OnPresenterProgress(action, state);
-		}
-
-		if (!g_isle->GetGameStarted() && action && state == MxPresenter::e_ready &&
-			!SDL_strncmp(action->GetObjectName(), "Lego_Smk", 8)) {
-			g_isle->SetGameStarted(TRUE);
-			Platform()->OnGameStarted((SDL_Window*) g_isle->GetWindowHandle());
-			SDL_Log("Game started");
-		}
+		HandlePresenterProgress(
+			static_cast<MxDSAction*>(event->user.data1),
+			static_cast<MxPresenter::TickleState>(event->user.code)
+		);
 	}
 	else if (event->user.type == g_legoSdlEvents.m_gameEvent) {
-		auto rumble = [](float p_strength, float p_lowFrequencyRumble, float p_highFrequencyRumble, MxU32 p_milliseconds
-					  ) {
-			if (g_isle->GetHaptic() &&
-				!InputDevices()
-					 ->HandleRumbleEvent(p_strength, p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds)) {
-				Platform()->Rumble(p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds);
-			}
-		};
-
-		switch (event->user.code) {
-		case e_hitActor:
-			rumble(0.5f, 0.5f, 0.5f, 700);
-			break;
-		case e_skeletonKick:
-			rumble(0.8f, 0.8f, 0.8f, 2500);
-			break;
-		case e_raceFinished:
-		case e_goodEnding:
-		case e_badEnding:
-			rumble(1.0f, 1.0f, 1.0f, 3000);
-			break;
-		}
-
-		Platform()->OnGameEvent(event->user.code, event->user.data1);
+		HandleGameEvent(event->user.code, event->user.data1);
 	}
 
 #ifdef EXTENSIONS

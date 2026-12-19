@@ -582,34 +582,3 @@ void IsleApp::SetupCursor(Cursor p_cursor)
 		}
 	}
 }
-
-SDL_AppResult IsleApp::ParseArguments(int argc, char** argv)
-{
-	for (int i = 1, consumed; i < argc; i += consumed) {
-		consumed = -1;
-
-		if (strcmp(argv[i], "--ini") == 0 && i + 1 < argc) {
-			m_iniPath = argv[i + 1];
-			consumed = 2;
-		}
-		else if (strcmp(argv[i], "--help") == 0) {
-			DisplayArgumentHelp(argv[0]);
-			return SDL_APP_SUCCESS;
-		}
-		if (consumed <= 0) {
-			SDL_Log("Invalid argument(s): %s", argv[i]);
-			DisplayArgumentHelp(argv[0]);
-			return SDL_APP_FAILURE;
-		}
-	}
-
-	return SDL_APP_CONTINUE;
-}
-
-void IsleApp::DisplayArgumentHelp(const char* p_execName)
-{
-	SDL_Log("Usage: %s [options]", p_execName);
-	SDL_Log("Options:");
-	SDL_Log("	--ini <path>		Set custom path to .ini config");
-	SDL_Log("	--help			Show this help message");
-}

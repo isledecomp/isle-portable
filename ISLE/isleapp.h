@@ -56,12 +56,13 @@ public:
 	LegoInputDevices::TouchScheme GetTouchScheme() { return m_touchScheme; }
 	MxBool GetHaptic() { return m_haptic; }
 	MxBool GetActiveInBackground() { return m_activeInBackground; }
+	const char* GetIniPath() { return m_iniPath; }
 
 	void SetWindowActive(MxS32 p_windowActive) { m_windowActive = p_windowActive; }
 	void SetGameStarted(MxS32 p_gameStarted) { m_gameStarted = p_gameStarted; }
 	void SetDrawCursor(MxS32 p_drawCursor) { m_drawCursor = p_drawCursor; }
+	void SetIniPath(const char* p_iniPath) { m_iniPath = p_iniPath; }
 
-	SDL_AppResult ParseArguments(int argc, char** argv);
 	MxResult VerifyFilesystem();
 	void DetectGameVersion();
 
@@ -99,8 +100,6 @@ private:
 	const CursorBitmap* m_cursorCurrentBitmap;
 	char* m_mediaPath;
 	MxFloat m_cursorSensitivity;
-	void DisplayArgumentHelp(const char* p_execName);
-
 	const char* m_iniPath;
 	MxFloat m_maxLod;
 	MxU32 m_maxAllowedExtras;
