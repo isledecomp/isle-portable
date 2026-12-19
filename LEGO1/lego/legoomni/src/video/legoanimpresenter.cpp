@@ -39,6 +39,8 @@ DECOMP_SIZE_ASSERT(LegoHideAnimStruct, 0x08)
 
 using namespace Extensions;
 
+static Mx3DPointFloat GetPtAtCamTarget(LegoWorld* p_world);
+
 // GLOBAL: LEGO1 0x100f767c
 undefined4 g_unk0x100f767c = 1;
 
@@ -674,11 +676,7 @@ void LegoAnimPresenter::PutFrame()
 		ApplyTransformWithVisibilityAndCam(m_anim, time, m_transform);
 
 		if (m_ptAtCamROI != NULL && m_currentWorld != NULL && m_currentWorld->GetCameraController() != NULL) {
-			Mx3DPointFloat target;
-			if (!Extension<ThirdPersonCameraExt>::Call(TP::HandlePtAtCamTarget, target).value_or(FALSE)) {
-				target = m_currentWorld->GetCameraController()->GetWorldLocation();
-			}
-
+			Mx3DPointFloat target(GetPtAtCamTarget(m_currentWorld));
 			for (MxS32 i = 0; i < m_ptAtCamCount; i++) {
 				if (m_ptAtCamROI[i] != NULL) {
 					MxMatrix mat(m_ptAtCamROI[i]->GetLocal2World());
@@ -1324,11 +1322,7 @@ void LegoLoopingAnimPresenter::PutFrame()
 	ApplyTransformWithVisibilityAndCam(m_anim, time, m_transform);
 
 	if (m_ptAtCamROI != NULL && m_currentWorld != NULL && m_currentWorld->GetCameraController() != NULL) {
-		Mx3DPointFloat target;
-		if (!Extension<ThirdPersonCameraExt>::Call(TP::HandlePtAtCamTarget, target).value_or(FALSE)) {
-			target = m_currentWorld->GetCameraController()->GetWorldLocation();
-		}
-
+		Mx3DPointFloat target(GetPtAtCamTarget(m_currentWorld));
 		for (MxS32 i = 0; i < m_ptAtCamCount; i++) {
 			if (m_ptAtCamROI[i] != NULL) {
 				MxMatrix mat(m_ptAtCamROI[i]->GetLocal2World());
@@ -1733,4 +1727,15 @@ void LegoHideAnimPresenter::EndAction()
 			m_currentWorld->Remove(this);
 		}
 	}
+}
+
+static Mx3DPointFloat GetPtAtCamTarget(LegoWorld* p_world)
+{
+	Mx3DPointFloat target;
+
+	if (!Extension<ThirdPersonCameraExt>::Call(TP::HandlePtAtCamTarget, target).value_or(FALSE)) {
+		target = p_world->GetCameraController()->GetWorldLocation();
+	}
+
+	return target;
 }
