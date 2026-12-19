@@ -107,7 +107,7 @@ static void HandleWindowMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam
 {
 	switch (p_message) {
 	case WM_ISLE_SETCURSOR:
-		g_isle->SetupCursor((Cursor) p_wParam);
+		g_isle->SetupCursor(p_wParam);
 		break;
 	case WM_TIMER:
 		if (InputManager()) {
@@ -278,7 +278,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 		return SDL_APP_SUCCESS;
 	}
 
-	if (!g_isle->Tick()) {
+	if (!g_isle->Tick(TRUE)) {
 		ShowStartupError();
 		return SDL_APP_FAILURE;
 	}
@@ -296,7 +296,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 		}
 
 		if (g_mousedown && g_mousemoved && g_isle) {
-			if (!g_isle->Tick()) {
+			if (!g_isle->Tick(TRUE)) {
 				ShowStartupError();
 				return SDL_APP_FAILURE;
 			}

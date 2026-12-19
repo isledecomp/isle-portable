@@ -445,13 +445,13 @@ MxResult IsleApp::SetupWindow()
 }
 
 // FUNCTION: ISLE 0x402c20
-bool IsleApp::Tick()
+bool IsleApp::Tick(BOOL sleepIfNotNextFrame)
 {
 	// GLOBAL: ISLE 0x4101c0
 	static MxLong g_lastFrameTime = 0;
 
 	// GLOBAL: ISLE 0x4101bc
-	static MxS32 g_startupDelay = 1;
+	static int g_startupDelay = 1;
 
 	if (!m_windowActive) {
 		SDL_Delay(1);
@@ -461,14 +461,12 @@ bool IsleApp::Tick()
 	if (!Lego()) {
 		return true;
 	}
-
 #ifdef EXTENSIONS
 	if (Extensions::IsMultiplayerRejected()) {
 		g_closed = TRUE;
 		return true;
 	}
 #endif
-
 	if (!TickleManager()) {
 		return true;
 	}
@@ -481,68 +479,68 @@ bool IsleApp::Tick()
 		g_lastFrameTime = -m_frameDelta;
 	}
 
-	if (m_frameDelta + g_lastFrameTime >= currentTime) {
-		SDL_Delay(1);
-		return true;
-	}
+	if (m_frameDelta + g_lastFrameTime < currentTime) {
+		if (!Lego()->IsPaused()) {
+			TickleManager()->Tickle();
+		}
+		g_lastFrameTime = currentTime;
 
-	if (!Lego()->IsPaused()) {
-		TickleManager()->Tickle();
-	}
-	g_lastFrameTime = currentTime;
+		if (g_startupDelay == 0) {
+			return true;
+		}
 
-	if (g_startupDelay == 0) {
-		return true;
-	}
+		g_startupDelay--;
+		if (g_startupDelay != 0) {
+			return true;
+		}
 
-	g_startupDelay--;
-	if (g_startupDelay != 0) {
-		return true;
-	}
+		LegoOmni::GetInstance()->CreateBackgroundAudio();
+		BackgroundAudioManager()->Enable(this->m_useMusic);
 
-	LegoOmni::GetInstance()->CreateBackgroundAudio();
-	BackgroundAudioManager()->Enable(m_useMusic);
+		MxStreamController* stream = Streamer()->Open("\\lego\\scripts\\isle\\isle", MxStreamer::e_diskStream);
+		MxDSAction ds;
 
-	MxStreamController* stream = Streamer()->Open("\\lego\\scripts\\isle\\isle", MxStreamer::e_diskStream);
-	MxDSAction ds;
-
-	if (!stream) {
-		stream = Streamer()->Open("\\lego\\scripts\\nocd", MxStreamer::e_diskStream);
 		if (!stream) {
-			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open NOCD.si: Streamer failed to load");
-			if (Platform()->GetDataErrorMessage()) {
-				SDL_strlcpy(g_startupError, Platform()->GetDataErrorMessage(), sizeof(g_startupError));
+			stream = Streamer()->Open("\\lego\\scripts\\nocd", MxStreamer::e_diskStream);
+			if (!stream) {
+				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open NOCD.si: Streamer failed to load");
+				if (Platform()->GetDataErrorMessage()) {
+					SDL_strlcpy(g_startupError, Platform()->GetDataErrorMessage(), sizeof(g_startupError));
+				}
+				return false;
 			}
-			return false;
+
+			ds.SetAtomId(stream->GetAtom());
+			ds.SetInstance(-1);
+			ds.SetObjectId(0);
+			VideoManager()->EnableFullScreenMovie(TRUE, TRUE);
+
+			if (Start(&ds) != SUCCESS) {
+				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open NOCD.si: Failed to start initial action");
+				return false;
+			}
 		}
-
-		ds.SetAtomId(stream->GetAtom());
-		ds.SetInstance(-1);
-		ds.SetObjectId(0);
-		VideoManager()->EnableFullScreenMovie(TRUE, TRUE);
-
-		if (Start(&ds) != SUCCESS) {
-			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open NOCD.si: Failed to start initial action");
-			return false;
+		else {
+			ds.SetAtomId(stream->GetAtom());
+			ds.SetInstance(-1);
+			ds.SetObjectId(0);
+			if (Start(&ds) != SUCCESS) {
+				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open ISLE.si: Failed to start initial action");
+				return false;
+			}
 		}
 	}
-	else {
-		ds.SetAtomId(stream->GetAtom());
-		ds.SetInstance(-1);
-		ds.SetObjectId(0);
-		if (Start(&ds) != SUCCESS) {
-			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open ISLE.si: Failed to start initial action");
-			return false;
-		}
+	else if (sleepIfNotNextFrame != 0) {
+		SDL_Delay(1);
 	}
 
 	return true;
 }
 
 // FUNCTION: ISLE 0x402e80
-void IsleApp::SetupCursor(Cursor p_cursor)
+void IsleApp::SetupCursor(WPARAM wParam)
 {
-	switch (p_cursor) {
+	switch (wParam) {
 	case e_cursorArrow:
 		m_cursorCurrent = m_cursorArrow;
 		m_cursorCurrentBitmap = m_cursorArrowBitmap;

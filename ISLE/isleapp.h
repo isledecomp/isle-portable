@@ -40,8 +40,8 @@ public:
 	MxResult SetupWindow();
 
 	bool LoadConfig();
-	bool Tick();
-	void SetupCursor(Cursor p_cursor);
+	bool Tick(BOOL sleepIfNotNextFrame);
+	void SetupCursor(WPARAM wParam);
 
 	HWND GetWindowHandle() { return m_windowHandle; }
 	MxLong GetFrameDelta() { return m_frameDelta; }
