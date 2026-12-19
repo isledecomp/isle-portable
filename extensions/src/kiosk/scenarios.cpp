@@ -12,6 +12,7 @@ const Scenario* const g_scenarios[] = {
 	&g_pizzaBrickster,
 	&g_ambulance,
 	&g_towTrack,
+	&g_freeRoam,
 };
 
 const size_t g_scenarioCount = sizeof(g_scenarios) / sizeof(g_scenarios[0]);
