@@ -1,5 +1,6 @@
 #pragma once
 
+#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_video.h>
 #include <limits.h>
 #include <stdint.h>
@@ -46,6 +47,7 @@
 #define WM_CLOSE 0x0010
 #define WM_QUIT 0x0012
 #define WM_TIMER 0x0113
+#define WM_USER 0x0400
 
 #define WS_CAPTION 0x00C00000L
 #define WS_OVERLAPPED 0x00000000L
@@ -180,6 +182,8 @@ typedef long HRESULT;
 typedef DWORD* LPDWORD;
 typedef uintptr_t DWORD_PTR, UINT_PTR;
 typedef intptr_t LONG_PTR, LPARAM, LRESULT;
+
+typedef intptr_t LONG_PTR;
 typedef int BOOL, WINBOOL, INT;
 typedef unsigned int UINT;
 typedef unsigned short WORD;
@@ -204,6 +208,11 @@ typedef int LSTATUS, HKEY, REGSAM;
 typedef int64_t LONGLONG;
 typedef struct _SECURITY_ATTRIBUTES* LPSECURITY_ATTRIBUTES;
 typedef struct SDL_Mutex SDL_Mutex;
+
+typedef UINT_PTR WPARAM;
+typedef LONG_PTR LPARAM;
+typedef LONG_PTR LRESULT;
+typedef void (*TIMERPROC)(HWND, UINT, UINT_PTR, DWORD);
 
 // --- Structs ---
 struct tagPOINT {
@@ -285,6 +294,16 @@ struct OFSTRUCT {
 	char szPathName[OFS_MAXPATHNAME];
 };
 typedef OFSTRUCT* LPOFSTRUCT;
+
+struct tagMSG {
+	HWND hwnd;
+	UINT message;
+	WPARAM wParam;
+	LPARAM lParam;
+	DWORD time;
+};
+typedef tagMSG MSG;
+typedef MSG* LPMSG;
 
 struct GUID {
 	uint32_t m_data1;
@@ -434,5 +453,15 @@ BOOL WINAPI TerminateThread(HANDLE hThread, DWORD dwExitCode);
 int WINAPI GetThreadPriority(HANDLE hThread);
 
 BOOL WINAPI SetThreadPriority(HANDLE hThread, int nPriority);
+
+BOOL PostMessage(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam);
+
+UINT_PTR SetTimer(HWND hWnd, UINT_PTR nIDEvent, UINT uElapse, TIMERPROC lpTimerFunc);
+
+BOOL KillTimer(HWND hWnd, UINT_PTR uIDEvent);
+
+BOOL Miniwin_TranslateEvent(const SDL_Event* p_event, LPMSG p_msg);
+
+void Miniwin_KillTimers();
 
 #include "miniwin/mmsystem.h"

@@ -501,7 +501,7 @@ MxBool LegoInputManager::HandleInputEvent(LegoEventNotificationParam& p_param)
 		}
 		break;
 	case c_notificationTimer:
-		if (p_param.GetModifier() == (MxU8) m_autoDragTimerID) {
+		if (p_param.GetModifier() == m_autoDragTimerID) {
 			StopAutoDragTimer();
 
 			if (m_leftButtonDown) {
@@ -522,24 +522,11 @@ MxBool LegoInputManager::HandleInputEvent(LegoEventNotificationParam& p_param)
 	return result;
 }
 
-static Uint32 SDLCALL LegoInputManagerTimerCallback(void* userdata, SDL_TimerID timerID, Uint32 interval)
-{
-	LegoInputManager* inputManager = (LegoInputManager*) userdata;
-	SDL_Event event;
-	event.type = g_legoSdlEvents.m_windowsMessage;
-	event.user.code = WM_TIMER;
-	event.user.data1 = (void*) (uintptr_t) timerID;
-	event.user.data2 = NULL;
-	SDL_PushEvent(&event);
-	return interval;
-}
-
 // FUNCTION: LEGO1 0x1005cfb0
 // FUNCTION: BETA10 0x10089fc5
 void LegoInputManager::StartAutoDragTimer()
 {
-	StopAutoDragTimer();
-	m_autoDragTimerID = SDL_AddTimer(m_autoDragTime, LegoInputManagerTimerCallback, this);
+	m_autoDragTimerID = ::SetTimer(LegoOmni::GetInstance()->GetWindowHandle(), 1, m_autoDragTime, NULL);
 }
 
 // FUNCTION: LEGO1 0x1005cfd0
@@ -547,8 +534,7 @@ void LegoInputManager::StartAutoDragTimer()
 void LegoInputManager::StopAutoDragTimer()
 {
 	if (m_autoDragTimerID) {
-		SDL_RemoveTimer(m_autoDragTimerID);
-		m_autoDragTimerID = 0;
+		::KillTimer(LegoOmni::GetInstance()->GetWindowHandle(), m_autoDragTimerID);
 	}
 }
 

@@ -182,10 +182,9 @@ MxResult MxOmni::Create(MxOmniCreateParam& p_param)
 	}
 
 	{
-		Uint32 event = SDL_RegisterEvents(3);
-		g_legoSdlEvents.m_windowsMessage = event + 0;
-		g_legoSdlEvents.m_presenterProgress = event + 1;
-		g_legoSdlEvents.m_gameEvent = event + 2;
+		Uint32 event = SDL_RegisterEvents(2);
+		g_legoSdlEvents.m_presenterProgress = event + 0;
+		g_legoSdlEvents.m_gameEvent = event + 1;
 	}
 
 	result = SUCCESS;

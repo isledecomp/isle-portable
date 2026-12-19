@@ -8,7 +8,6 @@
 #include <string.h>
 
 struct LegoSdlEvents {
-	Uint32 m_windowsMessage;
 	Uint32 m_presenterProgress;
 	Uint32 m_gameEvent;
 };

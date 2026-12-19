@@ -7,9 +7,6 @@
 #include "mxdsaction.h"
 #include "mxmain.h"
 
-#include <SDL3/SDL_events.h>
-#include <SDL3/SDL_timer.h>
-
 class Isle;
 class LegoAnimationManager;
 class LegoBuildingManager;
@@ -204,17 +201,7 @@ public:
 	MxResult StartActionIfInitialized(MxDSAction& p_dsAction) { return m_initialized ? Start(&p_dsAction) : SUCCESS; }
 	void SetInitialized(MxBool p_initialized) { m_initialized = p_initialized; }
 
-	void CloseMainWindow()
-	{
-		SDL_QuitEvent quit;
-		quit.type = SDL_EVENT_QUIT;
-		quit.timestamp = SDL_GetTicksNS();
-
-		SDL_Event event = {};
-		event.quit = quit;
-
-		SDL_PushEvent(&event);
-	}
+	void CloseMainWindow() { PostMessage(m_windowHandle, WM_CLOSE, 0, 0); }
 
 	void SetVersion10(MxBool p_version10) { m_version10 = p_version10; }
 	MxBool IsVersion10() { return m_version10; }
