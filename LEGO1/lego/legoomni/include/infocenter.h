@@ -2,6 +2,7 @@
 #define INFOCENTER_H
 
 #include "actionsfwd.h"
+#include "extensions/kiosk.h"
 #include "legogamestate.h"
 #include "legostate.h"
 #include "legoworld.h"
@@ -62,7 +63,11 @@ public:
 	void SetNameLetter(MxS32 p_index, MxStillPresenter* p_letter) { m_letters[p_index] = p_letter; }
 
 	// FUNCTION: BETA10 0x10031bd0
-	MxBool HasRegistered() { return m_letters[0] != NULL; }
+	MxBool HasRegistered()
+	{
+		return m_letters[0] != NULL ||
+			   Extensions::Extension<Extensions::KioskExt>::Call(Extensions::Kiosk::HandleRegistered).value_or(FALSE);
+	}
 
 	// FUNCTION: BETA10 0x10031c10
 	InfomainScript::Script GetNextLeaveDialogue()
@@ -144,6 +149,8 @@ public:
 	MxBool WaitForTransition() override;              // vtable+0x5c
 	MxBool Escape() override;                         // vtable+0x64
 	void Enable(MxBool p_enable) override;            // vtable+0x68
+
+	friend class Extensions::KioskExt;
 
 	// SYNTHETIC: LEGO1 0x1006ec60
 	// Infocenter::`scalar deleting destructor'
