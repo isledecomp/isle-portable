@@ -122,11 +122,7 @@ MxResult MxNotificationManager::Tickle()
 		while (m_flashQueue->size() != 0) {
 			MxNotification* notif = m_flashQueue->front();
 			m_flashQueue->pop_front();
-
-			if (notif->GetParam()->GetNotification() == c_notificationEndAction) {
-				Extension<SiLoaderExt>::Call(SI::HandleEndAction, (MxEndActionNotificationParam&) *notif->GetParam());
-			}
-
+			Extension<SiLoaderExt>::Call(SI::HandleEndAction, *notif->GetParam());
 			notif->GetTarget()->Notify(*notif->GetParam());
 			delete notif;
 		}
@@ -186,11 +182,7 @@ void MxNotificationManager::FlushPending(MxCore* p_object)
 	while (flashQueue.size() != 0) {
 		notif = flashQueue.front();
 		flashQueue.pop_front();
-
-		if (notif->GetParam()->GetNotification() == c_notificationEndAction) {
-			Extension<SiLoaderExt>::Call(SI::HandleEndAction, (MxEndActionNotificationParam&) *notif->GetParam());
-		}
-
+		Extension<SiLoaderExt>::Call(SI::HandleEndAction, *notif->GetParam());
 		notif->GetTarget()->Notify(*notif->GetParam());
 		delete notif;
 	}

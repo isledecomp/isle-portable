@@ -647,10 +647,8 @@ MxCore* LegoWorld::Find(const char* p_class, const char* p_name)
 // FUNCTION: BETA10 0x100db3de
 MxCore* LegoWorld::Find(const MxAtomId& p_atom, MxS32 p_entityId)
 {
-	auto result = Extension<SiLoaderExt>::Call(SI::HandleFind, SiLoaderExt::StreamObject{p_atom, p_entityId}, this)
-					  .value_or(std::nullopt);
-	if (result) {
-		return result.value();
+	if (auto result = Extension<SiLoaderExt>::Call(SI::HandleFind, p_atom, p_entityId, this)) {
+		return *result;
 	}
 
 	LegoEntityListCursor entityCursor(m_entityList);

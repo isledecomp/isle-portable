@@ -490,8 +490,7 @@ LegoWorld* LegoOmni::FindWorld(const MxAtomId& p_atom, MxS32 p_entityid)
 // STUB: BETA10 0x1008e93e
 void LegoOmni::DeleteObject(MxDSAction& p_dsAction)
 {
-	auto result = Extension<SiLoaderExt>::Call(SI::HandleDelete, p_dsAction).value_or(std::nullopt);
-	if (result && result.value()) {
+	if (Extension<SiLoaderExt>::Call(SI::HandleDelete, p_dsAction).value_or(FALSE)) {
 		return;
 	}
 
@@ -572,9 +571,7 @@ void LegoOmni::NotifyCurrentEntity(const MxNotificationParam& p_param)
 {
 	LegoWorld* currentWorld = GetCurrentWorld();
 	if (currentWorld) {
-		auto result =
-			Extension<SiLoaderExt>::Call(SI::HandleNotifyCurrentEntity, currentWorld, p_param).value_or(std::nullopt);
-		if (result && result.value()) {
+		if (Extension<SiLoaderExt>::Call(SI::HandleNotifyCurrentEntity, currentWorld, p_param).value_or(FALSE)) {
 			return;
 		}
 
@@ -693,11 +690,8 @@ void LegoOmni::CreateBackgroundAudio()
 // FUNCTION: BETA10 0x1008f7e0
 MxResult LegoOmni::Start(MxDSAction* p_dsAction)
 {
-	{
-		auto result = Extension<SiLoaderExt>::Call(SI::HandleStart, *p_dsAction).value_or(std::nullopt);
-		if (result) {
-			return result.value();
-		}
+	if (auto result = Extension<SiLoaderExt>::Call(SI::HandleStart, *p_dsAction)) {
+		return *result;
 	}
 
 	MxResult result = MxOmni::Start(p_dsAction);
