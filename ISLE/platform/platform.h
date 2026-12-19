@@ -6,6 +6,7 @@
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_messagebox.h>
 #include <SDL3/SDL_properties.h>
 #include <SDL3/SDL_video.h>
 
@@ -63,6 +64,12 @@ public:
 	virtual const char* GetDataErrorMessage() { return NULL; }
 	virtual void Lock() {}
 	virtual void Unlock() {}
+	virtual bool ShowMessageBox(
+		SDL_MessageBoxFlags p_flags,
+		const char* p_title,
+		const char* p_message,
+		SDL_Window* p_window
+	);
 	virtual void Shutdown() {}
 	virtual InputProfile GetInputProfile() { return {true, false, true, false}; }
 };

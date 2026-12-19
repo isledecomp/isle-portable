@@ -1,6 +1,7 @@
 #include "platform.h"
 
 #include "../vita/config.h"
+#include "../vita/messagebox.h"
 #include "../isleapp.h"
 
 #include <psp2/appmgr.h>
@@ -44,6 +45,12 @@ public:
 		}
 
 		return true;
+	}
+
+	bool ShowMessageBox(SDL_MessageBoxFlags p_flags, const char* p_title, const char* p_message, SDL_Window* p_window)
+		override
+	{
+		return Vita_ShowSimpleMessageBox(p_flags, p_title, p_message, p_window);
 	}
 
 	// Start: conflicts with screenshot button combination

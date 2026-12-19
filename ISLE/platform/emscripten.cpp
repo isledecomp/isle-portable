@@ -4,6 +4,7 @@
 #include "../emscripten/events.h"
 #include "../emscripten/filesystem.h"
 #include "../emscripten/haptic.h"
+#include "../emscripten/messagebox.h"
 #include "../emscripten/window.h"
 #include "../isleapp.h"
 #include "legogamestate.h"
@@ -128,6 +129,12 @@ public:
 	void Lock() override { SDL_LockMutex(g_gameStateMutex); }
 
 	void Unlock() override { SDL_UnlockMutex(g_gameStateMutex); }
+
+	bool ShowMessageBox(SDL_MessageBoxFlags p_flags, const char* p_title, const char* p_message, SDL_Window* p_window)
+		override
+	{
+		return Emscripten_ShowSimpleMessageBox(p_flags, p_title, p_message, p_window);
+	}
 
 	void Shutdown() override { Emscripten_ClearDroppedFiles(); }
 };

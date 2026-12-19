@@ -50,14 +50,6 @@
 #include <stdlib.h>
 #include <time.h>
 
-#ifdef __EMSCRIPTEN__
-#include "emscripten/messagebox.h"
-#endif
-
-#ifdef __vita__
-#include "vita/messagebox.h"
-#endif
-
 DECOMP_SIZE_ASSERT(IsleApp, 0x8c)
 
 enum {
@@ -300,7 +292,7 @@ static void ShowFatalError(const char* p_message)
 		SDL_DestroyWindow(window);
 		window = NULL;
 	}
-	Any_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "LEGO® Island Error", p_message, NULL);
+	Platform()->ShowMessageBox(SDL_MESSAGEBOX_ERROR, "LEGO® Island Error", p_message, NULL);
 }
 
 static void FinishLoadingWorlds()
@@ -396,7 +388,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 			"\"LEGO® Island\" failed to start.\nPlease quit all other applications and try again.\nSDL error: %s",
 			SDL_GetError()
 		);
-		Any_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "LEGO® Island Error", buffer, NULL);
+		Platform()->ShowMessageBox(SDL_MESSAGEBOX_ERROR, "LEGO® Island Error", buffer, NULL);
 		return SDL_APP_FAILURE;
 	}
 
@@ -411,7 +403,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 
 	switch (g_isle->ParseArguments(argc, argv)) {
 	case SDL_APP_FAILURE:
-		Any_ShowSimpleMessageBox(
+		Platform()->ShowMessageBox(
 			SDL_MESSAGEBOX_ERROR,
 			"LEGO® Island Error",
 			"\"LEGO® Island\" failed to start.  Invalid CLI arguments.",
