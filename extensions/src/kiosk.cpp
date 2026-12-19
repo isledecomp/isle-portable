@@ -804,6 +804,11 @@ bool KioskExt::IsEnabled()
 	return enabled;
 }
 
+bool KioskExt::IsBooted()
+{
+	return enabled && g_phase != e_booting;
+}
+
 void KioskExt::Tick()
 {
 	if (!enabled) {
@@ -836,7 +841,7 @@ void KioskExt::Tick()
 			g_lastActivity = now;
 		}
 
-		if (g_idleWarned && now - g_lastActivity < c_idleWarning) {
+		if (g_idleWarned && now - g_lastActivity < g_idleTimeout - c_idleWarning) {
 			g_idleWarned = FALSE;
 			Emit("active", NULL);
 		}

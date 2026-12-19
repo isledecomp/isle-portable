@@ -25,6 +25,7 @@ public:
 	static MxBool HandleControl(const LegoControlManagerNotificationParam& p_param);
 
 	LEGO1_EXPORT static bool IsEnabled();
+	LEGO1_EXPORT static bool IsBooted();
 	LEGO1_EXPORT static void Tick();
 	LEGO1_EXPORT static MxBool FilterSDLEvent(SDL_Event* p_event);
 	LEGO1_EXPORT static bool IsKnownScenario(const char* p_id);
