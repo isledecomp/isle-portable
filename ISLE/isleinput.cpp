@@ -22,10 +22,6 @@
 #include <utility>
 #include <vec.h>
 
-#ifdef __EMSCRIPTEN__
-#include "emscripten/window.h"
-#endif
-
 static MxFloat g_lastJoystickMouseX = 0;
 static MxFloat g_lastJoystickMouseY = 0;
 static MxFloat g_lastMouseX = 320;
@@ -230,9 +226,7 @@ void IsleInput::ConvertEventToRenderCoordinates(SDL_Event* p_event)
 			device->Release();
 		}
 
-#ifdef __EMSCRIPTEN__
-		Emscripten_ConvertEventToRenderCoordinates(p_event);
-#endif
+		Platform()->ConvertEventToRenderCoordinates(p_event);
 		break;
 	}
 }
@@ -471,11 +465,7 @@ void IsleInput::HandleFingerMotion(SDL_Event* p_event)
 
 	float x = p_event->tfinger.x * g_targetWidth;
 	float y = p_event->tfinger.y * g_targetHeight;
-	bool emulateMouse = true;
-#ifdef __EMSCRIPTEN__
-	Emscripten_ClampToRenderArea(x, y);
-	emulateMouse = Emscripten_DidTouchStartInRenderArea(p_event);
-#endif
+	bool emulateMouse = Platform()->MapTouchPoint(p_event, x, y);
 
 	if (InputManager()) {
 		MxU8 modifier = LegoEventNotificationParam::c_lButtonState;
@@ -500,11 +490,7 @@ void IsleInput::HandleFingerDown(SDL_Event* p_event)
 
 	float x = p_event->tfinger.x * g_targetWidth;
 	float y = p_event->tfinger.y * g_targetHeight;
-	bool emulateMouse = true;
-#ifdef __EMSCRIPTEN__
-	Emscripten_ClampToRenderArea(x, y);
-	emulateMouse = Emscripten_DidTouchStartInRenderArea(p_event);
-#endif
+	bool emulateMouse = Platform()->MapTouchPoint(p_event, x, y);
 
 	if (InputManager()) {
 		InputDevices()->HandleTouchEvent(p_event, g_isle->GetTouchScheme());
@@ -525,11 +511,7 @@ void IsleInput::HandleFingerUp(SDL_Event* p_event)
 
 	float x = p_event->tfinger.x * g_targetWidth;
 	float y = p_event->tfinger.y * g_targetHeight;
-	bool emulateMouse = true;
-#ifdef __EMSCRIPTEN__
-	Emscripten_ClampToRenderArea(x, y);
-	emulateMouse = Emscripten_DidTouchStartInRenderArea(p_event);
-#endif
+	bool emulateMouse = Platform()->MapTouchPoint(p_event, x, y);
 
 	DetectDoubleTap(p_event->tfinger);
 

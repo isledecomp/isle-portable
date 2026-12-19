@@ -51,10 +51,7 @@
 #include <time.h>
 
 #ifdef __EMSCRIPTEN__
-#include "emscripten/events.h"
-#include "emscripten/haptic.h"
 #include "emscripten/messagebox.h"
-#include "emscripten/window.h"
 #endif
 
 #ifdef __vita__
@@ -519,9 +516,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		if (!g_isle->GetActiveInBackground() && g_isle->GetGameStarted()) {
 			g_isle->SetWindowActive(FALSE);
 			Lego()->Pause();
-#ifdef __EMSCRIPTEN__
-			GameState()->Save(0);
-#endif
+			Platform()->OnFocusLost();
 		}
 		break;
 	case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
@@ -597,20 +592,14 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		MxDSAction* action = static_cast<MxDSAction*>(event->user.data1);
 		MxPresenter::TickleState state = static_cast<MxPresenter::TickleState>(event->user.code);
 
-#ifdef __EMSCRIPTEN__
 		if (!g_isle->GetGameStarted()) {
-			Emscripten_SendPresenterProgress(action, state);
+			Platform()->OnPresenterProgress(action, state);
 		}
-#endif
 
 		if (!g_isle->GetGameStarted() && action && state == MxPresenter::e_ready &&
 			!SDL_strncmp(action->GetObjectName(), "Lego_Smk", 8)) {
 			g_isle->SetGameStarted(TRUE);
-
-#ifdef __EMSCRIPTEN__
-			Emscripten_SetupWindow((SDL_Window*) g_isle->GetWindowHandle());
-#endif
-
+			Platform()->OnGameStarted((SDL_Window*) g_isle->GetWindowHandle());
 			SDL_Log("Game started");
 		}
 	}
@@ -620,10 +609,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 			if (g_isle->GetHaptic() &&
 				!InputDevices()
 					 ->HandleRumbleEvent(p_strength, p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds)) {
-// Platform-specific handling
-#ifdef __EMSCRIPTEN__
-				Emscripten_HandleRumbleEvent(p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds);
-#endif
+				Platform()->Rumble(p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds);
 			}
 		};
 
@@ -639,15 +625,9 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		case e_badEnding:
 			rumble(1.0f, 1.0f, 1.0f, 3000);
 			break;
-#ifdef __EMSCRIPTEN__
-		case e_saveSlotWritten:
-			Emscripten_SendSaveSlotWritten((MxS32) (intptr_t) event->user.data1);
-			break;
-		case e_saveStateChanged:
-			Emscripten_SendSaveStateChanged();
-			break;
-#endif
 		}
+
+		Platform()->OnGameEvent(event->user.code, event->user.data1);
 	}
 
 #ifdef EXTENSIONS

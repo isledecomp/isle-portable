@@ -1,6 +1,7 @@
 #ifndef ISLE_PLATFORM_H
 #define ISLE_PLATFORM_H
 
+#include "mxpresenter.h"
 #include "mxtypes.h"
 
 #include <SDL3/SDL_events.h>
@@ -10,6 +11,7 @@
 
 struct _dictionary_;
 class IsleApp;
+class MxDSAction;
 
 class IslePlatform {
 public:
@@ -50,7 +52,14 @@ public:
 	virtual bool OnWindowCreated(SDL_Window* p_window) { return false; }
 	virtual void OnStartup() {}
 	virtual bool AcceptEvent(const SDL_Event* p_event) { return true; }
+	virtual void ConvertEventToRenderCoordinates(SDL_Event* p_event) {}
 	virtual bool FilterEvent(const SDL_Event* p_event) { return true; }
+	virtual bool MapTouchPoint(const SDL_Event* p_event, float& p_x, float& p_y) { return true; }
+	virtual void OnFocusLost() {}
+	virtual void Rumble(float p_lowFrequencyRumble, float p_highFrequencyRumble, MxU32 p_milliseconds) {}
+	virtual void OnGameEvent(MxS32 p_event, void* p_data) {}
+	virtual void OnPresenterProgress(MxDSAction* p_action, MxPresenter::TickleState p_tickleState) {}
+	virtual void OnGameStarted(SDL_Window* p_window) {}
 	virtual const char* GetDataErrorMessage() { return NULL; }
 	virtual void Lock() {}
 	virtual void Unlock() {}

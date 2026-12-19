@@ -1,9 +1,13 @@
 #include "platform.h"
 
 #include "../emscripten/config.h"
+#include "../emscripten/events.h"
 #include "../emscripten/filesystem.h"
+#include "../emscripten/haptic.h"
+#include "../emscripten/window.h"
 #include "../isleapp.h"
 #include "legogamestate.h"
+#include "legoutils.h"
 #include "misc.h"
 
 #include <SDL3/SDL_mutex.h>
@@ -77,6 +81,43 @@ public:
 	}
 
 	bool AcceptEvent(const SDL_Event* p_event) override { return !emscripten_is_main_browser_thread(); }
+
+	void ConvertEventToRenderCoordinates(SDL_Event* p_event) override
+	{
+		Emscripten_ConvertEventToRenderCoordinates(p_event);
+	}
+
+	bool MapTouchPoint(const SDL_Event* p_event, float& p_x, float& p_y) override
+	{
+		Emscripten_ClampToRenderArea(p_x, p_y);
+		return Emscripten_DidTouchStartInRenderArea(p_event);
+	}
+
+	void OnFocusLost() override { GameState()->Save(0); }
+
+	void Rumble(float p_lowFrequencyRumble, float p_highFrequencyRumble, MxU32 p_milliseconds) override
+	{
+		Emscripten_HandleRumbleEvent(p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds);
+	}
+
+	void OnGameEvent(MxS32 p_event, void* p_data) override
+	{
+		switch (p_event) {
+		case e_saveSlotWritten:
+			Emscripten_SendSaveSlotWritten((MxS32) (intptr_t) p_data);
+			break;
+		case e_saveStateChanged:
+			Emscripten_SendSaveStateChanged();
+			break;
+		}
+	}
+
+	void OnPresenterProgress(MxDSAction* p_action, MxPresenter::TickleState p_tickleState) override
+	{
+		Emscripten_SendPresenterProgress(p_action, p_tickleState);
+	}
+
+	void OnGameStarted(SDL_Window* p_window) override { Emscripten_SetupWindow(p_window); }
 
 	const char* GetDataErrorMessage() override
 	{
