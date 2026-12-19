@@ -383,7 +383,7 @@ BOOL MxDirectDraw::DDSetMode(int width, int height, int bpp)
 		return FALSE;
 	}
 
-	if ((ddsd.ddpfPixelFormat.dwFlags & DDPF_PALETTEINDEXED8) == DDPF_PALETTEINDEXED8) {
+	if (ddsd.ddpfPixelFormat.dwFlags & DDPF_PALETTEINDEXED8) {
 		m_bPrimaryPalettized = TRUE;
 	}
 	else {
@@ -587,7 +587,7 @@ BOOL MxDirectDraw::RestoreSurfaces()
 
 // FUNCTION: LEGO1 0x1009e5e0
 // FUNCTION: BETA10 0x10122087
-BOOL MxDirectDraw::CreateZBuffer(DDSCapsFlags memorytype, DWORD depth)
+BOOL MxDirectDraw::CreateZBuffer(DWORD memorytype, DWORD depth)
 {
 	HRESULT result;                // eax
 	LPDIRECTDRAWSURFACE lpZBuffer; // [esp+8h] [ebp-70h] BYREF

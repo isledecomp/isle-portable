@@ -140,7 +140,7 @@ MxResult LegoVideoManager::Create(MxVideoParam& p_videoParam, MxU32 p_frequencyM
 
 	m_direct3d->SetDevice(deviceEnumerate, pdd, pd3d);
 
-	if (pd3d->m_HWDesc.dcmColorModel == D3DCOLOR_NONE && pd3d->m_HELDesc.dcmColorModel != D3DCOLOR_RGB) {
+	if (!pd3d->m_HWDesc.dcmColorModel && pd3d->m_HELDesc.dcmColorModel != D3DCOLOR_RGB) {
 		p_videoParam.Flags().SetLacksLightSupport(TRUE);
 	}
 	else {

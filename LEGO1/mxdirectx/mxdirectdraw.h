@@ -72,7 +72,7 @@ protected:
 	BOOL DDCreateSurfaces();
 	HRESULT CreateDDSurface(LPDDSURFACEDESC a2, LPDIRECTDRAWSURFACE* a3, IUnknown* a4);
 	BOOL GetDDSurfaceDesc(LPDDSURFACEDESC lpDDSurfDesc, LPDIRECTDRAWSURFACE lpDDSurf);
-	BOOL CreateZBuffer(DDSCapsFlags memorytype, DWORD depth);
+	BOOL CreateZBuffer(DWORD memorytype, DWORD depth);
 
 	void Error(const char* p_message, int p_error);
 
