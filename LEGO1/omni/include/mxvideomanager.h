@@ -4,11 +4,7 @@
 #include "mxpresentationmanager.h"
 #include "mxvideoparam.h"
 
-#ifdef MINIWIN
-#include "miniwin/d3d.h"
-#else
 #include <d3d.h>
-#endif
 
 class MxDisplaySurface;
 class MxRect32;

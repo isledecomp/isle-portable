@@ -6,11 +6,7 @@
 #include "realtime/realtimeview.h"
 #include "viewroi.h"
 
-#ifdef MINIWIN
-#include "miniwin/d3drm.h"
-#else
 #include <d3drm.h>
-#endif
 
 // VTABLE: LEGO1 0x100dbd88
 // VTABLE: BETA10 0x101c34bc

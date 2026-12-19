@@ -175,6 +175,7 @@ target_include_directories(miniwin
     ${CMAKE_CURRENT_SOURCE_DIR}/src/d3drm/backends/sdl3gpu/shaders/generated
 )
 target_link_libraries(miniwin PUBLIC miniwin-headers)
+target_include_directories(miniwin INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/sdk>)
 
 target_link_libraries(miniwin PRIVATE SDL3::SDL3)
 

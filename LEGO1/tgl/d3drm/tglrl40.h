@@ -3,11 +3,7 @@
 
 #include "tglimpl.h"
 
-#ifdef MINIWIN
-#include "miniwin/d3drm.h"
-#else
 #include <d3drmwin.h>
-#endif
 
 // The D3D Retained Mode 4.0 implementation layer.
 

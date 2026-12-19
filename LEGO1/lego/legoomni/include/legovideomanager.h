@@ -7,13 +7,8 @@
 #include "legophonemelist.h"
 #include "mxvideomanager.h"
 
-#ifdef MINIWIN
-#include "miniwin/d3drm.h"
-#include "miniwin/ddraw.h"
-#else
 #include <d3drm.h>
 #include <ddraw.h>
-#endif
 
 class Lego3DManager;
 class LegoROI;
