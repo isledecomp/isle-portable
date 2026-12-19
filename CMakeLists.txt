@@ -677,6 +677,7 @@ if (ISLE_EXTENSIONS)
     extensions/src/extensions.cpp
     extensions/src/siloader.cpp
     extensions/src/textureloader.cpp
+    extensions/src/kiosk.cpp
 
     # Common shared code
     extensions/src/common/charactertables.cpp

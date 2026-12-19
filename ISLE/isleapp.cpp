@@ -38,6 +38,7 @@
 #include "res/isle_bmp.h"
 #include "res/no_bmp.h"
 
+#include <extensions/kiosk.h>
 #include <extensions/multiplayer.h>
 #include <miniwin/miniwindevice.h>
 #include <time.h>
@@ -483,6 +484,10 @@ bool IsleApp::Tick(BOOL sleepIfNotNextFrame)
 			TickleManager()->Tickle();
 		}
 		g_lastFrameTime = currentTime;
+
+#ifdef EXTENSIONS
+		Extensions::KioskExt::Tick();
+#endif
 
 		if (g_startupDelay == 0) {
 			return true;

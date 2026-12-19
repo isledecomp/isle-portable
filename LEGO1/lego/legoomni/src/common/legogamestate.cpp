@@ -12,6 +12,7 @@
 #include "dunebuggy.h"
 #include "dunecar_actions.h"
 #include "elevbott_actions.h"
+#include "extensions/kiosk.h"
 #include "extensions/multiplayer.h"
 #include "garage_actions.h"
 #include "helicopter.h"
@@ -276,6 +277,10 @@ void LegoGameState::ResetROI()
 // FUNCTION: BETA10 0x100840e4
 MxResult LegoGameState::Save(MxULong p_slot)
 {
+	if (Extension<KioskExt>::Call(Kiosk::HandleSaveLoad).value_or(FALSE)) {
+		return SUCCESS;
+	}
+
 	InfocenterState* infocenterState = (InfocenterState*) GameState()->GetState("InfocenterState");
 
 	if (!infocenterState || !infocenterState->HasRegistered()) {
@@ -372,6 +377,10 @@ MxResult LegoGameState::DeleteState()
 // FUNCTION: BETA10 0x10084329
 MxResult LegoGameState::Load(MxULong p_slot)
 {
+	if (Extension<KioskExt>::Call(Kiosk::HandleSaveLoad).value_or(FALSE)) {
+		return FAILURE;
+	}
+
 	Extension<MultiplayerExt>::Call(MP::HandleBeforeSaveLoad);
 
 	MxResult result = FAILURE;
@@ -606,6 +615,10 @@ void LegoGameState::GetFileSavePath(MxString* p_outPath, MxS16 p_slotn)
 // FUNCTION: BETA10 0x10084c68
 void LegoGameState::SerializePlayersInfo(MxS16 p_flags)
 {
+	if (Extension<KioskExt>::Call(Kiosk::HandleSaveLoad).value_or(FALSE)) {
+		return;
+	}
+
 	LegoFile storage;
 	MxString playersGSI = MxString(m_savePath);
 
@@ -881,6 +894,10 @@ inline void LoadIsle()
 // FUNCTION: BETA10 0x10085adf
 void LegoGameState::SwitchArea(Area p_area)
 {
+	if (Extension<KioskExt>::Call(Kiosk::HandleSwitchArea, p_area).value_or(FALSE)) {
+		return;
+	}
+
 	m_previousArea = m_currentArea;
 	m_currentArea = p_area;
 
@@ -1660,6 +1677,10 @@ MxResult LegoGameState::History::Serialize(LegoStorage* p_storage)
 // FUNCTION: LEGO1 0x1003cdd0
 void LegoGameState::SerializeScoreHistory(MxS16 p_flags)
 {
+	if (Extension<KioskExt>::Call(Kiosk::HandleSaveLoad).value_or(FALSE)) {
+		return;
+	}
+
 	LegoFile storage;
 	MxString savePath(m_savePath);
 	savePath += "\\";

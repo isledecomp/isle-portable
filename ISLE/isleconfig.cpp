@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 #include <errno.h>
 #include <extensions/extensions.h>
+#include <extensions/kiosk.h>
 #include <iniparser.h>
 #include <map>
 #include <string>
@@ -293,6 +294,16 @@ bool IsleApp::LoadConfig()
 
 	Platform()->ApplyConfig(dict);
 	Config::Read(*this, dict, prefPath);
+
+#ifdef EXTENSIONS
+	if (!g_kioskOptions.empty()) {
+		Extensions::Enable("extensions:kiosk", g_kioskOptions);
+	}
+
+	if (Extensions::KioskExt::IsEnabled()) {
+		m_activeInBackground = TRUE;
+	}
+#endif
 
 	iniparser_freedict(dict);
 	SDL_free(prefPath);

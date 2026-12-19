@@ -2,6 +2,7 @@
 
 #include "act3.h"
 #include "credits_actions.h"
+#include "extensions/kiosk.h"
 #include "helicopter.h"
 #include "infomain_actions.h"
 #include "intro_actions.h"
@@ -37,6 +38,8 @@ DECOMP_SIZE_ASSERT(InfocenterMapEntry, 0x18)
 DECOMP_SIZE_ASSERT(InfocenterState, 0x94)
 
 static InfomainScript::Script MapVersion10Script(InfomainScript::Script p_script);
+
+using namespace Extensions;
 
 // GLOBAL: LEGO1 0x100f76a0
 const char* g_object2x4red = "2x4red";
@@ -468,6 +471,10 @@ void Infocenter::ReadyWorld()
 
 		switch (m_state->m_step) {
 		case InfocenterState::e_newState:
+			if (Extension<KioskExt>::Call(Kiosk::HandleInfocenterReady).value_or(FALSE)) {
+				return;
+			}
+
 			PlayCutscene(IntroScript::c_Lego_Movie, TRUE);
 			m_state->m_step = InfocenterState::e_playCutscene;
 			return;

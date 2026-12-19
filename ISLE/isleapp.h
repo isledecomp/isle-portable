@@ -8,6 +8,10 @@
 #include "mxvideoparam.h"
 
 #include <SDL3/SDL.h>
+#ifdef EXTENSIONS
+#include <map>
+#include <string>
+#endif
 #ifdef MINIWIN
 #include "miniwin/windows.h"
 #else
@@ -142,5 +146,9 @@ extern int g_targetHeight;
 extern BOOL g_reqEnableRMDevice;
 extern SDL_Window* window;
 extern char g_startupError[1024];
+
+#ifdef EXTENSIONS
+extern std::map<std::string, std::string> g_kioskOptions;
+#endif
 
 #endif // ISLEAPP_H

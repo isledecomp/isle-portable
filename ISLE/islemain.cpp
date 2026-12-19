@@ -14,6 +14,7 @@
 #include "mxutilities.h"
 #include "platform/platform.h"
 
+#include <extensions/kiosk.h>
 #include <extensions/thirdpersoncamera.h>
 
 #define SDL_MAIN_USE_CALLBACKS
@@ -22,6 +23,10 @@
 #include <SDL3/SDL_revision.h>
 
 char g_startupError[1024] = "";
+
+#ifdef EXTENSIONS
+std::map<std::string, std::string> g_kioskOptions;
+#endif
 
 static void ShowFatalError(const char* p_message)
 {
@@ -67,6 +72,13 @@ static void DisplayArgumentHelp(const char* p_execName)
 	SDL_Log("Usage: %s [options]", p_execName);
 	SDL_Log("Options:");
 	SDL_Log("	--ini <path>		Set custom path to .ini config");
+#ifdef EXTENSIONS
+	SDL_Log("	--scenario <id>		Run a bounded kiosk scenario (see --list-scenarios)");
+	SDL_Log("	--time-limit <s>	Kiosk play time limit in seconds (0 = none)");
+	SDL_Log("	--idle-timeout <s>	End the kiosk scenario after this many idle seconds (0 = none)");
+	SDL_Log("	--wait-for-start	Hold the kiosk scenario until Kiosk_Start() is called");
+	SDL_Log("	--list-scenarios	List kiosk scenarios");
+#endif
 	SDL_Log("	--help			Show this help message");
 }
 
@@ -83,6 +95,34 @@ static SDL_AppResult ParseArguments(int argc, char** argv)
 			DisplayArgumentHelp(argv[0]);
 			return SDL_APP_SUCCESS;
 		}
+#ifdef EXTENSIONS
+		else if (strcmp(argv[i], "--scenario") == 0 && i + 1 < argc) {
+			if (!Extensions::KioskExt::IsKnownScenario(argv[i + 1])) {
+				SDL_Log("Unknown scenario: %s", argv[i + 1]);
+				Extensions::KioskExt::ListScenarios();
+				return SDL_APP_FAILURE;
+			}
+
+			g_kioskOptions["kiosk:scenario"] = argv[i + 1];
+			consumed = 2;
+		}
+		else if (strcmp(argv[i], "--time-limit") == 0 && i + 1 < argc) {
+			g_kioskOptions["kiosk:time limit"] = argv[i + 1];
+			consumed = 2;
+		}
+		else if (strcmp(argv[i], "--idle-timeout") == 0 && i + 1 < argc) {
+			g_kioskOptions["kiosk:idle timeout"] = argv[i + 1];
+			consumed = 2;
+		}
+		else if (strcmp(argv[i], "--wait-for-start") == 0) {
+			g_kioskOptions["kiosk:wait for start"] = "true";
+			consumed = 1;
+		}
+		else if (strcmp(argv[i], "--list-scenarios") == 0) {
+			Extensions::KioskExt::ListScenarios();
+			return SDL_APP_SUCCESS;
+		}
+#endif
 		if (consumed <= 0) {
 			SDL_Log("Invalid argument(s): %s", argv[i]);
 			DisplayArgumentHelp(argv[0]);
@@ -323,6 +363,12 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 	if (!g_isle) {
 		return SDL_APP_CONTINUE;
 	}
+
+#ifdef EXTENSIONS
+	if (Extensions::KioskExt::FilterSDLEvent(event)) {
+		return SDL_APP_CONTINUE;
+	}
+#endif
 
 	if (InputManager()) {
 		InputDevices()->UpdateLastInputMethod(event);
