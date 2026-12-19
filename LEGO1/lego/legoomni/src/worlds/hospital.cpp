@@ -410,7 +410,7 @@ MxLong Hospital::HandleButtonDown(LegoControlManagerNotificationParam& p_param)
 				roiName += 1;
 			}
 
-			if (!SDL_strcasecmp("actor_ha", roiName)) {
+			if (!strcmpi("actor_ha", roiName)) {
 				InputManager()->DisableInputProcessing();
 
 				m_interactionMode = 3;

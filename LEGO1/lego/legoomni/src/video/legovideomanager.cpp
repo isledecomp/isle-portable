@@ -569,7 +569,7 @@ MxPresenter* LegoVideoManager::GetPresenterByActionObjectName(const char* p_acti
 			continue;
 		}
 
-		if (SDL_strcasecmp(presenter->GetAction()->GetObjectName(), p_actionObjectName) == 0) {
+		if (strcmpi(presenter->GetAction()->GetObjectName(), p_actionObjectName) == 0) {
 			return presenter;
 		}
 	}

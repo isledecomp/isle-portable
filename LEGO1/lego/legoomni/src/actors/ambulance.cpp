@@ -259,14 +259,14 @@ MxLong Ambulance::HandleButtonDown(LegoControlManagerNotificationParam& p_param)
 	if (m_taskState == Ambulance::e_waiting) {
 		LegoROI* roi = PickROI(p_param.GetX(), p_param.GetY());
 
-		if (roi != NULL && !SDL_strcasecmp(roi->GetName(), "ps-gate")) {
+		if (roi != NULL && !strcmpi(roi->GetName(), "ps-gate")) {
 			m_taskState = Ambulance::e_finished;
 			return 1;
 		}
 
 		roi = PickRootROI(p_param.GetX(), p_param.GetY());
 
-		if (roi != NULL && !SDL_strcasecmp(roi->GetName(), "gd")) {
+		if (roi != NULL && !strcmpi(roi->GetName(), "gd")) {
 			m_taskState = Ambulance::e_finished;
 			return 1;
 		}

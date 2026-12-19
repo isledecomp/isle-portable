@@ -19,7 +19,6 @@
 #include "realtime/realtime.h"
 #include "roi/legoroi.h"
 
-#include <SDL3/SDL_stdinc.h>
 #include <assert.h>
 
 DECOMP_SIZE_ASSERT(LegoModelPresenter, 0x6c)
@@ -96,7 +95,7 @@ MxResult LegoModelPresenter::CreateROI(MxDSChunk* p_chunk)
 		storage.Read(textureName, textureNameLength);
 		textureName[textureNameLength] = '\0';
 
-		SDL_strlwr(textureName);
+		strlwr(textureName);
 
 		if (textureName[0] == '^') {
 			memmove(textureName, textureName + 1, strlen(textureName));
@@ -317,7 +316,7 @@ void LegoModelPresenter::ParseExtra()
 			assert(rl);
 
 			for (list<LegoROI*>::iterator it = rl->begin(); it != rl->end(); it++) {
-				if (!SDL_strcasecmp((*it)->GetName(), output)) {
+				if (!strcmpi((*it)->GetName(), output)) {
 					m_roi = *it;
 					rl->erase(it);
 

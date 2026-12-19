@@ -19,7 +19,6 @@
 #include "mxtransitionmanager.h"
 #include "mxvariabletable.h"
 
-#include <SDL3/SDL_stdinc.h>
 #include <stdio.h>
 
 using namespace Extensions;
@@ -189,22 +188,22 @@ MxS32 DuneBuggy::GetColorOffset(const char* p_variable)
 	const char* color = VariableTable()->GetVariable(p_variable);
 	assert(color);
 
-	if (!SDL_strcasecmp(color, "lego green")) {
+	if (!strcmpi(color, "lego green")) {
 		offset = 1;
 	}
-	else if (!SDL_strcasecmp(color, "lego red")) {
+	else if (!strcmpi(color, "lego red")) {
 		offset = 2;
 	}
-	else if (!SDL_strcasecmp(color, "lego yellow")) {
+	else if (!strcmpi(color, "lego yellow")) {
 		offset = 3;
 	}
-	else if (!SDL_strcasecmp(color, "lego black")) {
+	else if (!strcmpi(color, "lego black")) {
 		offset = 4;
 	}
-	else if (!SDL_strcasecmp(color, "lego blue")) {
+	else if (!strcmpi(color, "lego blue")) {
 		offset = 5;
 	}
-	else if (!SDL_strcasecmp(color, "lego white")) {
+	else if (!strcmpi(color, "lego white")) {
 		offset = 6;
 	}
 

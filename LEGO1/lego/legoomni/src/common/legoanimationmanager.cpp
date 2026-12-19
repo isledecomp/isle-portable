@@ -792,7 +792,7 @@ done:
 MxBool LegoAnimationManager::FindVehicle(const char* p_name, MxU32& p_index)
 {
 	for (MxS32 i = 0; i < sizeOfArray(g_vehicles); i++) {
-		if (!SDL_strcasecmp(p_name, g_vehicles[i].m_name)) {
+		if (!strcmpi(p_name, g_vehicles[i].m_name)) {
 			p_index = i;
 			return TRUE;
 		}
@@ -940,7 +940,7 @@ void LegoAnimationManager::EnableCharacters(const LegoChar* p_characterNames[], 
 {
 	for (MxS32 i = 0; i < p_numCharacterNames; i++) {
 		for (MxS32 j = 0; j < sizeOfArray(g_characters); j++) {
-			if (!SDL_strcasecmp(g_characters[j].m_name, p_characterNames[i])) {
+			if (!stricmp(g_characters[j].m_name, p_characterNames[i])) {
 				g_characters[j].m_enabled = TRUE;
 			}
 		}
@@ -1770,7 +1770,7 @@ MxS8 LegoAnimationManager::GetCharacterIndex(const char* p_name)
 	MxS8 i;
 
 	for (i = 0; i < sizeOfArray(g_characters); i++) {
-		if (!SDL_strncasecmp(p_name, g_characters[i].m_name, 2)) {
+		if (!strnicmp(p_name, g_characters[i].m_name, 2)) {
 			return i;
 		}
 	}
@@ -1821,7 +1821,7 @@ MxBool LegoAnimationManager::ModelExists(AnimInfo& p_info, const char* p_name)
 
 	if (models != NULL && modelCount) {
 		for (MxU8 i = 0; i < modelCount; i++) {
-			if (!SDL_strcasecmp(models[i].modelName, p_name)) {
+			if (!strcmpi(models[i].modelName, p_name)) {
 				return TRUE;
 			}
 		}
@@ -2187,7 +2187,7 @@ MxBool LegoAnimationManager::SpawnExtraActor(LegoROI* p_roi, LegoAnimPresenter* 
 		MxS32 i;
 
 		for (i = 0; i < (MxS32) sizeOfArray(g_characters); i++) {
-			if (!SDL_strcasecmp(name, g_characters[i].m_name)) {
+			if (!strcmpi(name, g_characters[i].m_name)) {
 				characterId = i;
 				break;
 			}
@@ -2761,7 +2761,7 @@ MxResult LegoAnimationManager::PlaceExtraActor(
 			extraIndex = i;
 		}
 
-		if (roi != NULL && !SDL_strcasecmp(roi->GetName(), p_name)) {
+		if (roi != NULL && !strcmpi(roi->GetName(), p_name)) {
 			actor = CharacterManager()->GetExtraActor(p_name);
 
 			if (actor != NULL && actor->GetController() != NULL) {
@@ -2779,7 +2779,7 @@ MxResult LegoAnimationManager::PlaceExtraActor(
 
 		MxS32 characterId;
 		for (characterId = 0; characterId < (MxS32) sizeOfArray(g_characters); characterId++) {
-			if (!SDL_strcasecmp(g_characters[characterId].m_name, p_name)) {
+			if (!strcmpi(g_characters[characterId].m_name, p_name)) {
 				break;
 			}
 		}
@@ -2899,7 +2899,7 @@ MxResult LegoAnimationManager::SetCharacterTimeout(const char* p_name, MxS32 p_s
 		LegoROI* roi = m_extras[i].roi;
 
 		if (roi != NULL) {
-			if (!SDL_strcasecmp(roi->GetName(), p_name)) {
+			if (!strcmpi(roi->GetName(), p_name)) {
 				g_characters[m_extras[i].m_characterId].m_speedUpdateDelay = p_speedUpdateDelay;
 				g_characters[m_extras[i].m_characterId].m_unk0x10 = p_unk0x10;
 				return SUCCESS;

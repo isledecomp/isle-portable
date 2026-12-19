@@ -327,7 +327,7 @@ void MxWavePresenter::ParseExtra()
 
 		char soundValue[512];
 		if (KeyValueStringParse(soundValue, g_strSOUND, extraCopy)) {
-			if (!SDL_strcasecmp(soundValue, "FALSE")) {
+			if (!strcmpi(soundValue, "FALSE")) {
 				Enable(FALSE);
 			}
 		}
