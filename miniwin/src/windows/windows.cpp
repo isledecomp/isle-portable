@@ -58,13 +58,11 @@ BOOL SetWindowPos(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int cx, int cy,
 
 HDC WINAPI GetDC(HWND hWnd)
 {
-	MINIWIN_NOT_IMPLEMENTED();
 	return 0;
 }
 
 int WINAPI ReleaseDC(HWND hWnd, HDC hDC)
 {
-	MINIWIN_NOT_IMPLEMENTED();
 	return 0;
 }
 
