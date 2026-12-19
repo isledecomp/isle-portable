@@ -25,9 +25,16 @@
 #include "emscripten/window.h"
 #endif
 
+MxFloat g_lastJoystickMouseX = 0;
+MxFloat g_lastJoystickMouseY = 0;
 MxFloat g_lastMouseX = 320;
 MxFloat g_lastMouseY = 240;
 MxBool g_mouseWarped = FALSE;
+
+bool g_dpadUp = false;
+bool g_dpadDown = false;
+bool g_dpadLeft = false;
+bool g_dpadRight = false;
 
 IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice()
 {
@@ -56,6 +63,15 @@ IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice()
 		return nullptr;
 	}
 	return d3drmMiniwinDev;
+}
+
+static SDL_GamepadButton GetGamepadClickButton(SDL_JoystickID p_joystickID)
+{
+	SDL_Gamepad* gamepad = SDL_GetGamepadFromID(p_joystickID);
+	if (gamepad && SDL_GetGamepadButtonLabel(gamepad, SDL_GAMEPAD_BUTTON_EAST) == SDL_GAMEPAD_BUTTON_LABEL_A) {
+		return SDL_GAMEPAD_BUTTON_EAST;
+	}
+	return SDL_GAMEPAD_BUTTON_SOUTH;
 }
 
 static void ShowSystemCursor()
@@ -229,6 +245,156 @@ void IsleInput::HandleKeyDown(const SDL_KeyboardEvent& p_event)
 	else {
 		if (InputManager()) {
 			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, TranslateKeycodeToVirtualKey(keyCode));
+		}
+	}
+}
+
+void IsleInput::HandleGamepadButtonDown(const SDL_GamepadButtonEvent& p_event)
+{
+	switch (p_event.button) {
+	case SDL_GAMEPAD_BUTTON_DPAD_UP:
+		g_dpadUp = true;
+		break;
+	case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
+		g_dpadDown = true;
+		break;
+	case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+		g_dpadLeft = true;
+		break;
+	case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+		g_dpadRight = true;
+		break;
+	case SDL_GAMEPAD_BUTTON_EAST:
+	case SDL_GAMEPAD_BUTTON_SOUTH:
+		if (p_event.button == GetGamepadClickButton(p_event.which)) {
+			g_mousedown = TRUE;
+			if (InputManager()) {
+				InputManager()->QueueEvent(
+					c_notificationButtonDown,
+					LegoEventNotificationParam::c_lButtonState,
+					g_lastMouseX,
+					g_lastMouseY,
+					0
+				);
+			}
+		}
+		else if (InputManager()) {
+			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_SPACE);
+		}
+		break;
+	case SDL_GAMEPAD_BUTTON_BACK:
+		if (InputManager()) {
+			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_ESCAPE);
+		}
+		break;
+#ifndef __vita__ // conflicts with screenshot button combination
+	case SDL_GAMEPAD_BUTTON_START:
+		if (InputManager()) {
+			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_PAUSE);
+		}
+		break;
+#endif
+	}
+}
+
+void IsleInput::HandleGamepadButtonUp(const SDL_GamepadButtonEvent& p_event)
+{
+	switch (p_event.button) {
+	case SDL_GAMEPAD_BUTTON_DPAD_UP:
+		g_dpadUp = false;
+		break;
+	case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
+		g_dpadDown = false;
+		break;
+	case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+		g_dpadLeft = false;
+		break;
+	case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+		g_dpadRight = false;
+		break;
+	case SDL_GAMEPAD_BUTTON_EAST:
+	case SDL_GAMEPAD_BUTTON_SOUTH:
+		if (p_event.button == GetGamepadClickButton(p_event.which)) {
+			g_mousedown = FALSE;
+			if (InputManager()) {
+				InputManager()->QueueEvent(
+					c_notificationButtonUp,
+					LegoEventNotificationParam::c_lButtonState,
+					g_lastMouseX,
+					g_lastMouseY,
+					0
+				);
+			}
+		}
+		break;
+	}
+}
+
+void IsleInput::HandleGamepadAxisMotion(const SDL_GamepadAxisEvent& p_event)
+{
+	MxS16 axisValue = 0;
+	if (p_event.value < -8000 || p_event.value > 8000) {
+		// Ignore small axis values
+		axisValue = p_event.value;
+	}
+
+#ifdef __3DS__
+	// The circle pad (left stick) doubles as a cursor stick since only
+	// New 3DS models have a C-stick; both contribute to cursor movement
+	static MxS32 g_cpadX = 0, g_cpadY = 0, g_cstickX = 0, g_cstickY = 0;
+	switch (p_event.axis) {
+	case SDL_GAMEPAD_AXIS_LEFTX:
+		g_cpadX = axisValue;
+		break;
+	case SDL_GAMEPAD_AXIS_LEFTY:
+		g_cpadY = axisValue;
+		break;
+	case SDL_GAMEPAD_AXIS_RIGHTX:
+		g_cstickX = axisValue;
+		break;
+	case SDL_GAMEPAD_AXIS_RIGHTY:
+		g_cstickY = axisValue;
+		break;
+	}
+	MxS32 combinedX = SDL_clamp(g_cpadX + g_cstickX, -SDL_JOYSTICK_AXIS_MAX, SDL_JOYSTICK_AXIS_MAX);
+	MxS32 combinedY = SDL_clamp(g_cpadY + g_cstickY, -SDL_JOYSTICK_AXIS_MAX, SDL_JOYSTICK_AXIS_MAX);
+	g_lastJoystickMouseX = ((MxFloat) combinedX) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+	g_lastJoystickMouseY = ((MxFloat) combinedY) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+#endif
+#ifndef __3DS__
+	if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHTX) {
+		g_lastJoystickMouseX = ((MxFloat) axisValue) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+	}
+	else if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHTY) {
+		g_lastJoystickMouseY = ((MxFloat) axisValue) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+	}
+#endif
+	if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
+		if (axisValue != 0 && !g_mousedown) {
+			g_mousedown = TRUE;
+
+			if (InputManager()) {
+				InputManager()->QueueEvent(
+					c_notificationButtonDown,
+					LegoEventNotificationParam::c_lButtonState,
+					g_lastMouseX,
+					g_lastMouseY,
+					0
+				);
+			}
+		}
+		else if (axisValue == 0 && g_mousedown) {
+			g_mousedown = FALSE;
+
+			if (InputManager()) {
+				InputManager()->QueueEvent(
+					c_notificationButtonUp,
+					LegoEventNotificationParam::c_lButtonState,
+					g_lastMouseX,
+					g_lastMouseY,
+					0
+				);
+			}
 		}
 	}
 }
