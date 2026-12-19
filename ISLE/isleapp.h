@@ -126,6 +126,7 @@ private:
 
 extern IsleApp* g_isle;
 extern MxS32 g_closed;
+extern char g_startupError[1024];
 
 extern IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice();
 

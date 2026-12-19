@@ -85,12 +85,10 @@
 
 #ifdef IOS
 #include "ios/config.h"
-#include "ios/filepicker.h"
 #endif
 
 #ifdef ANDROID
 #include "android/config.h"
-#include "android/filepicker.h"
 #endif
 
 #ifdef __vita__
@@ -133,7 +131,7 @@ MxU8 g_mousemoved = FALSE;
 // GLOBAL: ISLE 0x41003c
 MxS32 g_closed = FALSE;
 
-static char g_startupError[1024] = "";
+char g_startupError[1024] = "";
 
 #ifdef __EMSCRIPTEN__
 static SDL_Mutex* g_gameStateMutex = NULL;
@@ -195,8 +193,6 @@ bool g_dpadRight = false;
 #define WINDOW_TITLE "LEGO®"
 
 SDL_Window* window;
-
-extern const char* g_files[46];
 
 // FUNCTION: ISLE 0x401000
 IsleApp::IsleApp()
@@ -1853,97 +1849,6 @@ void IsleApp::DisplayArgumentHelp(const char* p_execName)
 	SDL_Log("Options:");
 	SDL_Log("	--ini <path>		Set custom path to .ini config");
 	SDL_Log("	--help			Show this help message");
-}
-
-MxResult IsleApp::VerifyFilesystem()
-{
-#ifdef __EMSCRIPTEN__
-	Emscripten_SetupFilesystem();
-#else
-	for (const char* file : g_files) {
-		const char* searchPaths[] = {".", m_hdPath, m_cdPath};
-		bool found = false;
-		MxString attempts;
-
-		for (const char* base : searchPaths) {
-			MxString path(base);
-			path += file;
-			path.MapPathToFilesystem();
-
-			if (SDL_GetPathInfo(path.GetData(), NULL)) {
-				found = true;
-				break;
-			}
-
-			attempts += "\n";
-			attempts += path.GetData();
-			attempts += " (";
-			attempts += SDL_GetError();
-			attempts += ")";
-		}
-
-		if (!found) {
-#ifdef ANDROID
-			if (Android_TryImportGameFiles(reinterpret_cast<SDL_Window*>(m_windowHandle), m_iniPath, &m_hdPath)) {
-				MxOmni::SetHD(m_hdPath);
-				MxOmni::SetCD(m_cdPath);
-				return VerifyFilesystem();
-			}
-#endif
-#ifdef IOS
-			if (IOS_TryImportGameFiles(reinterpret_cast<SDL_Window*>(m_windowHandle), m_hdPath)) {
-				MxOmni::SetHD(m_hdPath);
-				MxOmni::SetCD(m_cdPath);
-				return VerifyFilesystem();
-			}
-#endif
-
-			char buffer[1024];
-			SDL_snprintf(
-				buffer,
-				sizeof(buffer),
-				"\"LEGO® Island\" failed to start.\nPlease make sure the file %s is located in either diskpath or "
-				"cdpath.%s",
-				file,
-				attempts.GetData()
-			);
-
-			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s", buffer);
-			SDL_strlcpy(g_startupError, buffer, sizeof(g_startupError));
-			return FAILURE;
-		}
-	}
-#endif
-
-	return SUCCESS;
-}
-
-void IsleApp::DetectGameVersion()
-{
-	const char* file = "/lego/scripts/infocntr/infomain.si";
-	SDL_PathInfo info;
-	bool success = false;
-
-	MxString path = MxString(m_hdPath) + file;
-	path.MapPathToFilesystem();
-	if (!(success = SDL_GetPathInfo(path.GetData(), &info))) {
-		path = MxString(m_cdPath) + file;
-		path.MapPathToFilesystem();
-		success = SDL_GetPathInfo(path.GetData(), &info);
-	}
-
-	assert(success);
-
-	// File sizes of INFOMAIN.SI in English 1.0 and Japanese 1.0
-	Lego()->SetVersion10(info.size == 58130432 || info.size == 57737216);
-
-	if (Lego()->IsVersion10()) {
-		SDL_Log("Detected game version 1.0");
-		SDL_SetWindowTitle(reinterpret_cast<SDL_Window*>(m_windowHandle), "Lego Island");
-	}
-	else {
-		SDL_Log("Detected game version 1.1");
-	}
 }
 
 IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice()
