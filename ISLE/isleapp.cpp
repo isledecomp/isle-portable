@@ -29,7 +29,6 @@
 #include "mxticklemanager.h"
 #include "mxtimer.h"
 #include "mxtransitionmanager.h"
-#include "mxutilities.h"
 #include "mxvariabletable.h"
 #include "res/arrow_bmp.h"
 #include "res/busy_bmp.h"
@@ -150,17 +149,6 @@ MxS32 g_targetDepth = c_defaultDepth;
 
 // GLOBAL: ISLE 0x410064
 MxS32 g_reqEnableRMDevice = FALSE;
-
-extern MxFloat g_lastJoystickMouseX;
-extern MxFloat g_lastJoystickMouseY;
-extern MxFloat g_lastMouseX;
-extern MxFloat g_lastMouseY;
-extern MxBool g_mouseWarped;
-
-extern bool g_dpadUp;
-extern bool g_dpadDown;
-extern bool g_dpadLeft;
-extern bool g_dpadRight;
 
 // STRING: ISLE 0x4101dc
 #define WINDOW_TITLE "LEGO®"
@@ -583,7 +571,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 			g_mousemoved = FALSE;
 		}
 
-		g_isle->MoveVirtualMouseViaJoystick();
+		IsleInput::MoveVirtualMouseViaJoystick();
 	}
 
 	return SDL_APP_CONTINUE;
@@ -1162,69 +1150,4 @@ void IsleApp::DisplayArgumentHelp(const char* p_execName)
 	SDL_Log("Options:");
 	SDL_Log("	--ini <path>		Set custom path to .ini config");
 	SDL_Log("	--help			Show this help message");
-}
-
-void IsleApp::MoveVirtualMouseViaJoystick()
-{
-	// Cursor sensitivity is expressed in pixels per 60 Hz frame
-	static Uint64 g_lastMoveTime = 0;
-	Uint64 now = SDL_GetTicksNS();
-	float frames = 1.0f;
-	if (g_lastMoveTime != 0) {
-		frames = SDL_min((float) (now - g_lastMoveTime), SDL_NS_PER_SECOND / 10.0f) * (60.0f / SDL_NS_PER_SECOND);
-	}
-	g_lastMoveTime = now;
-
-	float dpadX = 0.0f;
-	float dpadY = 0.0f;
-
-#ifndef __3DS__
-	if (g_dpadLeft) {
-		dpadX -= m_cursorSensitivity;
-	}
-	if (g_dpadRight) {
-		dpadX += m_cursorSensitivity;
-	}
-	if (g_dpadUp) {
-		dpadY -= m_cursorSensitivity;
-	}
-	if (g_dpadDown) {
-		dpadY += m_cursorSensitivity;
-	}
-#endif
-
-	// Use joystick axis if non-zero, else fall back to dpad
-	float moveX = ((g_lastJoystickMouseX != 0) ? g_lastJoystickMouseX : dpadX) * frames;
-	float moveY = ((g_lastJoystickMouseY != 0) ? g_lastJoystickMouseY : dpadY) * frames;
-
-	if (moveX != 0 || moveY != 0) {
-		g_mousemoved = TRUE;
-
-		g_lastMouseX = SDL_clamp(g_lastMouseX + moveX, 0, g_targetWidth);
-		g_lastMouseY = SDL_clamp(g_lastMouseY + moveY, 0, g_targetHeight);
-
-		if (InputManager()) {
-			InputManager()->QueueEvent(
-				c_notificationMouseMove,
-				g_mousedown ? LegoEventNotificationParam::c_lButtonState : 0,
-				g_lastMouseX,
-				g_lastMouseY,
-				0
-			);
-		}
-
-		SDL_HideCursor();
-		g_isle->SetDrawCursor(TRUE);
-		if (VideoManager()) {
-			VideoManager()->SetCursorBitmap(m_cursorCurrentBitmap);
-			VideoManager()->MoveCursor(Min((MxS32) g_lastMouseX, 639), Min((MxS32) g_lastMouseY, 479));
-		}
-		IDirect3DRMMiniwinDevice* device = GetD3DRMMiniwinDevice();
-		if (device) {
-			Sint32 x, y;
-			device->ConvertRenderToWindowCoordinates(g_lastMouseX, g_lastMouseY, x, y);
-			g_mouseWarped = TRUE;
-			SDL_WarpMouseInWindow(window, x, y);
-		}
-	}
 }

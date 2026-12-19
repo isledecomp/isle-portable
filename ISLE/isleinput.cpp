@@ -25,11 +25,11 @@
 #include "emscripten/window.h"
 #endif
 
-MxFloat g_lastJoystickMouseX = 0;
-MxFloat g_lastJoystickMouseY = 0;
-MxFloat g_lastMouseX = 320;
-MxFloat g_lastMouseY = 240;
-MxBool g_mouseWarped = FALSE;
+static MxFloat g_lastJoystickMouseX = 0;
+static MxFloat g_lastJoystickMouseY = 0;
+static MxFloat g_lastMouseX = 320;
+static MxFloat g_lastMouseY = 240;
+static MxBool g_mouseWarped = FALSE;
 
 bool g_dpadUp = false;
 bool g_dpadDown = false;
@@ -532,6 +532,71 @@ void IsleInput::HandleFingerUp(SDL_Event* p_event)
 		InputDevices()->HandleTouchEvent(p_event, g_isle->GetTouchScheme());
 		if (emulateMouse) {
 			InputManager()->QueueEvent(c_notificationButtonUp, 0, x, y, 0);
+		}
+	}
+}
+
+void IsleInput::MoveVirtualMouseViaJoystick()
+{
+	// Cursor sensitivity is expressed in pixels per 60 Hz frame
+	static Uint64 g_lastMoveTime = 0;
+	Uint64 now = SDL_GetTicksNS();
+	float frames = 1.0f;
+	if (g_lastMoveTime != 0) {
+		frames = SDL_min((float) (now - g_lastMoveTime), SDL_NS_PER_SECOND / 10.0f) * (60.0f / SDL_NS_PER_SECOND);
+	}
+	g_lastMoveTime = now;
+
+	float dpadX = 0.0f;
+	float dpadY = 0.0f;
+
+#ifndef __3DS__
+	if (g_dpadLeft) {
+		dpadX -= g_isle->GetCursorSensitivity();
+	}
+	if (g_dpadRight) {
+		dpadX += g_isle->GetCursorSensitivity();
+	}
+	if (g_dpadUp) {
+		dpadY -= g_isle->GetCursorSensitivity();
+	}
+	if (g_dpadDown) {
+		dpadY += g_isle->GetCursorSensitivity();
+	}
+#endif
+
+	// Use joystick axis if non-zero, else fall back to dpad
+	float moveX = ((g_lastJoystickMouseX != 0) ? g_lastJoystickMouseX : dpadX) * frames;
+	float moveY = ((g_lastJoystickMouseY != 0) ? g_lastJoystickMouseY : dpadY) * frames;
+
+	if (moveX != 0 || moveY != 0) {
+		g_mousemoved = TRUE;
+
+		g_lastMouseX = SDL_clamp(g_lastMouseX + moveX, 0, g_targetWidth);
+		g_lastMouseY = SDL_clamp(g_lastMouseY + moveY, 0, g_targetHeight);
+
+		if (InputManager()) {
+			InputManager()->QueueEvent(
+				c_notificationMouseMove,
+				g_mousedown ? LegoEventNotificationParam::c_lButtonState : 0,
+				g_lastMouseX,
+				g_lastMouseY,
+				0
+			);
+		}
+
+		SDL_HideCursor();
+		g_isle->SetDrawCursor(TRUE);
+		if (VideoManager()) {
+			VideoManager()->SetCursorBitmap(g_isle->GetCursorCurrentBitmap());
+			VideoManager()->MoveCursor(Min((MxS32) g_lastMouseX, 639), Min((MxS32) g_lastMouseY, 479));
+		}
+		IDirect3DRMMiniwinDevice* device = GetD3DRMMiniwinDevice();
+		if (device) {
+			Sint32 x, y;
+			device->ConvertRenderToWindowCoordinates(g_lastMouseX, g_lastMouseY, x, y);
+			g_mouseWarped = TRUE;
+			SDL_WarpMouseInWindow(window, x, y);
 		}
 	}
 }

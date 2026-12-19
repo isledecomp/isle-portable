@@ -26,6 +26,7 @@ void HandleMouseButtonUp(const SDL_MouseButtonEvent& p_event);
 void HandleFingerMotion(SDL_Event* p_event);
 void HandleFingerDown(SDL_Event* p_event);
 void HandleFingerUp(SDL_Event* p_event);
+void MoveVirtualMouseViaJoystick();
 void DetectDoubleTap(const SDL_TouchFingerEvent& p_event);
 } // namespace IsleInput
 

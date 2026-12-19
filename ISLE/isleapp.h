@@ -51,6 +51,7 @@ public:
 	SDL_Cursor* GetCursorNo() { return m_cursorNo; }
 	MxS32 GetDrawCursor() { return m_drawCursor; }
 	MxS32 GetGameStarted() { return m_gameStarted; }
+	const CursorBitmap* GetCursorCurrentBitmap() { return m_cursorCurrentBitmap; }
 	MxFloat GetCursorSensitivity() { return m_cursorSensitivity; }
 	LegoInputDevices::TouchScheme GetTouchScheme() { return m_touchScheme; }
 	MxBool GetHaptic() { return m_haptic; }
@@ -63,7 +64,6 @@ public:
 	SDL_AppResult ParseArguments(int argc, char** argv);
 	MxResult VerifyFilesystem();
 	void DetectGameVersion();
-	void MoveVirtualMouseViaJoystick();
 
 private:
 	struct Config;
