@@ -74,11 +74,9 @@ MxLong Pizzeria::HandleClick()
 	}
 
 	if (CanExit() && m_pizzaMissionState->m_state == PizzaMissionState::e_none) {
-		if (UserActor()) {
-			if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-				if (!UserActor()->IsA("SkateBoard")) {
-					((IslePathActor*) UserActor())->Exit();
-				}
+		if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+			if (!UserActor()->IsA("SkateBoard")) {
+				((IslePathActor*) UserActor())->Exit();
 			}
 		}
 

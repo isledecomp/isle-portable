@@ -1297,11 +1297,9 @@ MxBool Isle::Escape()
 	AnimationManager()->StopAnimations(FALSE);
 	DeleteObjects(&m_atomId, IsleScript::c_sba001bu_RunAnim, IsleScript::c_FNS018EN_Wav_518);
 
-	if (UserActor()) {
-		if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-			((IslePathActor*) UserActor())->Exit();
-			m_skateboard->SetPizzaVisible(FALSE);
-		}
+	if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+		((IslePathActor*) UserActor())->Exit();
+		m_skateboard->SetPizzaVisible(FALSE);
 	}
 
 	if (GameState()->m_currentArea == LegoGameState::e_polidoor) {
@@ -1343,11 +1341,9 @@ void Isle::SwitchToInfocenter()
 
 	AnimationManager()->StopAnimations(FALSE);
 
-	if (UserActor()) {
-		if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-			((IslePathActor*) UserActor())->Exit();
-			m_skateboard->SetPizzaVisible(FALSE);
-		}
+	if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+		((IslePathActor*) UserActor())->Exit();
+		m_skateboard->SetPizzaVisible(FALSE);
 	}
 
 	if (GameState()->m_currentArea == LegoGameState::e_polidoor) {
