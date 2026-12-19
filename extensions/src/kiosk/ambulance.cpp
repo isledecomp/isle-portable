@@ -41,25 +41,28 @@ void AmbulanceStep(Uint64 p_now)
 		SetStep(1, p_now);
 		break;
 	case 1:
-		if (Settled(
-				DrivingMissionVehicle(Act1State::e_ambulance, "Ambulance") && mission &&
-					mission->m_state != AmbulanceMissionState::e_prepareAmbulance,
-				p_now
-			)) {
-			g_ambulance = (Ambulance*) UserActor();
-			g_patients = 0;
-			g_waitingSince = 0;
-			Playing("patients", p_now);
+		if (Settled(IsleReady() && GetAct1State()->GetState() == Act1State::e_ambulance, p_now)) {
+			Playing("doctor", p_now);
 			SetStep(2, p_now);
 		}
 		break;
 	case 2:
+		if (DrivingMissionVehicle(Act1State::e_ambulance, "Ambulance") && mission &&
+			mission->m_state != AmbulanceMissionState::e_prepareAmbulance) {
+			g_ambulance = (Ambulance*) UserActor();
+			g_patients = 0;
+			g_waitingSince = 0;
+			Playing("patients", p_now);
+			SetStep(3, p_now);
+		}
+		break;
+	case 3:
 		if (!mission || GetAct1State()->GetState() != Act1State::e_ambulance) {
 			End("left", NULL);
 		}
 		else if (mission->m_state == AmbulanceMissionState::e_prepareAmbulance) {
 			BeginFinale("ambulanceDone", p_now);
-			SetStep(3, p_now);
+			SetStep(4, p_now);
 		}
 		else if (DrivingMissionVehicle(Act1State::e_ambulance, "Ambulance")) {
 			MxS32 patients = CountPatients();
@@ -79,7 +82,7 @@ void AmbulanceStep(Uint64 p_now)
 			}
 		}
 		break;
-	case 3:
+	case 4:
 		if (FinaleOver(p_now)) {
 			End("completed", RatingResult(mission ? mission->m_peScore : 0));
 		}
