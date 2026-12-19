@@ -458,14 +458,11 @@ void LegoAnimationManager::Suspend()
 			LegoROI* roi = m_extras[i].roi;
 
 			if (roi != NULL) {
-				LegoExtraActor* actor = CharacterManager()->GetExtraActor(roi->GetName());
+				LegoPathActor* actor = CharacterManager()->GetExtraActor(roi->GetName());
 
-				if (actor != NULL) {
-					if (actor->GetController() != NULL) {
-						actor->GetController()->RemoveActor(actor);
-						actor->SetController(NULL);
-					}
-					actor->ClearMaps();
+				if (actor != NULL && actor->GetController() != NULL) {
+					actor->GetController()->RemoveActor(actor);
+					actor->SetController(NULL);
 				}
 
 				CharacterManager()->ReleaseActor(roi);

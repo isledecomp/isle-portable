@@ -122,8 +122,7 @@ void LegoEntity::SetWorld()
 {
 	LegoWorld* world = CurrentWorld();
 
-	LegoWorld* maybeWorld = dynamic_cast<LegoWorld*>(this);
-	if (world != NULL && world != maybeWorld) {
+	if (world != NULL && world != this) {
 		world->Add(this);
 	}
 }
