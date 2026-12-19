@@ -487,6 +487,11 @@ bool IsleApp::Tick(BOOL sleepIfNotNextFrame)
 
 #ifdef EXTENSIONS
 		Extensions::KioskExt::Tick();
+
+		if (!m_gameStarted && Extensions::KioskExt::IsBooted()) {
+			m_gameStarted = TRUE;
+			Platform()->OnGameStarted((SDL_Window*) m_windowHandle);
+		}
 #endif
 
 		if (g_startupDelay == 0) {
