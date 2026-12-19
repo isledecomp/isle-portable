@@ -126,8 +126,10 @@ extern IsleApp* g_isle;
 extern unsigned char g_mousedown;
 extern unsigned char g_mousemoved;
 extern MxS32 g_closed;
+extern BOOL g_rmDisabled;
 extern int g_targetWidth;
 extern int g_targetHeight;
+extern BOOL g_reqEnableRMDevice;
 extern SDL_Window* window;
 extern char g_startupError[1024];
 

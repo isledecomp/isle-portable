@@ -44,9 +44,9 @@
 #include <miniwin/miniwindevice.h>
 
 #define SDL_MAIN_USE_CALLBACKS
+#define SDL_MAIN_NOIMPL
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
-#include <SDL3/SDL_revision.h>
 #include <stdlib.h>
 #include <time.h>
 
@@ -81,8 +81,6 @@ MxU8 g_mousemoved = FALSE;
 
 // GLOBAL: ISLE 0x41003c
 MxS32 g_closed = FALSE;
-
-char g_startupError[1024] = "";
 
 // GLOBAL: ISLE 0x410050
 MxS32 g_rmDisabled = FALSE;
@@ -280,200 +278,8 @@ void IsleApp::SetupVideoFlags(
 	}
 }
 
-static void ShowFatalError(const char* p_message)
-{
-	if (g_isle) {
-		MxOmni::DestroyInstance();
-		delete g_isle;
-		g_isle = NULL;
-	}
-	if (window) {
-		Platform()->Shutdown();
-		SDL_DestroyWindow(window);
-		window = NULL;
-	}
-	Platform()->ShowMessageBox(SDL_MESSAGEBOX_ERROR, "LEGO® Island Error", p_message, NULL);
-}
-
-static void FinishLoadingWorlds()
-{
-	if (!Lego() || !Lego()->IsWorldLoading()) {
-		return;
-	}
-
-	Lego()->Resume();
-
-	do {
-		Timer()->GetRealTime();
-		TickleManager()->Tickle();
-	} while (Lego()->IsWorldLoading());
-}
-
-static void ShowStartupError()
-{
-	ShowFatalError(
-		g_startupError[0] != '\0'
-			? g_startupError
-			: "\"LEGO® Island\" failed to start.\nPlease quit all other applications and try again."
-			  "\nFailed to initialize; see logs for details"
-	);
-}
-
-static void HandleWindowMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
-{
-	switch (p_message) {
-	case WM_ISLE_SETCURSOR:
-		g_isle->SetupCursor((Cursor) p_wParam);
-		break;
-	case WM_TIMER:
-		if (InputManager()) {
-			InputManager()->QueueEvent(c_notificationTimer, (MxU8) p_wParam, 0, 0, 0);
-		}
-		break;
-	case WM_CLOSE:
-		if (!g_closed) {
-			FinishLoadingWorlds();
-			delete g_isle;
-			g_isle = NULL;
-			g_closed = TRUE;
-		}
-		break;
-	default:
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Unknown window message: 0x%x", p_message);
-		break;
-	}
-}
-
-#if defined(_WIN32) && !defined(MINIWIN)
-static bool SDLCALL FilterWindowsMessage(void* p_userdata, MSG* p_msg)
-{
-	if (g_isle && p_msg->hwnd == g_isle->GetWindowHandle() &&
-		((p_msg->message == WM_TIMER && p_msg->wParam == 1) || p_msg->message == WM_ISLE_SETCURSOR)) {
-		HandleWindowMessage(p_msg->message, p_msg->wParam, p_msg->lParam);
-		return false;
-	}
-
-	return true;
-}
-#endif
-
-SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
-{
-	*appstate = NULL;
-
-	{
-		int version = SDL_GetVersion();
-		SDL_Log(
-			"SDL version %d.%d.%d (%s)",
-			SDL_VERSIONNUM_MAJOR(version),
-			SDL_VERSIONNUM_MINOR(version),
-			SDL_VERSIONNUM_MICRO(version),
-			SDL_GetRevision()
-		);
-	}
-
-	SDL_SetAppMetadata("Isle Portable", NULL, "org.legoisland.Isle");
-
-	SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
-	SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
-
-	SDL_InitFlags initFlags = SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC;
-	Platform()->PreInit(initFlags);
-
-	if (!SDL_Init(initFlags)) {
-		char buffer[256];
-		SDL_snprintf(
-			buffer,
-			sizeof(buffer),
-			"\"LEGO® Island\" failed to start.\nPlease quit all other applications and try again.\nSDL error: %s",
-			SDL_GetError()
-		);
-		Platform()->ShowMessageBox(SDL_MESSAGEBOX_ERROR, "LEGO® Island Error", buffer, NULL);
-		return SDL_APP_FAILURE;
-	}
-
-	// [library:window]
-	// Original game checks for an existing instance here.
-	// We don't really need that.
-
-	// Create global app instance
-	g_isle = new IsleApp();
-
-	Platform()->PreWindowInit(g_isle);
-
-	switch (g_isle->ParseArguments(argc, argv)) {
-	case SDL_APP_FAILURE:
-		Platform()->ShowMessageBox(
-			SDL_MESSAGEBOX_ERROR,
-			"LEGO® Island Error",
-			"\"LEGO® Island\" failed to start.  Invalid CLI arguments.",
-			window
-		);
-		return SDL_APP_FAILURE;
-	case SDL_APP_SUCCESS:
-		return SDL_APP_SUCCESS;
-	case SDL_APP_CONTINUE:
-		break;
-	}
-
-	// Create window
-	if (g_isle->SetupWindow() != SUCCESS) {
-		ShowStartupError();
-		return SDL_APP_FAILURE;
-	}
-
-	// Get reference to window
-	*appstate = g_isle->GetWindowHandle();
-
-#if defined(_WIN32) && !defined(MINIWIN)
-	SDL_SetWindowsMessageHook(FilterWindowsMessage, NULL);
-#endif
-
-	Platform()->OnStartup();
-	return SDL_APP_CONTINUE;
-}
-
-SDL_AppResult SDL_AppIterate(void* appstate)
-{
-	IslePlatform::FrameLock lock;
-
-	if (g_closed) {
-		return SDL_APP_SUCCESS;
-	}
-
-	if (!g_isle->Tick()) {
-		ShowStartupError();
-		return SDL_APP_FAILURE;
-	}
-
-	if (!g_closed) {
-		if (g_reqEnableRMDevice) {
-			g_reqEnableRMDevice = FALSE;
-			VideoManager()->EnableRMDevice();
-			g_rmDisabled = FALSE;
-			Lego()->Resume();
-		}
-
-		if (g_closed) {
-			return SDL_APP_SUCCESS;
-		}
-
-		if (g_mousedown && g_mousemoved && g_isle) {
-			if (!g_isle->Tick()) {
-				ShowStartupError();
-				return SDL_APP_FAILURE;
-			}
-		}
-
-		if (g_mousemoved) {
-			g_mousemoved = FALSE;
-		}
-
-		IsleInput::MoveVirtualMouseViaJoystick();
-	}
-
-	return SDL_APP_CONTINUE;
-}
+void FinishLoadingWorlds();
+void HandleWindowMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam);
 
 SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 {
@@ -629,27 +435,6 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 #endif
 
 	return SDL_APP_CONTINUE;
-}
-
-void SDL_AppQuit(void* appstate, SDL_AppResult result)
-{
-	if (Lego() && InputManager()) {
-		InputManager()->StopAutoDragTimer();
-	}
-
-#ifdef MINIWIN
-	Miniwin_KillTimers();
-#endif
-
-	LegoInputDevices::DestroyInstance();
-
-	if (window) {
-		Platform()->Shutdown();
-		SDL_DestroyWindow(window);
-		window = NULL;
-	}
-
-	SDL_Quit();
 }
 
 // FUNCTION: ISLE 0x4023e0
@@ -826,7 +611,7 @@ MxResult IsleApp::SetupWindow()
 }
 
 // FUNCTION: ISLE 0x402c20
-inline bool IsleApp::Tick()
+bool IsleApp::Tick()
 {
 	// GLOBAL: ISLE 0x4101c0
 	static MxLong g_lastFrameTime = 0;

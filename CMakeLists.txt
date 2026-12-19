@@ -748,6 +748,7 @@ if (ISLE_BUILD_APP)
     ISLE/isleconfig.cpp
     ISLE/islefiles.cpp
     ISLE/isleinput.cpp
+    ISLE/islemain.cpp
     ISLE/platform/platform.cpp
     ${CMAKE_SOURCE_DIR}/ISLE/res/arrow_bmp.h
     ${CMAKE_SOURCE_DIR}/ISLE/res/busy_bmp.h
