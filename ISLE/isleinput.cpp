@@ -1,8 +1,49 @@
+#define INITGUID
+
 #include "isleinput.h"
 
+#include "3dmanager/lego3dmanager.h"
 #include "isleapp.h"
+#include "legoeventnotificationparam.h"
 #include "legoinputmanager.h"
+#include "legomain.h"
+#include "legovideomanager.h"
 #include "misc.h"
+
+#include <miniwin/miniwindevice.h>
+
+#ifdef __EMSCRIPTEN__
+#include "emscripten/window.h"
+#endif
+
+IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice()
+{
+	LegoVideoManager* videoManager = LegoOmni::GetInstance()->GetVideoManager();
+	if (!videoManager) {
+		return nullptr;
+	}
+	Lego3DManager* lego3DManager = videoManager->Get3DManager();
+	if (!lego3DManager) {
+		return nullptr;
+	}
+	Lego3DView* lego3DView = lego3DManager->GetLego3DView();
+	if (!lego3DView) {
+		return nullptr;
+	}
+	Tgl::Device* tglDevice = lego3DView->GetDevice();
+	if (!tglDevice) {
+		return nullptr;
+	}
+	IDirect3DRMDevice2* d3drmdev = *(IDirect3DRMDevice2**) tglDevice->ImplementationDataPtr();
+	if (!d3drmdev) {
+		return nullptr;
+	}
+	IDirect3DRMMiniwinDevice* d3drmMiniwinDev = nullptr;
+	if (!SUCCEEDED(d3drmdev->QueryInterface(IID_IDirect3DRMMiniwinDevice, (void**) &d3drmMiniwinDev))) {
+		return nullptr;
+	}
+	return d3drmMiniwinDev;
+}
 
 static const struct {
 	SDL_Keycode m_keycode;
@@ -97,6 +138,50 @@ MxU8 IsleInput::TranslateKeycodeToVirtualKey(SDL_Keycode p_key)
 	}
 
 	return 0;
+}
+
+MxU8 IsleInput::MapMouseButtonFlagsToModifier(SDL_MouseButtonFlags p_flags)
+{
+	// [library:window]
+	// Map button states to Windows button states (LegoEventNotificationParam)
+	// Not mapping mod keys SHIFT and CTRL since they are not used by the game.
+
+	MxU8 modifier = 0;
+	if (p_flags & SDL_BUTTON_LMASK) {
+		modifier |= LegoEventNotificationParam::c_lButtonState;
+	}
+	if (p_flags & SDL_BUTTON_RMASK) {
+		modifier |= LegoEventNotificationParam::c_rButtonState;
+	}
+
+	return modifier;
+}
+
+void IsleInput::ConvertEventToRenderCoordinates(SDL_Event* p_event)
+{
+	switch (p_event->type) {
+	case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+	case SDL_EVENT_MOUSE_MOTION:
+	case SDL_EVENT_MOUSE_BUTTON_DOWN:
+	case SDL_EVENT_MOUSE_BUTTON_UP:
+	case SDL_EVENT_FINGER_MOTION:
+	case SDL_EVENT_FINGER_DOWN:
+	case SDL_EVENT_FINGER_UP:
+	case SDL_EVENT_FINGER_CANCELED:
+		IDirect3DRMMiniwinDevice* device = GetD3DRMMiniwinDevice();
+		if (device) {
+			if (!device->ConvertEventToRenderCoordinates(p_event)) {
+				SDL_Log("Failed to convert event coordinates: %s", SDL_GetError());
+			}
+
+			device->Release();
+		}
+
+#ifdef __EMSCRIPTEN__
+		Emscripten_ConvertEventToRenderCoordinates(p_event);
+#endif
+		break;
+	}
 }
 
 void IsleInput::HandleKeyDown(const SDL_KeyboardEvent& p_event)

@@ -1,5 +1,3 @@
-#define INITGUID
-
 #include "isleapp.h"
 
 #include "realtime/matrix4d.inl.h"
@@ -619,29 +617,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		InputDevices()->UpdateLastInputMethod(event);
 	}
 
-	switch (event->type) {
-	case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
-	case SDL_EVENT_MOUSE_MOTION:
-	case SDL_EVENT_MOUSE_BUTTON_DOWN:
-	case SDL_EVENT_MOUSE_BUTTON_UP:
-	case SDL_EVENT_FINGER_MOTION:
-	case SDL_EVENT_FINGER_DOWN:
-	case SDL_EVENT_FINGER_UP:
-	case SDL_EVENT_FINGER_CANCELED:
-		IDirect3DRMMiniwinDevice* device = GetD3DRMMiniwinDevice();
-		if (device) {
-			if (!device->ConvertEventToRenderCoordinates(event)) {
-				SDL_Log("Failed to convert event coordinates: %s", SDL_GetError());
-			}
-
-			device->Release();
-		}
-
-#ifdef __EMSCRIPTEN__
-		Emscripten_ConvertEventToRenderCoordinates(event);
-#endif
-		break;
-	}
+	IsleInput::ConvertEventToRenderCoordinates(event);
 
 #ifdef __vita__
 	// reject back touch panel
@@ -864,7 +840,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		if (InputManager()) {
 			InputManager()->QueueEvent(
 				c_notificationMouseMove,
-				IsleApp::MapMouseButtonFlagsToModifier(event->motion.state),
+				IsleInput::MapMouseButtonFlagsToModifier(event->motion.state),
 				event->motion.x,
 				event->motion.y,
 				0
@@ -924,7 +900,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		if (InputManager()) {
 			InputManager()->QueueEvent(
 				c_notificationButtonDown,
-				IsleApp::MapMouseButtonFlagsToModifier(SDL_GetMouseState(NULL, NULL)),
+				IsleInput::MapMouseButtonFlagsToModifier(SDL_GetMouseState(NULL, NULL)),
 				event->button.x,
 				event->button.y,
 				0
@@ -966,7 +942,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		if (InputManager()) {
 			InputManager()->QueueEvent(
 				c_notificationButtonUp,
-				IsleApp::MapMouseButtonFlagsToModifier(SDL_GetMouseState(NULL, NULL)),
+				IsleInput::MapMouseButtonFlagsToModifier(SDL_GetMouseState(NULL, NULL)),
 				event->button.x,
 				event->button.y,
 				0
@@ -1091,23 +1067,6 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result)
 	}
 
 	SDL_Quit();
-}
-
-MxU8 IsleApp::MapMouseButtonFlagsToModifier(SDL_MouseButtonFlags p_flags)
-{
-	// [library:window]
-	// Map button states to Windows button states (LegoEventNotificationParam)
-	// Not mapping mod keys SHIFT and CTRL since they are not used by the game.
-
-	MxU8 modifier = 0;
-	if (p_flags & SDL_BUTTON_LMASK) {
-		modifier |= LegoEventNotificationParam::c_lButtonState;
-	}
-	if (p_flags & SDL_BUTTON_RMASK) {
-		modifier |= LegoEventNotificationParam::c_rButtonState;
-	}
-
-	return modifier;
 }
 
 // FUNCTION: ISLE 0x4023e0
@@ -1477,35 +1436,6 @@ void IsleApp::DisplayArgumentHelp(const char* p_execName)
 	SDL_Log("Options:");
 	SDL_Log("	--ini <path>		Set custom path to .ini config");
 	SDL_Log("	--help			Show this help message");
-}
-
-IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice()
-{
-	LegoVideoManager* videoManager = LegoOmni::GetInstance()->GetVideoManager();
-	if (!videoManager) {
-		return nullptr;
-	}
-	Lego3DManager* lego3DManager = videoManager->Get3DManager();
-	if (!lego3DManager) {
-		return nullptr;
-	}
-	Lego3DView* lego3DView = lego3DManager->GetLego3DView();
-	if (!lego3DView) {
-		return nullptr;
-	}
-	Tgl::Device* tglDevice = lego3DView->GetDevice();
-	if (!tglDevice) {
-		return nullptr;
-	}
-	IDirect3DRMDevice2* d3drmdev = *(IDirect3DRMDevice2**) tglDevice->ImplementationDataPtr();
-	if (!d3drmdev) {
-		return nullptr;
-	}
-	IDirect3DRMMiniwinDevice* d3drmMiniwinDev = nullptr;
-	if (!SUCCEEDED(d3drmdev->QueryInterface(IID_IDirect3DRMMiniwinDevice, (void**) &d3drmMiniwinDev))) {
-		return nullptr;
-	}
-	return d3drmMiniwinDev;
 }
 
 void IsleApp::MoveVirtualMouseViaJoystick()

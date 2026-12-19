@@ -16,7 +16,6 @@
 #else
 #include <windows.h>
 #endif
-#include "miniwin/miniwindevice.h"
 
 // SIZE 0x8c
 class IsleApp {
@@ -43,8 +42,6 @@ public:
 	bool LoadConfig();
 	bool Tick();
 	void SetupCursor(Cursor p_cursor);
-
-	static MxU8 MapMouseButtonFlagsToModifier(SDL_MouseButtonFlags p_flags);
 
 	HWND GetWindowHandle() { return m_windowHandle; }
 	MxLong GetFrameDelta() { return m_frameDelta; }
@@ -130,7 +127,5 @@ extern IsleApp* g_isle;
 extern MxS32 g_closed;
 extern SDL_Window* window;
 extern char g_startupError[1024];
-
-extern IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice();
 
 #endif // ISLEAPP_H
