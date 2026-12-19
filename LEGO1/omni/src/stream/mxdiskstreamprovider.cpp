@@ -95,11 +95,11 @@ MxResult MxDiskStreamProvider::SetResourceToGet(MxStreamController* p_resource)
 
 	m_pFile = new MxDSFile(path.GetData(), 0);
 	if (m_pFile != NULL) {
-		if (m_pFile->Open(MxDSFile::e_openRead) != 0) {
+		if (m_pFile->Open(OF_READ) != 0) {
 			path = MxString(MxOmni::GetCD()) + p_resource->GetAtom().GetInternal() + ".si";
 			m_pFile->SetFileName(path.GetData());
 
-			if (m_pFile->Open(MxDSFile::e_openRead) != 0) {
+			if (m_pFile->Open(OF_READ) != 0) {
 				goto done;
 			}
 		}
@@ -251,7 +251,7 @@ void MxDiskStreamProvider::PerformWork()
 	buffer = ((MxDSStreamingAction*) streamingAction)->GetReadBuffer();
 
 	if (m_pFile->GetPosition() == ((MxDSStreamingAction*) streamingAction)->GetBufferOffset() ||
-		m_pFile->Seek(((MxDSStreamingAction*) streamingAction)->GetBufferOffset(), SDL_IO_SEEK_SET) == 0) {
+		m_pFile->Seek(((MxDSStreamingAction*) streamingAction)->GetBufferOffset(), SEEK_SET) == 0) {
 		buffer->SetStartOffset(m_pFile->GetPosition());
 
 		if (m_pFile->ReadToBuffer(buffer) == SUCCESS) {

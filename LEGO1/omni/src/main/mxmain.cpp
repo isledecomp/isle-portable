@@ -464,6 +464,10 @@ static SDL_EnumerationResult SDLCALL CollectDirectoryEntries(void* p_userdata, c
 
 vector<MxString> MxOmni::GlobIsleFiles(const MxString& p_path)
 {
+#ifdef MINIWIN
+	Miniwin_SetPathMapper(MxString::MapPathToFilesystem);
+#endif
+
 	vector<MxString> result;
 	vector<MxString> entries;
 

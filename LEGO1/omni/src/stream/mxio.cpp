@@ -1,19 +1,23 @@
 #include "mxio.h"
 
 #include "decomp.h"
-#include "mxstring.h"
 
 #include <assert.h>
-#include <limits.h>
 
 // This class should be 72 bytes in size, same as the MMIOINFO struct.
 // The current implementation has MMIOINFO as the only member of the class,
 // but this assert will enforce the size if we decide to change that.
 DECOMP_SIZE_ASSERT(MXIOINFO, sizeof(MMIOINFO));
 
+#ifdef MXIO_MINFO_MFILE
+#define ASSIGN_M_FILE(X) hmmio = (HMMIO) (X)
+#define M_FILE (HFILE)(hmmio)
+#define RAW_M_FILE hmmio
+#else
 #define ASSIGN_M_FILE(X) m_file = (X)
 #define M_FILE (m_file)
 #define RAW_M_FILE m_file
+#endif
 
 // FUNCTION: LEGO1 0x100cc800
 // FUNCTION: BETA10 0x1015e140
@@ -33,23 +37,21 @@ MXIOINFO::~MXIOINFO()
 // FUNCTION: BETA10 0x1015e189
 MxU16 MXIOINFO::Open(const char* p_filename, MxULong p_flags)
 {
-	// [library:filesystem] p_flags is always 0 (OF_READ)
-	assert(p_flags == 0);
-
+	OFSTRUCT unused;
 	MxU16 result = MMSYSERR_NOERROR;
 
 	lDiskOffset = lBufOffset = 0;
 
-	MxString path(p_filename);
-	path.MapPathToFilesystem();
-	ASSIGN_M_FILE(SDL_IOFromFile(path.GetData(), "rb"));
+	// DECOMP: Cast of p_flags to u16 forces the `movzx` instruction
+	// original: hmmio = OpenFile(p_filename, &unused, (MxU16) p_flags);
+	ASSIGN_M_FILE(OpenFile(p_filename, &unused, (MxU16) p_flags));
 
-	if (M_FILE != NULL) {
+	if (M_FILE != HFILE_ERROR) {
 		dwFlags = p_flags;
 		if (dwFlags & MMIO_ALLOCBUF) {
 
 			// Default buffer length of 8k if none specified
-			Sint64 len = cchBuffer;
+			MxLong len = cchBuffer;
 			if (len == 0) {
 				len = 8192;
 			}
@@ -64,7 +66,7 @@ MxU16 MXIOINFO::Open(const char* p_filename, MxULong p_flags)
 			}
 			else {
 				cchBuffer = len;
-				pchBuffer = buf;
+				pchBuffer = (HPSTR) buf;
 			}
 
 			pchNext = pchEndRead = pchBuffer;
@@ -86,7 +88,7 @@ MxU16 MXIOINFO::Close(MxLong p_unused)
 
 	if (RAW_M_FILE) {
 		result = Flush(0);
-		SDL_CloseIO(M_FILE);
+		_lclose(M_FILE);
 		ASSIGN_M_FILE(0);
 
 		if (dwFlags & MMIO_ALLOCBUF) {
@@ -104,11 +106,11 @@ MxU16 MXIOINFO::Close(MxLong p_unused)
 // FUNCTION: BETA10 0x1015e3b2
 MxLong MXIOINFO::Read(void* p_buf, MxLong p_len)
 {
-	Sint64 bytesRead = 0;
+	MxLong bytesRead = 0;
 
 	if (pchBuffer) {
 
-		Sint64 bytesLeft = pchEndRead - pchNext;
+		MxLong bytesLeft = pchEndRead - pchNext;
 		while (p_len > 0) {
 
 			if (bytesLeft > 0) {
@@ -137,11 +139,11 @@ MxLong MXIOINFO::Read(void* p_buf, MxLong p_len)
 		}
 	}
 	else if (RAW_M_FILE && p_len > 0) {
-		bytesRead = SDL_ReadIO(M_FILE, p_buf, p_len);
+		bytesRead = _hread(M_FILE, p_buf, p_len);
 
-		if (SDL_GetIOStatus(M_FILE) == SDL_IO_STATUS_ERROR) {
+		if (bytesRead == -1) {
 			bytesRead = 0;
-			lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+			lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 		}
 		else {
 			lDiskOffset += bytesRead;
@@ -154,11 +156,11 @@ MxLong MXIOINFO::Read(void* p_buf, MxLong p_len)
 // FUNCTION: BETA10 0x1015e4fc
 MxLong MXIOINFO::Write(void* p_buf, MxLong p_len)
 {
-	Sint64 bytesWritten = 0;
+	MxLong bytesWritten = 0;
 
 	if (pchBuffer) {
 
-		Sint64 bytesLeft = pchEndWrite - pchNext;
+		MxLong bytesLeft = pchEndWrite - pchNext;
 		while (p_len > 0) {
 
 			if (bytesLeft > 0) {
@@ -190,11 +192,11 @@ MxLong MXIOINFO::Write(void* p_buf, MxLong p_len)
 		}
 	}
 	else if (RAW_M_FILE && p_len > 0) {
-		bytesWritten = SDL_WriteIO(M_FILE, p_buf, p_len);
+		bytesWritten = _hwrite(M_FILE, (const char*) p_buf, p_len);
 
-		if (SDL_GetIOStatus(M_FILE) == SDL_IO_STATUS_ERROR) {
+		if (bytesWritten == -1) {
 			bytesWritten = 0;
-			lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+			lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 		}
 		else {
 			lDiskOffset += bytesWritten;
@@ -210,30 +212,30 @@ MxLong MXIOINFO::Write(void* p_buf, MxLong p_len)
 
 // FUNCTION: LEGO1 0x100cca00
 // FUNCTION: BETA10 0x1015e6c4
-MxLong MXIOINFO::Seek(MxLong p_offset, SDL_IOWhence p_origin)
+MxLong MXIOINFO::Seek(MxLong p_offset, MxLong p_origin)
 {
 	MxLong result = -1;
-	Sint64 bytesRead;
+	MxLong bytesRead;
 
 	// If buffered I/O
 	if (pchBuffer) {
-		if (p_origin == SDL_IO_SEEK_CUR) {
+		if (p_origin == SEEK_CUR) {
 			if (!p_offset) {
 				// don't seek at all and just return where we are.
 				return lBufOffset + (pchNext - pchBuffer);
 			}
 
-			// With SDL_IO_SEEK_CUR, p_offset is a relative offset.
-			// Get the absolute position instead and use SDL_IO_SEEK_SET.
+			// With SEEK_CUR, p_offset is a relative offset.
+			// Get the absolute position instead and use SEEK_SET.
 			p_offset += lBufOffset + (pchNext - pchBuffer);
-			p_origin = SDL_IO_SEEK_SET;
+			p_origin = SEEK_SET;
 		}
-		else if (p_origin == SDL_IO_SEEK_END) {
+		else if (p_origin == SEEK_END) {
 			// not possible with buffered I/O
 			return -1;
 		}
 
-		// else p_origin == SDL_IO_SEEK_SET.
+		// else p_origin == SEEK_SET.
 
 		// is p_offset between the start and end of the buffer?
 		// i.e. can we do the seek without reading more from disk?
@@ -244,10 +246,10 @@ MxLong MXIOINFO::Seek(MxLong p_offset, SDL_IOWhence p_origin)
 		else {
 			// we have to read another chunk from disk.
 			if (RAW_M_FILE && !Flush(0)) {
-				lDiskOffset = SDL_SeekIO(M_FILE, p_offset, p_origin);
+				lDiskOffset = _llseek(M_FILE, p_offset, p_origin);
 
 				if (lDiskOffset == -1) {
-					lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+					lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 				}
 				else {
 
@@ -257,10 +259,10 @@ MxLong MXIOINFO::Seek(MxLong p_offset, SDL_IOWhence p_origin)
 					// do we need to seek again?
 					// (i.e. are we already aligned to buffer size?)
 					if (p_offset != lBufOffset) {
-						lDiskOffset = SDL_SeekIO(M_FILE, lBufOffset, SDL_IO_SEEK_SET);
+						lDiskOffset = _llseek(M_FILE, lBufOffset, SEEK_SET);
 
 						if (lDiskOffset == -1) {
-							lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+							lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 						}
 					}
 
@@ -268,10 +270,10 @@ MxLong MXIOINFO::Seek(MxLong p_offset, SDL_IOWhence p_origin)
 						// is the file open for writing only?
 						if ((dwFlags & MMIO_RWMODE) == 0 || (dwFlags & MMIO_RWMODE) == MMIO_READWRITE) {
 							// We can read from the file. Fill the buffer.
-							bytesRead = SDL_ReadIO(M_FILE, pchBuffer, cchBuffer);
+							bytesRead = _hread(M_FILE, pchBuffer, cchBuffer);
 
-							if (SDL_GetIOStatus(M_FILE) == SDL_IO_STATUS_ERROR) {
-								lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+							if (bytesRead == -1) {
+								lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 							}
 							else {
 								lDiskOffset += bytesRead;
@@ -295,16 +297,16 @@ MxLong MXIOINFO::Seek(MxLong p_offset, SDL_IOWhence p_origin)
 	else if (RAW_M_FILE) {
 		// No buffer so just seek the file directly (if we have a valid handle)
 		// i.e. if we just want to get the current file position
-		if (p_origin == SDL_IO_SEEK_CUR && p_offset == 0) {
+		if (p_origin == SEEK_CUR && p_offset == 0) {
 			return lDiskOffset;
 		}
 
-		lDiskOffset = SDL_SeekIO(M_FILE, p_offset, p_origin);
+		lDiskOffset = _llseek(M_FILE, p_offset, p_origin);
 
 		result = lDiskOffset;
 
 		if (result == -1) {
-			lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+			lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 		}
 	}
 
@@ -336,7 +338,7 @@ MxU16 MXIOINFO::SetBuffer(char* p_buf, MxLong p_len, MxLong p_unused)
 MxU16 MXIOINFO::Flush(MxU16 p_unused)
 {
 	MxU16 result = MMSYSERR_NOERROR;
-	Sint64 bytesWritten;
+	MxLong bytesWritten;
 
 	// if buffer is dirty
 	if (dwFlags & MMIO_DIRTY) {
@@ -347,20 +349,20 @@ MxU16 MXIOINFO::Flush(MxU16 p_unused)
 				MxLong cch = cchBuffer;
 				if (cch > 0) {
 					if (lBufOffset != lDiskOffset) {
-						lDiskOffset = SDL_SeekIO(M_FILE, lBufOffset, SDL_IO_SEEK_SET);
+						lDiskOffset = _llseek(M_FILE, lBufOffset, SEEK_SET);
 					}
 
 					// Was the previous seek (if required) successful?
 					if (lBufOffset != lDiskOffset) {
 						result = MMIOERR_CANNOTSEEK;
-						lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+						lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 					}
 					else {
-						bytesWritten = SDL_WriteIO(M_FILE, pchBuffer, cch);
+						bytesWritten = _hwrite(M_FILE, pchBuffer, cch);
 
-						if (SDL_GetIOStatus(M_FILE) == SDL_IO_STATUS_ERROR || bytesWritten != cch) {
+						if (bytesWritten == -1 || bytesWritten != cch) {
 							result = MMIOERR_CANNOTWRITE;
-							lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+							lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 						}
 						else {
 							lDiskOffset += bytesWritten;
@@ -392,8 +394,8 @@ MxU16 MXIOINFO::Advance(MxU16 p_option)
 	if (pchBuffer) {
 		// DECOMP: BETA10 slot order + retail CMP operand order prove bytesCounter
 		// was declared before cch (June 1997 /Od frame: bytesCounter -0xc, cch -0x10).
-		Sint64 bytesCounter;
-		Sint64 cch = cchBuffer;
+		MxLong bytesCounter;
+		MxLong cch = cchBuffer;
 
 		// If we can and should write to the file,
 		// if we are being asked to write to the file,
@@ -402,19 +404,19 @@ MxU16 MXIOINFO::Advance(MxU16 p_option)
 			((p_option & MMIO_WRITE) || (rwmode == MMIO_READWRITE)) && cch > 0) {
 
 			if (lBufOffset != lDiskOffset) {
-				lDiskOffset = SDL_SeekIO(M_FILE, lBufOffset, SDL_IO_SEEK_SET);
+				lDiskOffset = _llseek(M_FILE, lBufOffset, SEEK_SET);
 			}
 
 			if (lBufOffset != lDiskOffset) {
 				result = MMIOERR_CANNOTSEEK;
-				lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+				lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 			}
 			else {
-				bytesCounter = SDL_WriteIO(M_FILE, pchBuffer, cch);
+				bytesCounter = _hwrite(M_FILE, pchBuffer, cch);
 
-				if (SDL_GetIOStatus(M_FILE) == SDL_IO_STATUS_ERROR || bytesCounter != cch) {
+				if (bytesCounter == -1 || bytesCounter != cch) {
 					result = MMIOERR_CANNOTWRITE;
-					lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+					lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 				}
 				else {
 					lDiskOffset += bytesCounter;
@@ -428,20 +430,20 @@ MxU16 MXIOINFO::Advance(MxU16 p_option)
 		lBufOffset += cch;
 		if ((!rwmode || rwmode == MMIO_READWRITE) && cch > 0) {
 			if (lBufOffset != lDiskOffset) {
-				lDiskOffset = SDL_SeekIO(M_FILE, lBufOffset, SDL_IO_SEEK_SET);
+				lDiskOffset = _llseek(M_FILE, lBufOffset, SEEK_SET);
 			}
 
 			// if previous seek failed
 			if (lBufOffset != lDiskOffset) {
 				result = MMIOERR_CANNOTSEEK;
-				lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+				lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 			}
 			else {
-				bytesCounter = SDL_ReadIO(M_FILE, pchBuffer, cch);
+				bytesCounter = _hread(M_FILE, pchBuffer, cch);
 
-				if (SDL_GetIOStatus(M_FILE) == SDL_IO_STATUS_ERROR) {
+				if (bytesCounter == -1) {
 					result = MMIOERR_CANNOTREAD;
-					lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+					lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 				}
 				else {
 					lDiskOffset += bytesCounter;
@@ -460,11 +462,11 @@ MxU16 MXIOINFO::Advance(MxU16 p_option)
 
 // FUNCTION: LEGO1 0x100cce60
 // FUNCTION: BETA10 0x1015edef
-MxU16 MXIOINFO::Descend(ISLE_MMCKINFO* p_chunkInfo, const ISLE_MMCKINFO* p_parentInfo, MxU16 p_descend)
+MxU16 MXIOINFO::Descend(MMCKINFO* p_chunkInfo, const MMCKINFO* p_parentInfo, MxU16 p_descend)
 {
 	MxU16 result = MMSYSERR_NOERROR;
 	MxULong ofs;
-	MxU32 readOk;
+	BOOL readOk;
 
 	if (!p_chunkInfo) {
 		return MMIOERR_BASE; // ?
@@ -490,19 +492,15 @@ MxU16 MXIOINFO::Descend(ISLE_MMCKINFO* p_chunkInfo, const ISLE_MMCKINFO* p_paren
 		}
 	}
 	else {
-#if defined(_MSC_VER)
-		ofs = LONG_MAX;
-#else
-		ofs = INT_MAX;
-#endif
+		ofs = MAXLONG;
 
 		if (p_parentInfo) {
 			ofs = p_parentInfo->cksize + p_parentInfo->dwDataOffset;
 		}
 
-		MxU32 running = TRUE;
+		BOOL running = TRUE;
 		readOk = FALSE;
-		ISLE_MMCKINFO tmp;
+		MMCKINFO tmp;
 		tmp.dwFlags = 0;
 
 		while (running) {
@@ -536,7 +534,7 @@ MxU16 MXIOINFO::Descend(ISLE_MMCKINFO* p_chunkInfo, const ISLE_MMCKINFO* p_paren
 				else if (p_chunkInfo->ckid == tmp.ckid) {
 					running = FALSE;
 				}
-				else if (Seek((tmp.cksize & 1) + tmp.cksize, SDL_IO_SEEK_CUR) == -1) {
+				else if (Seek((tmp.cksize & 1) + tmp.cksize, SEEK_CUR) == -1) {
 					result = MMIOERR_CANNOTSEEK;
 					running = FALSE;
 				}
@@ -553,7 +551,7 @@ MxU16 MXIOINFO::Descend(ISLE_MMCKINFO* p_chunkInfo, const ISLE_MMCKINFO* p_paren
 }
 
 // FUNCTION: BETA10 0x1015f08b
-MxU16 MXIOINFO::Ascend(ISLE_MMCKINFO* p_chunkInfo, MxU16 p_ascend)
+MxU16 MXIOINFO::Ascend(MMCKINFO* p_chunkInfo, MxU16 p_ascend)
 {
 	MxLong ofs;
 	MxULong size;
@@ -588,11 +586,11 @@ MxU16 MXIOINFO::Ascend(ISLE_MMCKINFO* p_chunkInfo, MxU16 p_ascend)
 				dwFlags |= MMIO_DIRTY;
 			}
 			else {
-				lDiskOffset = SDL_SeekIO(M_FILE, ofs, SDL_IO_SEEK_SET);
+				lDiskOffset = _llseek(M_FILE, ofs, SEEK_SET);
 
 				if (lDiskOffset == ofs) {
-					if (SDL_WriteIO(M_FILE, (char*) &size, 4) != 4) {
-						lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+					if (_lwrite(M_FILE, (char*) &size, 4) != 4) {
+						lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 						result = MMIOERR_CANNOTWRITE;
 					}
 					else {
@@ -600,7 +598,7 @@ MxU16 MXIOINFO::Ascend(ISLE_MMCKINFO* p_chunkInfo, MxU16 p_ascend)
 					}
 				}
 				else {
-					lDiskOffset = SDL_SeekIO(M_FILE, 0, SDL_IO_SEEK_CUR);
+					lDiskOffset = _llseek(M_FILE, 0, SEEK_CUR);
 					result = MMIOERR_CANNOTSEEK;
 				}
 			}
@@ -608,8 +606,8 @@ MxU16 MXIOINFO::Ascend(ISLE_MMCKINFO* p_chunkInfo, MxU16 p_ascend)
 	}
 
 	// Seek past the end of the chunk (plus optional pad byte if size is odd)
-	if (result == 0 &&
-		Seek((p_chunkInfo->cksize & 1) + p_chunkInfo->cksize + p_chunkInfo->dwDataOffset, SDL_IO_SEEK_SET) == -1) {
+	if (result == MMSYSERR_NOERROR &&
+		Seek((p_chunkInfo->cksize & 1) + p_chunkInfo->cksize + p_chunkInfo->dwDataOffset, SEEK_SET) == -1) {
 		result = MMIOERR_CANNOTSEEK;
 	}
 
@@ -617,7 +615,7 @@ MxU16 MXIOINFO::Ascend(ISLE_MMCKINFO* p_chunkInfo, MxU16 p_ascend)
 }
 
 // FUNCTION: BETA10 0x1015f28b
-MxU16 MXIOINFO::CreateChunk(ISLE_MMCKINFO* p_chunkInfo, MxU16 p_create)
+MxU16 MXIOINFO::CreateChunk(MMCKINFO* p_chunkInfo, MxU16 p_create)
 {
 	MxU16 result = MMSYSERR_NOERROR;
 
@@ -632,7 +630,7 @@ MxU16 MXIOINFO::CreateChunk(ISLE_MMCKINFO* p_chunkInfo, MxU16 p_create)
 		p_chunkInfo->ckid = FOURCC_LIST;
 	}
 
-	p_chunkInfo->dwDataOffset = Seek(0, SDL_IO_SEEK_CUR);
+	p_chunkInfo->dwDataOffset = Seek(0, SEEK_CUR);
 	if (p_chunkInfo->dwDataOffset == -1) {
 		result = MMIOERR_CANNOTSEEK;
 	}
