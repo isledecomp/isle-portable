@@ -6,6 +6,7 @@
 #include "jukebox_actions.h"
 #include "legoanimationmanager.h"
 #include "legocarbuild.h"
+#include "legocontrolmanager.h"
 #include "legoendanimnotificationparam.h"
 #include "legonavcontroller.h"
 #include "legopathboundary.h"
@@ -104,6 +105,7 @@ void IslePathActor::Destroy(MxBool p_fromDestructor)
 	}
 	else {
 		BindPreviousActor(m_previousActor, NULL);
+		ControlManager()->Unregister(this);
 	}
 }
 
