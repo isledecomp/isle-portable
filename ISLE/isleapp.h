@@ -64,7 +64,6 @@ public:
 	MxResult VerifyFilesystem();
 	void DetectGameVersion();
 	void MoveVirtualMouseViaJoystick();
-	void DetectDoubleTap(const SDL_TouchFingerEvent& p_event);
 
 private:
 	struct Config;
@@ -124,7 +123,11 @@ private:
 };
 
 extern IsleApp* g_isle;
+extern unsigned char g_mousedown;
+extern unsigned char g_mousemoved;
 extern MxS32 g_closed;
+extern int g_targetWidth;
+extern int g_targetHeight;
 extern SDL_Window* window;
 extern char g_startupError[1024];
 

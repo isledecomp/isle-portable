@@ -2,19 +2,32 @@
 
 #include "isleinput.h"
 
+#include "realtime/matrix4d.inl.h"
+#include "realtime/vectorlength.inl.h"
+#include "realtime/orientableroi.h"
+
 #include "3dmanager/lego3dmanager.h"
 #include "isleapp.h"
 #include "legoeventnotificationparam.h"
+#include "legoinputdevices.h"
 #include "legoinputmanager.h"
 #include "legomain.h"
 #include "legovideomanager.h"
 #include "misc.h"
+#include "mxutilities.h"
 
+#include <array>
 #include <miniwin/miniwindevice.h>
+#include <utility>
+#include <vec.h>
 
 #ifdef __EMSCRIPTEN__
 #include "emscripten/window.h"
 #endif
+
+MxFloat g_lastMouseX = 320;
+MxFloat g_lastMouseY = 240;
+MxBool g_mouseWarped = FALSE;
 
 IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice()
 {
@@ -43,6 +56,24 @@ IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice()
 		return nullptr;
 	}
 	return d3drmMiniwinDev;
+}
+
+static void ShowSystemCursor()
+{
+	SDL_ShowCursor();
+	g_isle->SetDrawCursor(FALSE);
+	if (VideoManager()) {
+		VideoManager()->SetCursorBitmap(NULL);
+	}
+}
+
+static void HideSystemCursorForTouch()
+{
+	SDL_HideCursor();
+	g_isle->SetDrawCursor(FALSE);
+	if (VideoManager()) {
+		VideoManager()->SetCursorBitmap(NULL);
+	}
 }
 
 static const struct {
@@ -199,5 +230,165 @@ void IsleInput::HandleKeyDown(const SDL_KeyboardEvent& p_event)
 		if (InputManager()) {
 			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, TranslateKeycodeToVirtualKey(keyCode));
 		}
+	}
+}
+
+void IsleInput::HandleMouseMotion(const SDL_MouseMotionEvent& p_event)
+{
+	if (g_mouseWarped) {
+		g_mouseWarped = FALSE;
+		return;
+	}
+
+	g_mousemoved = TRUE;
+
+	if (InputManager()) {
+		InputManager()->QueueEvent(
+			c_notificationMouseMove,
+			MapMouseButtonFlagsToModifier(p_event.state),
+			p_event.x,
+			p_event.y,
+			0
+		);
+	}
+
+	g_lastMouseX = p_event.x;
+	g_lastMouseY = p_event.y;
+
+#ifdef __DJGPP__
+	if (VideoManager()) {
+		VideoManager()->MoveCursor(Min((MxS32) g_lastMouseX, 639), Min((MxS32) g_lastMouseY, 479));
+	}
+#else
+	ShowSystemCursor();
+#endif
+}
+
+void IsleInput::HandleMouseButtonDown(const SDL_MouseButtonEvent& p_event)
+{
+	g_mousedown = TRUE;
+
+	if (InputManager()) {
+		InputManager()->QueueEvent(
+			c_notificationButtonDown,
+			MapMouseButtonFlagsToModifier(SDL_GetMouseState(NULL, NULL)),
+			p_event.x,
+			p_event.y,
+			0
+		);
+	}
+}
+
+void IsleInput::HandleMouseButtonUp(const SDL_MouseButtonEvent& p_event)
+{
+	g_mousedown = FALSE;
+
+	if (InputManager()) {
+		InputManager()->QueueEvent(
+			c_notificationButtonUp,
+			MapMouseButtonFlagsToModifier(SDL_GetMouseState(NULL, NULL)),
+			p_event.x,
+			p_event.y,
+			0
+		);
+	}
+}
+
+void IsleInput::HandleFingerMotion(SDL_Event* p_event)
+{
+	g_mousemoved = TRUE;
+
+	float x = p_event->tfinger.x * g_targetWidth;
+	float y = p_event->tfinger.y * g_targetHeight;
+	bool emulateMouse = true;
+#ifdef __EMSCRIPTEN__
+	Emscripten_ClampToRenderArea(x, y);
+	emulateMouse = Emscripten_DidTouchStartInRenderArea(p_event);
+#endif
+
+	if (InputManager()) {
+		MxU8 modifier = LegoEventNotificationParam::c_lButtonState;
+		if (InputDevices()->HandleTouchEvent(p_event, g_isle->GetTouchScheme())) {
+			modifier |= LegoEventNotificationParam::c_motionHandled;
+		}
+
+		if (emulateMouse) {
+			InputManager()->QueueEvent(c_notificationMouseMove, modifier, x, y, 0);
+		}
+	}
+
+	g_lastMouseX = x;
+	g_lastMouseY = y;
+
+	HideSystemCursorForTouch();
+}
+
+void IsleInput::HandleFingerDown(SDL_Event* p_event)
+{
+	g_mousedown = TRUE;
+
+	float x = p_event->tfinger.x * g_targetWidth;
+	float y = p_event->tfinger.y * g_targetHeight;
+	bool emulateMouse = true;
+#ifdef __EMSCRIPTEN__
+	Emscripten_ClampToRenderArea(x, y);
+	emulateMouse = Emscripten_DidTouchStartInRenderArea(p_event);
+#endif
+
+	if (InputManager()) {
+		InputDevices()->HandleTouchEvent(p_event, g_isle->GetTouchScheme());
+		if (emulateMouse) {
+			InputManager()->QueueEvent(c_notificationButtonDown, LegoEventNotificationParam::c_lButtonState, x, y, 0);
+		}
+	}
+
+	g_lastMouseX = x;
+	g_lastMouseY = y;
+
+	HideSystemCursorForTouch();
+}
+
+void IsleInput::HandleFingerUp(SDL_Event* p_event)
+{
+	g_mousedown = FALSE;
+
+	float x = p_event->tfinger.x * g_targetWidth;
+	float y = p_event->tfinger.y * g_targetHeight;
+	bool emulateMouse = true;
+#ifdef __EMSCRIPTEN__
+	Emscripten_ClampToRenderArea(x, y);
+	emulateMouse = Emscripten_DidTouchStartInRenderArea(p_event);
+#endif
+
+	DetectDoubleTap(p_event->tfinger);
+
+	if (InputManager()) {
+		InputDevices()->HandleTouchEvent(p_event, g_isle->GetTouchScheme());
+		if (emulateMouse) {
+			InputManager()->QueueEvent(c_notificationButtonUp, 0, x, y, 0);
+		}
+	}
+}
+
+void IsleInput::DetectDoubleTap(const SDL_TouchFingerEvent& p_event)
+{
+	typedef std::pair<Uint64, std::array<float, 2>> LastTap;
+
+	const MxU32 doubleTapMs = 500;
+	const float doubleTapDist = 0.001;
+	static LastTap lastTap = {0, {0, 0}};
+
+	LastTap currentTap = {p_event.timestamp, {p_event.x, p_event.y}};
+	if (SDL_NS_TO_MS(currentTap.first - lastTap.first) < doubleTapMs &&
+		DISTSQRD2(currentTap.second, lastTap.second) < doubleTapDist) {
+
+		if (InputManager()) {
+			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_SPACE);
+		}
+
+		lastTap = {0, {0, 0}};
+	}
+	else {
+		lastTap = currentTap;
 	}
 }
