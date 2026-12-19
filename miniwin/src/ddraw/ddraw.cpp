@@ -279,7 +279,6 @@ HRESULT DirectDrawImpl::GetDisplayMode(LPDDSURFACEDESC lpDDSurfaceDesc)
 
 HRESULT DirectDrawImpl::RestoreDisplayMode()
 {
-	MINIWIN_NOT_IMPLEMENTED();
 	return DD_OK;
 }
 

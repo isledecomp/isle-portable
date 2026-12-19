@@ -362,7 +362,6 @@ HRESULT Direct3DRMViewportImpl::Render(IDirect3DRMFrame* rootFrame)
 
 HRESULT Direct3DRMViewportImpl::ForceUpdate(int x, int y, int w, int h)
 {
-	MINIWIN_NOT_IMPLEMENTED();
 	return DD_OK;
 }
 
