@@ -549,11 +549,19 @@ void PizzaStep(Uint64 p_now)
 			ClickEntity(GetIsle(), *g_isleScript, IsleScript::c_Pizza_Actor);
 		}
 		else if (mission->m_state >= PizzaMissionState::e_started) {
-			Playing("delivery", p_now);
 			SetStep(5, p_now);
 		}
 		break;
 	case 5:
+		if (!mission || mission->m_state == PizzaMissionState::e_none) {
+			End("failed", "{\"delivered\":false}");
+		}
+		else if (mission->m_state >= PizzaMissionState::e_delivering) {
+			Playing("delivery", p_now);
+			SetStep(6, p_now);
+		}
+		break;
+	case 6:
 		if (!mission || mission->m_state == PizzaMissionState::e_none) {
 			End("failed", "{\"delivered\":false}");
 		}
@@ -562,10 +570,10 @@ void PizzaStep(Uint64 p_now)
 			mission->m_state == PizzaMissionState::e_transitionToAct2
 		) {
 			BeginFinale("brickster");
-			SetStep(6, p_now);
+			SetStep(7, p_now);
 		}
 		break;
-	case 6:
+	case 7:
 		if (p_now - g_stepTime > c_finaleTimeout * 2) {
 			End("completed", "{\"delivered\":true}");
 		}
