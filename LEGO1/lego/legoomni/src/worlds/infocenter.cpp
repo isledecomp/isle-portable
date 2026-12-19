@@ -36,6 +36,8 @@ DECOMP_SIZE_ASSERT(Infocenter, 0x1d8)
 DECOMP_SIZE_ASSERT(InfocenterMapEntry, 0x18)
 DECOMP_SIZE_ASSERT(InfocenterState, 0x94)
 
+static InfomainScript::Script MapVersion10Script(InfomainScript::Script p_script);
+
 // GLOBAL: LEGO1 0x100f76a0
 const char* g_object2x4red = "2x4red";
 
@@ -342,7 +344,7 @@ MxLong Infocenter::HandleEndAction(MxEndActionNotificationParam& p_param)
 		return result;
 	}
 
-	if (action->GetObjectId() == InfomainScript::c_iicx26in_RunAnim - Lego()->IsVersion10()) {
+	if (action->GetObjectId() == MapVersion10Script(InfomainScript::c_iicx26in_RunAnim)) {
 		ControlManager()->UpdateEnabledChild(InfomainScript::c_BigInfo_Ctl, m_atomId.GetInternal(), 0);
 		m_bigInfoBlinkTimer = 0;
 	}
@@ -482,7 +484,7 @@ void Infocenter::ReadyWorld()
 			InfomainScript::Script script = m_state->GetNextReturnDialogue();
 			PlayAction(script);
 
-			if (script == InfomainScript::c_iicx26in_RunAnim - Lego()->IsVersion10()) { // want to get back? Click on I!
+			if (script == MapVersion10Script(InfomainScript::c_iicx26in_RunAnim)) { // want to get back? Click on I!
 				m_bigInfoBlinkTimer = 1;
 			}
 
@@ -1193,13 +1195,13 @@ MxLong Infocenter::HandleNotification0(MxNotificationParam& p_param)
 				m_currentInfomainScript == InfomainScript::c_Pepper_All_Movie ||
 				m_currentInfomainScript == InfomainScript::c_Nick_All_Movie ||
 				m_currentInfomainScript == InfomainScript::c_Laura_All_Movie ||
-				m_currentInfomainScript == InfomainScript::c_iic007ra_PlayWav - Lego()->IsVersion10() ||
-				m_currentInfomainScript == InfomainScript::c_ijs002ra_PlayWav - Lego()->IsVersion10() ||
-				m_currentInfomainScript == InfomainScript::c_irt001ra_PlayWav - Lego()->IsVersion10() ||
-				m_currentInfomainScript == InfomainScript::c_ipz006ra_PlayWav - Lego()->IsVersion10() ||
-				m_currentInfomainScript == InfomainScript::c_igs004ra_PlayWav - Lego()->IsVersion10() ||
-				m_currentInfomainScript == InfomainScript::c_iho003ra_PlayWav - Lego()->IsVersion10() ||
-				m_currentInfomainScript == InfomainScript::c_ips005ra_PlayWav - Lego()->IsVersion10()) {
+				m_currentInfomainScript == MapVersion10Script(InfomainScript::c_iic007ra_PlayWav) ||
+				m_currentInfomainScript == MapVersion10Script(InfomainScript::c_ijs002ra_PlayWav) ||
+				m_currentInfomainScript == MapVersion10Script(InfomainScript::c_irt001ra_PlayWav) ||
+				m_currentInfomainScript == MapVersion10Script(InfomainScript::c_ipz006ra_PlayWav) ||
+				m_currentInfomainScript == MapVersion10Script(InfomainScript::c_igs004ra_PlayWav) ||
+				m_currentInfomainScript == MapVersion10Script(InfomainScript::c_iho003ra_PlayWav) ||
+				m_currentInfomainScript == MapVersion10Script(InfomainScript::c_ips005ra_PlayWav)) {
 				StopCurrentAction();
 			}
 		}
@@ -1521,17 +1523,7 @@ void Infocenter::StopCredits()
 // FUNCTION: BETA10 0x1002ee8c
 void Infocenter::PlayAction(InfomainScript::Script p_script)
 {
-	if (Lego()->IsVersion10()) {
-		if (p_script == InfomainScript::c_iicx18in_RunAnim) {
-			// Alternative dialogue after signing in (1.0 version)
-			p_script = InfomainScript::c_iic016in_RunAnim;
-		}
-		else if (p_script > InfomainScript::c_iicx18in_RunAnim) {
-			// Shift all other actions by 1
-			p_script = (InfomainScript::Script)((int) p_script - 1);
-		}
-	}
-
+	p_script = MapVersion10Script(p_script);
 	MxDSAction action;
 	action.SetObjectId(p_script);
 	action.SetAtomId(*g_infomainScript);
@@ -1616,4 +1608,20 @@ InfocenterState::~InfocenterState()
 		}
 		i++;
 	} while (i < (MxS16) sizeOfArray(m_letters));
+}
+
+static InfomainScript::Script MapVersion10Script(InfomainScript::Script p_script)
+{
+	if (Lego()->IsVersion10()) {
+		if (p_script == InfomainScript::c_iicx18in_RunAnim) {
+			// Alternative dialogue after signing in (1.0 version)
+			return InfomainScript::c_iic016in_RunAnim;
+		}
+		else if (p_script > InfomainScript::c_iicx18in_RunAnim) {
+			// Shift all other actions by 1
+			return (InfomainScript::Script)((int) p_script - 1);
+		}
+	}
+
+	return p_script;
 }
