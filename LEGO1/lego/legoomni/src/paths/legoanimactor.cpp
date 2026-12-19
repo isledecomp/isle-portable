@@ -33,39 +33,18 @@ LegoAnimActorStruct::LegoAnimActorStruct(
 {
 	m_worldSpeed = p_worldSpeed;
 	m_AnimTreePtr = p_AnimTreePtr;
-	m_numROIs = p_numROIs;
 	// Deep copy: source array's owner may outlive or rebuild it independently.
 	m_roiMap = new LegoROI*[p_numROIs + 1];
 	memcpy(m_roiMap, p_roiMap, (p_numROIs + 1) * sizeof(LegoROI*));
-	for (MxU32 i = 0; i <= p_numROIs; i++) {
-		if (m_roiMap[i]) {
-			m_roiMap[i]->RegisterSlotRef(&m_roiMap[i]);
-		}
-	}
-}
-
-LegoAnimActorStruct::LegoAnimActorStruct(const LegoAnimActorStruct& p_other)
-	: m_worldSpeed(p_other.m_worldSpeed), m_AnimTreePtr(p_other.m_AnimTreePtr), m_numROIs(p_other.m_numROIs),
-	  m_distanceKeys(p_other.m_distanceKeys)
-{
-	m_roiMap = new LegoROI*[m_numROIs + 1];
-	memcpy(m_roiMap, p_other.m_roiMap, (m_numROIs + 1) * sizeof(LegoROI*));
-	for (MxU32 i = 0; i <= m_numROIs; i++) {
-		if (m_roiMap[i]) {
-			m_roiMap[i]->RegisterSlotRef(&m_roiMap[i]);
-		}
-	}
+	RegisterSlotRefs(m_roiMap, p_numROIs + 1);
+	m_numROIs = p_numROIs;
 }
 
 // FUNCTION: LEGO1 0x1001c0a0
 // FUNCTION: BETA10 0x1003dca1
 LegoAnimActorStruct::~LegoAnimActorStruct()
 {
-	for (MxU32 i = 0; i <= m_numROIs; i++) {
-		if (m_roiMap[i]) {
-			m_roiMap[i]->UnregisterSlotRef(&m_roiMap[i]);
-		}
-	}
+	UnregisterSlotRefs(m_roiMap, m_numROIs + 1);
 	delete[] m_roiMap;
 	for (MxU16 i = 0; i < m_distanceKeys.size(); i++) {
 		delete m_distanceKeys[i];
@@ -338,4 +317,10 @@ void LegoAnimActor::ParseAction(char* p_extra)
 			}
 		}
 	}
+}
+
+LegoAnimActorStruct::LegoAnimActorStruct(const LegoAnimActorStruct& p_other)
+	: LegoAnimActorStruct(p_other.m_worldSpeed, p_other.m_AnimTreePtr, p_other.m_roiMap, p_other.m_numROIs)
+{
+	m_distanceKeys = p_other.m_distanceKeys;
 }

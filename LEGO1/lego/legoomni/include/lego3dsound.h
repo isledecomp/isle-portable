@@ -3,6 +3,7 @@
 
 #include "decomp.h"
 #include "mxtypes.h"
+#include "slot_ref_tracker.h"
 
 #include <dsound.h>
 
@@ -29,8 +30,8 @@ public:
 
 private:
 	LPDIRECTSOUND3DBUFFER m_ds3dBuffer; // 0x08
-	LegoROI* m_roi;                     // 0x0c
-	LegoROI* m_positionROI;             // 0x10
+	SlotPtr<LegoROI> m_roi;             // 0x0c
+	SlotPtr<LegoROI> m_positionROI;     // 0x10
 	MxBool m_enabled;                   // 0x14
 	MxBool m_isActor;                   // 0x15
 	LegoActor* m_actor;                 // 0x18

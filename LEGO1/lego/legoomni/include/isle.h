@@ -8,6 +8,7 @@
 #include "legostate.h"
 #include "legoworld.h"
 #include "radio.h"
+#include "slot_ref_tracker.h"
 
 class Ambulance;
 class Bike;
@@ -105,19 +106,19 @@ public:
 	LegoNamedTexture* m_helicopterWindshield;     // 0x154
 	LegoNamedTexture* m_helicopterJetLeft;        // 0x158
 	LegoNamedTexture* m_helicopterJetRight;       // 0x15c
-	Helicopter* m_helicopter;                     // 0x160
+	SlotPtr<Helicopter> m_helicopter;             // 0x160
 	LegoNamedPlane m_jetskiPlane;                 // 0x164
 	LegoNamedTexture* m_jetskiFront;              // 0x1b0
 	LegoNamedTexture* m_jetskiWindshield;         // 0x1b4
-	Jetski* m_jetski;                             // 0x1b8
+	SlotPtr<Jetski> m_jetski;                     // 0x1b8
 	LegoNamedPlane m_dunebuggyPlane;              // 0x1bc
 	LegoNamedTexture* m_dunebuggyFront;           // 0x208
-	DuneBuggy* m_dunebuggy;                       // 0x20c
+	SlotPtr<DuneBuggy> m_dunebuggy;               // 0x20c
 	LegoNamedPlane m_racecarPlane;                // 0x210
 	LegoNamedTexture* m_racecarFront;             // 0x25c
 	LegoNamedTexture* m_racecarBack;              // 0x260
 	LegoNamedTexture* m_racecarTail;              // 0x264
-	RaceCar* m_racecar;                           // 0x268
+	SlotPtr<RaceCar> m_racecar;                   // 0x268
 };
 
 // VTABLE: LEGO1 0x100d6fb8
@@ -190,16 +191,16 @@ protected:
 	Act1State* m_act1state;             // 0xf8
 	Pizza* m_pizza;                     // 0xfc
 	Pizzeria* m_pizzeria;               // 0x100
-	TowTrack* m_towtrack;               // 0x104
-	Ambulance* m_ambulance;             // 0x108
+	SlotPtr<TowTrack> m_towtrack;       // 0x104
+	SlotPtr<Ambulance> m_ambulance;     // 0x108
 	JukeBoxEntity* m_jukebox;           // 0x10c
-	Helicopter* m_helicopter;           // 0x110
-	Bike* m_bike;                       // 0x114
-	DuneBuggy* m_dunebuggy;             // 0x118
-	Motocycle* m_motocycle;             // 0x11c
-	SkateBoard* m_skateboard;           // 0x120
-	RaceCar* m_racecar;                 // 0x124
-	Jetski* m_jetski;                   // 0x128
+	SlotPtr<Helicopter> m_helicopter;   // 0x110
+	SlotPtr<Bike> m_bike;               // 0x114
+	SlotPtr<DuneBuggy> m_dunebuggy;     // 0x118
+	SlotPtr<Motocycle> m_motocycle;     // 0x11c
+	SlotPtr<SkateBoard> m_skateboard;   // 0x120
+	SlotPtr<RaceCar> m_racecar;         // 0x124
+	SlotPtr<Jetski> m_jetski;           // 0x128
 	Radio m_radio;                      // 0x12c
 	LegoGameState::Area m_destLocation; // 0x13c
 };

@@ -20,18 +20,7 @@
 
 using namespace Extensions;
 
-static void BindPreviousActor(LegoPathActor*& p_slot, LegoPathActor* p_actor)
-{
-	if (p_slot != NULL && p_slot->IsA("IslePathActor")) {
-		((IslePathActor*) p_slot)->UnregisterSlotRef(reinterpret_cast<IslePathActor**>(&p_slot));
-	}
-
-	p_slot = p_actor;
-
-	if (p_slot != NULL && p_slot->IsA("IslePathActor")) {
-		((IslePathActor*) p_slot)->RegisterSlotRef(reinterpret_cast<IslePathActor**>(&p_slot));
-	}
-}
+static void BindPreviousActor(LegoPathActor*& p_slot, LegoPathActor* p_actor);
 
 // SIZE 0x38
 struct SpawnLocation {
@@ -741,4 +730,17 @@ void IslePathActor::TurnAround()
 	right.EqualsCross(up, direction);
 	m_roi->SetLocal2World(transform);
 	m_roi->WrappedUpdateWorldData();
+}
+
+static void BindPreviousActor(LegoPathActor*& p_slot, LegoPathActor* p_actor)
+{
+	if (p_slot != NULL && p_slot->IsA("IslePathActor")) {
+		((IslePathActor*) p_slot)->UnregisterSlotRef(reinterpret_cast<IslePathActor**>(&p_slot));
+	}
+
+	p_slot = p_actor;
+
+	if (p_slot != NULL && p_slot->IsA("IslePathActor")) {
+		((IslePathActor*) p_slot)->RegisterSlotRef(reinterpret_cast<IslePathActor**>(&p_slot));
+	}
 }

@@ -1,6 +1,5 @@
 #include "lego3dsound.h"
 
-#include "extensions/slot_ref_tracker.h"
 #include "legoactor.h"
 #include "legocharactermanager.h"
 #include "legosoundmanager.h"
@@ -12,8 +11,6 @@
 #include <vec.h>
 
 DECOMP_SIZE_ASSERT(Lego3DSound, 0x30)
-
-using namespace Extensions;
 
 // FUNCTION: LEGO1 0x10011630
 Lego3DSound::Lego3DSound()
@@ -62,15 +59,15 @@ MxResult Lego3DSound::Create(LPDIRECTSOUNDBUFFER p_directSoundBuffer, const char
 	}
 
 	if (CharacterManager()->IsActor(p_name)) {
-		BindSlot(m_roi, CharacterManager()->GetActorROI(p_name, TRUE));
+		m_roi = CharacterManager()->GetActorROI(p_name, TRUE);
 		m_enabled = m_isActor = TRUE;
 	}
 	else {
-		BindSlot(m_roi, FindROI(p_name));
+		m_roi = FindROI(p_name);
 	}
 
 	if (m_roi == NULL) {
-		BindSlot(m_roi, CharacterManager()->CreateAutoROI(NULL, p_name, TRUE));
+		m_roi = CharacterManager()->CreateAutoROI(NULL, p_name, TRUE);
 
 		if (m_roi != NULL) {
 			m_enabled = TRUE;
@@ -82,10 +79,10 @@ MxResult Lego3DSound::Create(LPDIRECTSOUNDBUFFER p_directSoundBuffer, const char
 	}
 
 	if (m_isActor) {
-		BindSlot(m_positionROI, m_roi->FindChildROI("head", m_roi));
+		m_positionROI = m_roi->FindChildROI("head", m_roi);
 	}
 	else {
-		BindSlot(m_positionROI, m_roi);
+		m_positionROI = m_roi;
 	}
 
 	if (MxOmni::IsSound3D()) {
@@ -128,9 +125,6 @@ void Lego3DSound::Destroy()
 			CharacterManager()->ReleaseAutoROI(m_roi);
 		}
 	}
-
-	ClearSlot(m_roi);
-	ClearSlot(m_positionROI);
 
 	Init();
 }
@@ -211,15 +205,15 @@ void Lego3DSound::SetPositionSource(LPDIRECTSOUNDBUFFER p_directSoundBuffer, con
 		m_enabled = m_isActor = FALSE;
 
 		if (CharacterManager()->IsActor(p_name)) {
-			BindSlot(m_roi, CharacterManager()->GetActorROI(p_name, TRUE));
+			m_roi = CharacterManager()->GetActorROI(p_name, TRUE);
 			m_enabled = m_isActor = TRUE;
 		}
 		else {
-			BindSlot(m_roi, FindROI(p_name));
+			m_roi = FindROI(p_name);
 		}
 
 		if (m_roi == NULL) {
-			BindSlot(m_roi, CharacterManager()->CreateAutoROI(NULL, p_name, TRUE));
+			m_roi = CharacterManager()->CreateAutoROI(NULL, p_name, TRUE);
 
 			if (m_roi != NULL) {
 				m_enabled = TRUE;
@@ -231,10 +225,10 @@ void Lego3DSound::SetPositionSource(LPDIRECTSOUNDBUFFER p_directSoundBuffer, con
 		}
 
 		if (m_isActor) {
-			BindSlot(m_positionROI, m_roi->FindChildROI("head", m_roi));
+			m_positionROI = m_roi->FindChildROI("head", m_roi);
 		}
 		else {
-			BindSlot(m_positionROI, m_roi);
+			m_positionROI = m_roi;
 		}
 
 		assert(m_positionROI);
@@ -308,8 +302,8 @@ void Lego3DSound::Reset()
 		}
 	}
 
-	ClearSlot(m_roi);
-	ClearSlot(m_positionROI);
+	m_roi = NULL;
+	m_positionROI = NULL;
 	m_actor = NULL;
 }
 

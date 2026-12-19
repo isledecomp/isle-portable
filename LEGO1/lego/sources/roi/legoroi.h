@@ -1,7 +1,7 @@
 #ifndef LEGOROI_H
 #define LEGOROI_H
 
-#include "extensions/slot_ref_tracker.h"
+#include "slot_ref_tracker.h"
 #include "lego1_export.h"
 #include "misc/legotypes.h"
 #include "viewmanager/viewroi.h"
@@ -21,7 +21,7 @@ struct LegoAnimActorEntry;
 // VTABLE: LEGO1 0x100dbe38
 // VTABLE: BETA10 0x101c3898
 // SIZE 0x108
-class LegoROI : public ViewROI, public Extensions::SlotRefTracker<LegoROI> {
+class LegoROI : public ViewROI, public SlotRefTracker<LegoROI> {
 public:
 	LegoROI(Tgl::Renderer* p_renderer);
 	LegoROI(Tgl::Renderer* p_renderer, ViewLODList* p_lodList);
