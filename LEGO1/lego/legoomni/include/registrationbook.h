@@ -67,14 +67,14 @@ private:
 	MxU32 m_intAlphabetOffset;
 
 	MxLong HandleEndAction(MxEndActionNotificationParam& p_param);
-	MxLong HandleKeyPress(SDL_Keycode p_key);
+	MxLong HandleKeyPress(MxU8 p_key);
 	MxLong HandleControl(LegoControlManagerNotificationParam& p_param);
 	MxLong HandlePathStruct(LegoPathStructNotificationParam& p_param);
 	void LoadSave(MxS16 p_checkMarkIndex);
 	void WriteInfocenterLetters(MxS16);
 	void LoadVehicles();
 	MxBool CreateSurface();
-	MxS16 GetLetterIndex(SDL_Keycode p_key);
+	MxS16 GetLetterIndex(MxS16 p_key);
 	MxStillPresenter* GetLetterPresenter(MxS16 p_letter);
 	const InternationalCharacter* GetInternationalCharacter(MxS16 p_buttonId);
 };

@@ -34,7 +34,6 @@
 #include "scripts.h"
 #include "viewmanager/viewmanager.h"
 
-#include <SDL3/SDL_stdinc.h>
 #include <vec.h>
 
 using namespace Extensions;
@@ -1178,17 +1177,10 @@ MxU32 g_switchAct = FALSE;
 LegoAnimationManager::PlayMode g_playMode = LegoAnimationManager::e_noUserActor;
 
 // GLOBAL: LEGO1 0x100f66c0
-SDL_Keycode g_debugPassword[] = {
-	// "OGEL"
-	SDLK_O,
-	SDLK_G,
-	SDLK_E,
-	SDLK_L,
-	0,
-};
+char g_debugPassword[] = "OGEL";
 
 // GLOBAL: LEGO1 0x100f66c8
-SDL_Keycode* g_currentInput = g_debugPassword;
+char* g_currentInput = g_debugPassword;
 
 // GLOBAL: LEGO1 0x100f66cc
 MxS32 g_nextCharacter = -1;
@@ -1735,48 +1727,11 @@ MxResult LegoNavController::ProcessKeyboardInput()
 MxLong LegoNavController::Notify(MxParam& p_param)
 {
 	if (((MxNotificationParam&) p_param).GetNotification() == c_notificationKeyPress) {
-		SDL_Keycode originKey = ((LegoEventNotificationParam&) p_param).GetKey();
-		SDL_Keycode key = originKey;
+		MxU8 key = MapWasdDebugKey(((LegoEventNotificationParam&) p_param).GetKey());
 		m_keyPressed = TRUE;
 
-		// This is necessary so any players using the WASD movement option can
-		// also use Debug Mode, which normally makes use of the WASD keys.
-		//
-		// For those players, we just swap the two and remap
-		// those conflicting debug keys to the arrow keys.
-		if (InputDevices()->GetWasd()) {
-			switch (originKey) {
-			case SDLK_W:
-				key = SDLK_UP;
-				break;
-			case SDLK_A:
-				key = SDLK_LEFT;
-				break;
-			case SDLK_S:
-				key = SDLK_DOWN;
-				break;
-			case SDLK_D:
-				key = SDLK_RIGHT;
-				break;
-			case SDLK_UP:
-				key = SDLK_W;
-				break;
-			case SDLK_LEFT:
-				key = SDLK_A;
-				break;
-			case SDLK_DOWN:
-				key = SDLK_S;
-				break;
-			case SDLK_RIGHT:
-				key = SDLK_D;
-				break;
-			default:
-				break;
-			}
-		}
-
 		switch (key) {
-		case SDLK_PAUSE: // Pause game
+		case VK_PAUSE: // Pause game
 			if (Lego()->IsPaused()) {
 				Lego()->Resume();
 			}
@@ -1784,7 +1739,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 				Lego()->Pause();
 			}
 			break;
-		case SDLK_ESCAPE: { // Return to infocenter
+		case VK_ESCAPE: { // Return to infocenter
 			LegoWorld* currentWorld = CurrentWorld();
 			if (currentWorld != NULL) {
 				InfocenterState* state = (InfocenterState*) GameState()->GetState("InfocenterState");
@@ -1797,10 +1752,10 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 			}
 			break;
 		}
-		case SDLK_SPACE: // Interrupt/end animations or free navigation
+		case VK_SPACE: // Interrupt/end animations or free navigation
 			AnimationManager()->StopAnimations(TRUE);
 			break;
-		case SDLK_Z: { // Make nearby plants "dance"
+		case 'Z': { // Make nearby plants "dance"
 			LegoOmni* omni = Lego();
 
 			if (omni->GetCurrentWorld() != NULL && omni->GetCurrentWorld()->GetWorldId() == LegoOmni::e_act1) {
@@ -1834,15 +1789,15 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 			}
 			break;
 		}
-		case SDLK_KP_PLUS:
-		case SDLK_KP_MINUS: { // Cycles through characters and puts them in front of you
+		case VK_ADD:
+		case VK_SUBTRACT: { // Cycles through characters and puts them in front of you
 			if (g_nextCharacter == -1) {
 				g_nextCharacter = 0;
 			}
 			else {
 				CharacterManager()->ReleaseActor(CharacterManager()->GetActorName(g_nextCharacter));
 
-				if (key == SDLK_KP_PLUS) {
+				if (key == VK_ADD) {
 					g_nextCharacter++;
 					if (g_nextCharacter >= CharacterManager()->GetNumActors()) {
 						g_nextCharacter = 0;
@@ -1869,7 +1824,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 			}
 			break;
 		}
-		case SDLK_F12: { // Saves the game
+		case VK_F12: { // Saves the game
 			InfocenterState* state = (InfocenterState*) GameState()->GetState("InfocenterState");
 			assert(state);
 
@@ -1891,7 +1846,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 			else {
 				// password "protected" debug shortcuts
 				switch (key) {
-				case SDLK_TAB:
+				case VK_TAB:
 					VideoManager()->ToggleFPS(g_fpsEnabled);
 					if (g_fpsEnabled) {
 						g_fpsEnabled = FALSE;
@@ -1902,16 +1857,16 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 				default:
 					m_keyPressed = FALSE;
 					break;
-				case SDLK_0:
-				case SDLK_1:
-				case SDLK_2:
-				case SDLK_3:
-				case SDLK_4:
-				case SDLK_5:
-				case SDLK_6:
-				case SDLK_7:
-				case SDLK_8:
-				case SDLK_9:
+				case '0':
+				case '1':
+				case '2':
+				case '3':
+				case '4':
+				case '5':
+				case '6':
+				case '7':
+				case '8':
+				case '9':
 					if (g_changeLight && key <= '1') {
 						LegoROI* roi = VideoManager()->GetViewROI();
 						Tgl::FloatMatrix4 matrix;
@@ -1985,7 +1940,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 						}
 					}
 
-					if (g_switchAct && key >= SDLK_1 && key <= SDLK_5) {
+					if (g_switchAct && key >= '1' && key <= '5') {
 						LegoWorld* world = CurrentWorld();
 						LegoGameState::Area endingPreviousArea = LegoGameState::e_act3script;
 
@@ -1998,12 +1953,12 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 						case LegoGameState::e_act1: {
 							Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);
 
-							if (key == SDLK_1 && world == isle) {
+							if (key == '1' && world == isle) {
 								g_switchAct = FALSE;
 								return 1;
 							}
 
-							if (key == SDLK_1 || key == SDLK_4 || key == SDLK_5) {
+							if (key == '1' || key == '4' || key == '5') {
 								if (world == isle) {
 									isle->SwitchToInfocenter();
 									endingPreviousArea = LegoGameState::e_isle;
@@ -2021,7 +1976,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 								((IslePathActor*) UserActor())->Exit();
 							}
 
-							if (key != SDLK_1 && !world->IsA("Infocenter")) {
+							if (key != '1' && !world->IsA("Infocenter")) {
 								GameState()->m_currentArea = LegoGameState::e_isle;
 							}
 							break;
@@ -2045,11 +2000,11 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 								world->Escape();
 								GameState()->m_currentArea = LegoGameState::e_act3script;
 
-								if (key == SDLK_1) {
+								if (key == '1') {
 									world->Enable(FALSE);
 								}
 							}
-							else if (key == SDLK_1 && act3 != NULL) {
+							else if (key == '1' && act3 != NULL) {
 								Lego()->RemoveWorld(*g_act3Script, 0);
 							}
 							break;
@@ -2057,7 +2012,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 						}
 
 						switch (key) {
-						case SDLK_1:
+						case '1':
 							if (UserActor() == NULL && GameState()->GetActorId() != LegoActor::e_none) {
 								GameState()->SetActor(GameState()->GetActorId());
 							}
@@ -2067,14 +2022,14 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 								UserActor() != NULL ? LegoGameState::e_infocenterExited : LegoGameState::e_isle
 							);
 							break;
-						case SDLK_2:
+						case '2':
 							GameState()->SwitchArea(LegoGameState::e_act2main);
 							break;
-						case SDLK_3:
+						case '3':
 							GameState()->SwitchArea(LegoGameState::e_act3script);
 							break;
-						case SDLK_4:
-						case SDLK_5: {
+						case '4':
+						case '5': {
 							Act3State* act3State = (Act3State*) GameState()->GetState("Act3State");
 							if (act3State == NULL) {
 								act3State = new Act3State();
@@ -2083,7 +2038,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 							}
 
 							GameState()->SetCurrentAct(LegoGameState::e_act3);
-							act3State->m_state = key == SDLK_4 ? Act3State::e_goodEnding : Act3State::e_badEnding;
+							act3State->m_state = key == '4' ? Act3State::e_goodEnding : Act3State::e_badEnding;
 
 							InfocenterState* infocenterState =
 								(InfocenterState*) GameState()->GetState("InfocenterState");
@@ -2111,7 +2066,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 						LegoOmni::GetInstance()->Start(&action);
 					}
 					break;
-				case SDLK_A:
+				case 'A':
 					if (g_animationCalcStep == 1) {
 						Lego()->m_initialized = TRUE;
 						AnimationManager()->SetAnimSequenceActive(TRUE);
@@ -2127,22 +2082,22 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 						}
 					}
 					break;
-				case SDLK_C:
+				case 'C':
 					g_locationCalcStep = 1;
 					break;
-				case SDLK_D:
+				case 'D':
 					m_additionalHeightOffset = -1.0;
 					break;
-				case SDLK_F:
+				case 'F':
 					RealtimeView::SetUserMaxLOD(0.0);
 					break;
-				case SDLK_G:
+				case 'G':
 					g_switchAct = TRUE;
 					break;
-				case SDLK_H:
+				case 'H':
 					RealtimeView::SetUserMaxLOD(5.0);
 					break;
-				case SDLK_I: {
+				case 'I': {
 					LegoROI* roi = VideoManager()->GetViewROI();
 					MxMatrix mat;
 					mat.SetIdentity();
@@ -2150,7 +2105,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 					roi->WrappedUpdateWorldDataWithTransform(mat);
 					break;
 				}
-				case SDLK_J: {
+				case 'J': {
 					LegoROI* roi = VideoManager()->GetViewROI();
 					MxMatrix mat;
 					mat.SetIdentity();
@@ -2158,7 +2113,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 					roi->WrappedUpdateWorldDataWithTransform(mat);
 					break;
 				}
-				case SDLK_K: {
+				case 'K': {
 					MxMatrix mat;
 					LegoROI* roi = LegoOmni::GetInstance()->GetVideoManager()->GetViewROI();
 					mat.SetIdentity();
@@ -2166,10 +2121,10 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 					roi->WrappedUpdateWorldDataWithTransform(mat);
 					break;
 				}
-				case SDLK_L:
+				case 'L':
 					g_changeLight = TRUE;
 					break;
-				case SDLK_M: {
+				case 'M': {
 					LegoROI* roi = LegoOmni::GetInstance()->GetVideoManager()->GetViewROI();
 					MxMatrix mat;
 					mat.SetIdentity();
@@ -2177,12 +2132,12 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 					roi->WrappedUpdateWorldDataWithTransform(mat);
 					break;
 				}
-				case SDLK_N:
+				case 'N':
 					if (VideoManager()) {
 						VideoManager()->SetRender3D(!VideoManager()->GetRender3D());
 					}
 					break;
-				case SDLK_P:
+				case 'P':
 					if (!g_resetPlants) {
 						PlantManager()->LoadWorldInfo(LegoOmni::e_act1);
 						g_resetPlants = TRUE;
@@ -2192,14 +2147,14 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 						g_resetPlants = FALSE;
 					}
 					break;
-				case SDLK_S:
+				case 'S':
 					g_enableMusic = g_enableMusic == FALSE;
 					BackgroundAudioManager()->Enable(g_enableMusic);
 					break;
-				case SDLK_U:
+				case 'U':
 					m_additionalHeightOffset = 1.0;
 					break;
-				case SDLK_V:
+				case 'V':
 					if (g_nextAnimation > 0 && g_animationCalcStep == 0) {
 						AnimationManager()->StopAnimations(FALSE);
 					}
@@ -2211,7 +2166,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 					g_nextAnimation = 0;
 					g_animationCalcStep = 1;
 					break;
-				case SDLK_W: {
+				case 'W': {
 					MxMatrix mat;
 					LegoROI* roi = LegoOmni::GetInstance()->GetVideoManager()->GetViewROI();
 					const float* position = roi->GetWorldPosition();
@@ -2226,10 +2181,10 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 					);
 					break;
 				}
-				case SDLK_X:
+				case 'X':
 					RealtimeView::SetUserMaxLOD(3.6);
 					break;
-				case SDLK_KP_MULTIPLY: {
+				case VK_MULTIPLY: {
 					MxU8 newActor = GameState()->GetActorId() + 1;
 
 					if (newActor > LegoActor::e_laura) {
@@ -2239,10 +2194,10 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 					GameState()->SetActorId(newActor);
 					break;
 				}
-				case SDLK_KP_DIVIDE:
+				case VK_DIVIDE:
 					GameState()->SetActorId(LegoActor::e_brickster);
 					break;
-				case SDLK_F11:
+				case VK_F11:
 					if (GameState()->m_isDirty) {
 						GameState()->m_isDirty = FALSE;
 					}
@@ -2250,7 +2205,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 						GameState()->m_isDirty = TRUE;
 					}
 					break;
-				case SDLK_MINUS:
+				case VK_OEM_MINUS:
 					g_playMode = LegoAnimationManager::e_userActor;
 					break;
 				}
@@ -2259,4 +2214,37 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 	}
 
 	return 0;
+}
+
+// This is necessary so any players using the WASD movement option can
+// also use Debug Mode, which normally makes use of the WASD keys.
+//
+// For those players, we just swap the two and remap
+// those conflicting debug keys to the arrow keys.
+MxU8 LegoNavController::MapWasdDebugKey(MxU8 p_key)
+{
+	if (!InputDevices()->GetWasd()) {
+		return p_key;
+	}
+
+	switch (p_key) {
+	case 'W':
+		return VK_UP;
+	case 'A':
+		return VK_LEFT;
+	case 'S':
+		return VK_DOWN;
+	case 'D':
+		return VK_RIGHT;
+	case VK_UP:
+		return 'W';
+	case VK_LEFT:
+		return 'A';
+	case VK_DOWN:
+		return 'S';
+	case VK_RIGHT:
+		return 'D';
+	default:
+		return p_key;
+	}
 }

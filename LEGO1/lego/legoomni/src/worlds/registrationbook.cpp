@@ -179,20 +179,25 @@ MxLong RegistrationBook::HandleEndAction(MxEndActionNotificationParam& p_param)
 }
 
 // FUNCTION: LEGO1 0x100772d0
-MxLong RegistrationBook::HandleKeyPress(SDL_Keycode p_key)
+MxLong RegistrationBook::HandleKeyPress(MxU8 p_key)
 {
-	// keycode is case-insensitive
-	SDL_Keycode key = p_key;
+	MxS16 key;
+	if (p_key >= 'a' && p_key <= 'z') {
+		key = p_key - ' ';
+	}
+	else {
+		key = p_key;
+	}
 
 	MxS16 letter = GetLetterIndex(key);
 
-	if (letter < 0 && key != SDLK_BACKSPACE) {
-		if (key == SDLK_SPACE) {
+	if (letter < 0 && key != VK_BACK) {
+		if (key == VK_SPACE) {
 			DeleteObjects(&m_atomId, RegbookScript::c_iic006in_RunAnim, RegbookScript::c_iic008in_PlayWav);
 			BackgroundAudioManager()->RaiseVolume();
 		}
 	}
-	else if (key != SDLK_BACKSPACE && m_cursorPos < 7) {
+	else if (key != VK_BACK && m_cursorPos < 7) {
 		m_name[0][m_cursorPos] = GetLetterPresenter(letter)->Clone();
 		assert(m_name[0][m_cursorPos]);
 
@@ -213,7 +218,7 @@ MxLong RegistrationBook::HandleKeyPress(SDL_Keycode p_key)
 		}
 	}
 	else {
-		if (key == SDLK_BACKSPACE && m_cursorPos > 0) {
+		if (key == VK_BACK && m_cursorPos > 0) {
 			m_cursorPos--;
 
 			m_name[0][m_cursorPos]->Enable(FALSE);
@@ -262,7 +267,7 @@ MxLong RegistrationBook::HandleControl(LegoControlManagerNotificationParam& p_pa
 					return 1;
 				}
 
-				HandleKeyPress(intChar ? intChar->m_character : buttonId < 27 ? buttonId + SDLK_A - 1 : SDLK_BACKSPACE);
+				HandleKeyPress(intChar ? intChar->m_character : buttonId < 27 ? buttonId + 'A' - 1 : '\b');
 			}
 		}
 		else {
@@ -673,10 +678,10 @@ MxBool RegistrationBook::Escape()
 	return TRUE;
 }
 
-MxS16 RegistrationBook::GetLetterIndex(SDL_Keycode p_key)
+MxS16 RegistrationBook::GetLetterIndex(MxS16 p_key)
 {
-	if (p_key >= SDLK_A && p_key <= SDLK_Z) {
-		return p_key - SDLK_A;
+	if (p_key >= 'A' && p_key <= 'Z') {
+		return p_key - 'A';
 	}
 
 	for (MxS16 i = 0; i < sizeOfArray(m_intAlphabet); i++) {
