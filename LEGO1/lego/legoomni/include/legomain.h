@@ -230,10 +230,10 @@ private:
 	MxDSAction m_action;                         // 0xa0
 	MxBackgroundAudioManager* m_bkgAudioManager; // 0x134
 	MxTransitionManager* m_transitionManager;    // 0x138
-	MxBool m_version10;
 
 public:
 	MxBool m_initialized; // 0x13c
+	MxBool m_version10;
 };
 
 #endif // LEGOMAIN_H

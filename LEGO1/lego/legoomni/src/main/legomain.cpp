@@ -36,8 +36,6 @@
 #include "scripts.h"
 #include "viewmanager/viewmanager.h"
 
-#include <SDL3/SDL_log.h>
-#include <SDL3/SDL_stdinc.h>
 #include <assert.h>
 
 DECOMP_SIZE_ASSERT(LegoOmni, 0x140)
@@ -195,22 +193,18 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 	p_param.CreateFlags().CreateTickleManager(FALSE);
 
 	if (!(m_tickleManager = new MxTickleManager())) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create MxTickleManager");
 		goto done;
 	}
 
 	if (MxOmni::Create(p_param) != SUCCESS) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create MxOmni");
 		goto done;
 	}
 	// LINE: BETA10 0x1008d7fa
 	if (!(m_objectFactory = new LegoObjectFactory())) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create LegoObjectFactory");
 		goto done;
 	}
 	// LINE: BETA10 0x1008d882
 	if (!(m_soundManager = new LegoSoundManager()) || m_soundManager->Create(10, 0) != SUCCESS) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create LegoSoundManager");
 		delete m_soundManager;
 		m_soundManager = NULL;
 		goto done;
@@ -218,14 +212,12 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 	// LINE: BETA10 0x1008d990
 	if (!(m_videoManager = new LegoVideoManager()) ||
 		m_videoManager->Create(p_param.GetVideoParam(), 100, 0) != SUCCESS) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create LegoVideoManager");
 		delete m_videoManager;
 		m_videoManager = NULL;
 		goto done;
 	}
 	// LINE: BETA10 0x1008daa7
 	if (!(m_inputManager = new LegoInputManager()) || m_inputManager->Create(p_param.GetWindowHandle()) != SUCCESS) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create LegoInputManager");
 		delete m_inputManager;
 		m_inputManager = NULL;
 		goto done;
@@ -272,12 +264,6 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 
 	if (!m_viewLODListManager || !m_textureContainer || !m_worldList || !m_characterManager || !m_plantManager ||
 		!m_animationManager || !m_buildingManager) {
-		SDL_LogError(
-			SDL_LOG_CATEGORY_APPLICATION,
-			"Failed to create "
-			"ViewLODListManager/LegoTextureContainer/LegoCharacterManager/LegoPlantManager/LegoAnimationManager/"
-			"LegoBuildingManager"
-		);
 		goto done;
 	}
 
@@ -285,7 +271,6 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 	// LINE: BETA10 0x1008dfbd
 	visibilityVar = new VisibilityVariable();
 	if (!visibilityVar) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create VisibilityVariable");
 		goto done;
 	}
 	m_variableTable->SetVariable(visibilityVar);
@@ -293,7 +278,6 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 	// LINE: BETA10 0x1008e031
 	cameraLocationVar = new CameraLocationVariable();
 	if (!cameraLocationVar) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create CameraLocationVariable");
 		goto done;
 	}
 	m_variableTable->SetVariable(cameraLocationVar);
@@ -301,7 +285,6 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 	// LINE: BETA10 0x1008e0a5
 	cursorVar = new CursorVariable();
 	if (!cursorVar) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create CursorVariable");
 		goto done;
 	}
 	m_variableTable->SetVariable(cursorVar);
@@ -309,7 +292,6 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 	// LINE: BETA10 0x1008e119
 	whoAmIVar = new WhoAmIVariable();
 	if (!whoAmIVar) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create WhoAmIVariable");
 		goto done;
 	}
 	m_variableTable->SetVariable(whoAmIVar);
@@ -330,7 +312,6 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 	result = RegisterWorlds();
 
 	if (result != SUCCESS) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create RegisterWorlds");
 		goto done;
 	}
 #endif
@@ -338,7 +319,6 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 	// LINE: BETA10 0x1008e206
 	m_bkgAudioManager = new MxBackgroundAudioManager();
 	if (!m_bkgAudioManager) {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create MxBackgroundAudioManager");
 		goto done;
 	}
 
@@ -347,7 +327,6 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 
 	if (m_transitionManager) {
 		if (m_transitionManager->GetDDrawSurfaceFromVideoManager() != SUCCESS) {
-			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "MxTransitionManager::GetDDrawSurfaceFromVideoManager failed");
 			goto done;
 		}
 
@@ -363,9 +342,6 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 		Extension<ThirdPersonCameraExt>::Call(TP::HandleCreate);
 		Extension<MultiplayerExt>::Call(MP::HandleCreate);
 		result = SUCCESS;
-	}
-	else {
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create MxTransitionManager");
 	}
 done:
 	return result;
