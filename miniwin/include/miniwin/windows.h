@@ -187,6 +187,7 @@ typedef intptr_t LONG_PTR;
 typedef int BOOL, WINBOOL, INT;
 typedef unsigned int UINT;
 typedef unsigned short WORD;
+typedef short SHORT;
 typedef int* LPLONG;
 typedef void* LPVOID;
 typedef char* LPSTR;
@@ -459,6 +460,8 @@ BOOL PostMessage(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam);
 UINT_PTR SetTimer(HWND hWnd, UINT_PTR nIDEvent, UINT uElapse, TIMERPROC lpTimerFunc);
 
 BOOL KillTimer(HWND hWnd, UINT_PTR uIDEvent);
+
+SHORT GetAsyncKeyState(int vKey);
 
 BOOL Miniwin_TranslateEvent(const SDL_Event* p_event, LPMSG p_msg);
 
