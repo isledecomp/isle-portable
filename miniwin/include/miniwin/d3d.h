@@ -6,50 +6,28 @@
 DEFINE_GUID(IID_IDirect3D2, 0x6aae1ec1, 0x662a, 0x11d0, 0x88, 0x9d, 0x00, 0xaa, 0x00, 0xbb, 0xb7, 0x6a);
 
 // --- Enums ---
-#define DDBD_8 DDBitDepths::BPP_8
-#define DDBD_16 DDBitDepths::BPP_16
-#define DDBD_24 DDBitDepths::BPP_24
-#define DDBD_32 DDBitDepths::BPP_32
-enum class DDBitDepths : uint32_t {
-	BPP_8 = 1 << 11,
-	BPP_16 = 1 << 10,
-	BPP_24 = 1 << 9,
-	BPP_32 = 1 << 8,
-};
-ENABLE_BITMASK_OPERATORS(DDBitDepths)
+typedef DWORD DDBitDepths;
+#define DDBD_8 0x800
+#define DDBD_16 0x400
+#define DDBD_24 0x200
+#define DDBD_32 0x100
 
-#define D3DDD_DEVICEZBUFFERBITDEPTH D3DDeviceDescFlags::DEVICEZBUFFERBITDEPTH
-enum class D3DDeviceDescFlags : uint32_t {
-	DEVICEZBUFFERBITDEPTH = 1 << 8,
-};
-ENABLE_BITMASK_OPERATORS(D3DDeviceDescFlags)
+typedef DWORD D3DDeviceDescFlags;
+#define D3DDD_DEVICEZBUFFERBITDEPTH 0x100
 
-#define D3DPSHADECAPS_ALPHAFLATBLEND D3DPShadeCaps::ALPHAFLATBLEND
-enum class D3DPShadeCaps : uint32_t {
-	ALPHAFLATBLEND = 1 << 12,
-};
-ENABLE_BITMASK_OPERATORS(D3DPShadeCaps)
+typedef DWORD D3DPShadeCaps;
+#define D3DPSHADECAPS_ALPHAFLATBLEND 0x1000
 
-#define D3DPTEXTURECAPS_PERSPECTIVE D3DPTextureCaps::PERSPECTIVE
-enum class D3DPTextureCaps : uint32_t {
-	PERSPECTIVE = 1 << 0,
-};
-ENABLE_BITMASK_OPERATORS(D3DPTextureCaps)
+typedef DWORD D3DPTextureCaps;
+#define D3DPTEXTURECAPS_PERSPECTIVE 1
 
-#define D3DPTFILTERCAPS_LINEAR D3DPTextureFilterCaps::LINEAR
-enum class D3DPTextureFilterCaps : uint32_t {
-	LINEAR = 1 << 1,
-};
-ENABLE_BITMASK_OPERATORS(D3DPTextureFilterCaps)
+typedef DWORD D3DPTextureFilterCaps;
+#define D3DPTFILTERCAPS_LINEAR 2
 
-#define D3DCOLOR_NONE D3DCOLORMODEL::NONE
-#define D3DCOLOR_RGB D3DCOLORMODEL::RGB
-#define D3DCOLOR_MONO D3DCOLORMODEL::MONO
-enum class D3DCOLORMODEL {
-	NONE,
-	RGB,
-	MONO,
-};
+typedef DWORD D3DCOLORMODEL;
+#define D3DCOLOR_NONE 0
+#define D3DCOLOR_RGB 1
+#define D3DCOLOR_MONO 2
 
 // --- Structs ---
 struct D3DVECTOR {

@@ -87,7 +87,7 @@ HRESULT Direct3DRMFrameImpl::GetLights(IDirect3DRMLightArray** lightArray)
 HRESULT Direct3DRMFrameImpl::AddTransform(D3DRMCOMBINETYPE combine, D3DRMMATRIX4D matrix)
 {
 	switch (combine) {
-	case D3DRMCOMBINETYPE::REPLACE:
+	case D3DRMCOMBINE_REPLACE:
 		std::memcpy(m_transform, matrix, sizeof(m_transform));
 		return DD_OK;
 	default:

@@ -81,7 +81,7 @@ HRESULT Direct3DRMDevice2Impl::SetQuality(D3DRMRENDERQUALITY quality)
 
 D3DRMRENDERQUALITY Direct3DRMDevice2Impl::GetQuality()
 {
-	return D3DRMRENDERQUALITY::GOURAUD;
+	return D3DRMRENDER_GOURAUD;
 }
 
 HRESULT Direct3DRMDevice2Impl::SetDither(BOOL dither)
@@ -103,7 +103,7 @@ HRESULT Direct3DRMDevice2Impl::SetTextureQuality(D3DRMTEXTUREQUALITY quality)
 
 D3DRMTEXTUREQUALITY Direct3DRMDevice2Impl::GetTextureQuality()
 {
-	return D3DRMTEXTUREQUALITY::LINEAR;
+	return D3DRMTEXTURE_LINEAR;
 }
 
 HRESULT Direct3DRMDevice2Impl::SetRenderMode(D3DRMRENDERMODE mode)
@@ -113,7 +113,7 @@ HRESULT Direct3DRMDevice2Impl::SetRenderMode(D3DRMRENDERMODE mode)
 
 D3DRMRENDERMODE Direct3DRMDevice2Impl::GetRenderMode()
 {
-	return D3DRMRENDERMODE::BLENDEDTRANSPARENCY;
+	return D3DRMRENDERMODE_BLENDEDTRANSPARENCY;
 }
 
 HRESULT Direct3DRMDevice2Impl::Update()
