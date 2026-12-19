@@ -40,9 +40,10 @@ static bool MatchesCharacter(const std::string& p_actorName, int8_t p_charIndex)
 }
 
 ScenePlayer::ScenePlayer()
-	: m_loader(nullptr), m_playing(false), m_rebaseComputed(false), m_startTime(0), m_currentData(nullptr),
-	  m_category(e_npcAnim), m_animRootROI(nullptr), m_vehicleROI(nullptr), m_hiddenVehicleROI(nullptr),
-	  m_roiMap(nullptr), m_roiMapSize(0), m_hasCamAnim(false), m_observerMode(false), m_hideOnStop(false)
+	: m_loader(nullptr), m_catalog(nullptr), m_playing(false), m_rebaseComputed(false), m_startTime(0),
+	  m_currentData(nullptr), m_category(e_npcAnim), m_animRootROI(nullptr), m_vehicleROI(nullptr),
+	  m_hiddenVehicleROI(nullptr), m_roiMap(nullptr), m_roiMapSize(0), m_hasCamAnim(false), m_observerMode(false),
+	  m_hideOnStop(false)
 {
 }
 
@@ -94,26 +95,25 @@ void ScenePlayer::SetupROIs(const AnimInfo* p_animInfo)
 	// Clone a scene ROI by name. Creates an independent deep copy (shared LOD
 	// geometry via refcount) with a unique name and an alias for the ROI map.
 	auto cloneSceneROI = [&](const std::string& p_name) -> LegoROI* {
-		const CompoundObject& sceneROIs = VideoManager()->Get3DManager()->GetLego3DView()->GetViewManager()->GetROIs();
-		for (CompoundObject::const_iterator it = sceneROIs.begin(); it != sceneROIs.end(); it++) {
-			LegoROI* source = (LegoROI*) *it;
-			if (!source->GetName() || SDL_strcasecmp(source->GetName(), p_name.c_str())) {
-				continue;
-			}
-
-			char uniqueName[64];
-			makeUniqueName(uniqueName, sizeof(uniqueName), "npc_scene", p_name.c_str());
-
-			LegoROI* clone = Multiplayer::DeepCloneROI(source, uniqueName);
-			if (clone) {
-				clone->SetVisibility(FALSE);
-				VideoManager()->Get3DManager()->Add(*clone);
-				m_clonedSceneROIs.push_back(clone);
-				addAlias(p_name, clone);
-			}
-			return clone;
+		LegoROI* source = FindROI(p_name.c_str());
+		if (!source && m_catalog) {
+			source = m_catalog->FindModelROI(p_name.c_str());
 		}
-		return nullptr;
+		if (!source) {
+			return nullptr;
+		}
+
+		char uniqueName[64];
+		makeUniqueName(uniqueName, sizeof(uniqueName), "npc_scene", p_name.c_str());
+
+		LegoROI* clone = Multiplayer::DeepCloneROI(source, uniqueName);
+		if (clone) {
+			clone->SetVisibility(FALSE);
+			VideoManager()->Get3DManager()->Add(*clone);
+			m_clonedSceneROIs.push_back(clone);
+			addAlias(p_name, clone);
+		}
+		return clone;
 	};
 
 	for (LegoU32 i = 0; i < numActors; i++) {

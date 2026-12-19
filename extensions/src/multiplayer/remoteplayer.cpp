@@ -31,9 +31,14 @@ using Common::IsLargeVehicle;
 static constexpr float REMOTE_SPEED_THRESHOLD = 0.01f;
 static constexpr float POSITION_LERP_FACTOR = 0.2f;
 
-RemotePlayer::RemotePlayer(uint32_t p_peerId, uint8_t p_actorId, uint8_t p_displayActorIndex)
-	: m_peerId(p_peerId), m_actorId(p_actorId), m_displayActorIndex(p_displayActorIndex), m_roi(nullptr),
-	  m_spawned(false), m_visible(false), m_targetSpeed(0.0f), m_targetVehicleType(VEHICLE_NONE),
+RemotePlayer::RemotePlayer(
+	uint32_t p_peerId,
+	uint8_t p_actorId,
+	uint8_t p_displayActorIndex,
+	const Animation::Catalog* p_catalog
+)
+	: m_peerId(p_peerId), m_catalog(p_catalog), m_actorId(p_actorId), m_displayActorIndex(p_displayActorIndex),
+	  m_roi(nullptr), m_spawned(false), m_visible(false), m_targetSpeed(0.0f), m_targetVehicleType(VEHICLE_NONE),
 	  m_targetWorldId(Multiplayer::WORLD_NOT_VISIBLE), m_lastUpdateTime(SDL_GetTicks()), m_hasReceivedUpdate(false),
 	  m_animator(Common::CharacterAnimatorConfig{
 		  /*.saveExtraAnimTransform=*/false,
@@ -354,8 +359,11 @@ void RemotePlayer::EnterVehicle(int8_t p_vehicleType)
 
 		if (!m_vehicleROI) {
 			// Fallback for hierarchical models whose root has 0 LODs
-			// and cannot be created via CreateAutoROI. Deep-clone the world's existing ROI.
-			LegoROI* source = FindROI(g_vehicleROINames[p_vehicleType]);
+			// and cannot be created via CreateAutoROI. Deep-clone the model's ROI.
+			LegoROI* source = m_catalog ? m_catalog->FindModelROI(g_vehicleROINames[p_vehicleType]) : nullptr;
+			if (!source) {
+				source = FindROI(g_vehicleROINames[p_vehicleType]);
+			}
 			if (source) {
 				m_vehicleROI = Multiplayer::DeepCloneROI(source, vehicleName);
 				if (m_vehicleROI) {

@@ -50,6 +50,7 @@ public:
 	bool IsObserverMode() const { return m_observerMode; }
 
 	void SetLoader(Loader* p_loader) { m_loader = p_loader; }
+	void SetCatalog(const Catalog* p_catalog) { m_catalog = p_catalog; }
 
 private:
 	void ComputeRebaseMatrix();
@@ -60,6 +61,7 @@ private:
 
 	// Sub-components
 	Loader* m_loader;
+	const Catalog* m_catalog;
 	AudioPlayer m_audioPlayer;
 	PhonemePlayer m_phonemePlayer;
 

@@ -124,6 +124,8 @@ public:
 	// Returns 0xFF if the world is not supported.
 	static uint8_t WorldIdToSlot(int8_t p_worldId);
 
+	LegoROI* FindModelROI(const char* p_name) const;
+
 private:
 	struct WorldAnimData {
 		int8_t worldId;

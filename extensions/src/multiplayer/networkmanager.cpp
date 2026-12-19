@@ -981,7 +981,7 @@ void NetworkManager::UpdateRemotePlayers(float p_deltaTime)
 
 RemotePlayer* NetworkManager::CreateAndSpawnPlayer(uint32_t p_peerId, uint8_t p_actorId, uint8_t p_displayActorIndex)
 {
-	auto player = std::make_unique<RemotePlayer>(p_peerId, p_actorId, p_displayActorIndex);
+	auto player = std::make_unique<RemotePlayer>(p_peerId, p_actorId, p_displayActorIndex, &m_animCatalog);
 
 	if (m_inIsleWorld) {
 		LegoWorld* world = CurrentWorld();
@@ -1835,6 +1835,7 @@ void NetworkManager::HandleAnimStartLocally(uint16_t p_animIndex, bool p_localIn
 
 	auto scenePlayer = std::make_unique<Animation::ScenePlayer>();
 	scenePlayer->SetLoader(&m_animLoader);
+	scenePlayer->SetCatalog(&m_animCatalog);
 
 	if (!observerMode) {
 		bool localIsPerformer = (localCharIndex >= 0);

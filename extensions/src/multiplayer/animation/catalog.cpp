@@ -104,7 +104,6 @@ void Catalog::Cleanup()
 	m_worldData.clear();
 
 	for (auto* roi : m_modelROIs) {
-		VideoManager()->Get3DManager()->Remove(*roi);
 		delete roi;
 	}
 	m_modelROIs.clear();
@@ -613,13 +612,12 @@ void Catalog::LoadWorldParts()
 			// Use friend access to LegoModelPresenter's private CreateROI + m_roi
 			LegoModelPresenter modelPresenter;
 			MxDSAction action;
+			action.SetLocation(Mx3DPointFloat(0.0f, 0.0f, 0.0f));
+			action.SetDirection(Mx3DPointFloat(0.0f, 0.0f, 1.0f));
+			action.SetUp(Mx3DPointFloat(0.0f, 1.0f, 0.0f));
 			modelPresenter.SetAction(&action);
 
 			if (modelPresenter.CreateROI(&chunk) == SUCCESS && modelPresenter.m_roi) {
-				// Add to 3D scene (hidden) so ScenePlayer::cloneSceneROI can find it
-				modelPresenter.m_roi->SetVisibility(FALSE);
-				VideoManager()->Get3DManager()->Add(*modelPresenter.m_roi);
-
 				// Steal the ROI to keep it alive (Destroy() just nulls m_roi)
 				m_modelROIs.push_back(modelPresenter.m_roi);
 				modelPresenter.m_roi = nullptr;
@@ -631,4 +629,19 @@ void Catalog::LoadWorldParts()
 
 	FreeModelDbWorlds(worlds, numWorlds);
 	SDL_CloseIO(wdbFile);
+}
+
+LegoROI* Catalog::FindModelROI(const char* p_name) const
+{
+	if (!p_name) {
+		return nullptr;
+	}
+
+	for (LegoROI* roi : m_modelROIs) {
+		if (roi->GetName() && !SDL_strcasecmp(roi->GetName(), p_name)) {
+			return roi;
+		}
+	}
+
+	return nullptr;
 }
