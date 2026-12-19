@@ -9,6 +9,7 @@
 
 namespace
 {
+// Upscaling everything to 44.1KHz, since we have various sample rates throughout the game.
 const ma_uint32 g_sampleRate = 44100;
 const ma_uint32 g_noSeek = 0xffffffff;
 const Uint32 g_pumpIntervalMs = 10;
@@ -25,6 +26,7 @@ bool IsEqualGuid(const GUID& p_a, const GUID& p_b)
 	return SDL_memcmp(&p_a, &p_b, sizeof(GUID)) == 0;
 }
 
+// Convert DSOUND attenutation units to linear miniaudio volume
 float VolumeToLinear(LONG p_volume)
 {
 	if (p_volume <= DSBVOLUME_MIN) {
@@ -254,6 +256,8 @@ void DirectSoundImpl::ApplyListener()
 {
 	const DS3DListenerParams& l = m_listener;
 
+	// miniaudio expects the right-handed OpenGL coordinate system, while LEGO Island
+	// uses DirectX' left-handed system. The Z-axis needs to be inverted.
 	ma_engine_listener_set_position(&m_engine, 0, l.position[0], l.position[1], -l.position[2]);
 	ma_engine_listener_set_direction(&m_engine, 0, l.front[0], l.front[1], -l.front[2]);
 	ma_engine_listener_set_world_up(&m_engine, 0, l.top[0], l.top[1], -l.top[2]);

@@ -27,8 +27,7 @@ LegoCacheSound::~LegoCacheSound()
 // FUNCTION: BETA10 0x10066498
 void LegoCacheSound::Init()
 {
-	SDL_zero(m_buffer);
-	SDL_zero(m_cacheSound);
+	m_directSoundBuffer = NULL;
 	m_data = NULL;
 	m_isPlaying = FALSE;
 	memset(&m_wfx, 0, sizeof(m_wfx));
@@ -42,53 +41,61 @@ void LegoCacheSound::Init()
 // FUNCTION: LEGO1 0x10006710
 // FUNCTION: BETA10 0x10066505
 MxResult LegoCacheSound::Create(
-	MxWavePresenter::WaveFormat& p_pwfx,
+	LPPCMWAVEFORMAT p_pwfx,
 	MxString p_mediaSrcPath,
 	MxS32 p_volume,
 	MxU8* p_data,
 	MxU32 p_dataSize
 )
 {
-	// [library:audio] These should never be null
-	assert(p_data != NULL && p_dataSize != 0);
+	assert(p_pwfx);
 
-	assert(p_pwfx.m_formatTag == g_supportedFormatTag);
-	assert(p_pwfx.m_bitsPerSample == 8 || p_pwfx.m_bitsPerSample == 16);
+	WAVEFORMATEX wfx;
+	wfx.wFormatTag = p_pwfx->wf.wFormatTag;
+	wfx.nChannels = p_pwfx->wf.nChannels;
+	wfx.nSamplesPerSec = p_pwfx->wf.nSamplesPerSec;
+	wfx.nAvgBytesPerSec = p_pwfx->wf.nAvgBytesPerSec;
+	wfx.nBlockAlign = p_pwfx->wf.nBlockAlign;
+	wfx.wBitsPerSample = p_pwfx->wBitsPerSample;
+	wfx.cbSize = 0;
 
-	CopyData(p_data, p_dataSize);
+	DSBUFFERDESC desc;
+	memset(&desc, 0, sizeof(desc));
+	desc.dwSize = sizeof(desc);
 
-	ma_format format = p_pwfx.m_bitsPerSample == 16 ? ma_format_s16 : ma_format_u8;
-	ma_uint32 bytesPerFrame = ma_get_bytes_per_frame(format, p_pwfx.m_channels);
-	ma_uint32 bufferSizeInFrames = p_dataSize / bytesPerFrame;
-	ma_audio_buffer_config config =
-		ma_audio_buffer_config_init(format, p_pwfx.m_channels, bufferSizeInFrames, m_data, NULL);
-	config.sampleRate = p_pwfx.m_samplesPerSec;
-
-	if (m_buffer.Init(ma_audio_buffer_init, &config) != MA_SUCCESS) {
-		return FAILURE;
+	if (MxOmni::IsSound3D()) {
+		desc.dwFlags =
+			DSBCAPS_STATIC | DSBCAPS_LOCSOFTWARE | DSBCAPS_CTRL3D | DSBCAPS_CTRLFREQUENCY | DSBCAPS_CTRLVOLUME;
+	}
+	else {
+		desc.dwFlags = DSBCAPS_STATIC | DSBCAPS_CTRLFREQUENCY | DSBCAPS_CTRLPAN | DSBCAPS_CTRLVOLUME;
 	}
 
-	if (m_cacheSound.Init(
-			ma_sound_init_from_data_source,
-			SoundManager()->GetEngine(),
-			&m_buffer,
-			MxOmni::IsSound3D() ? 0 : MA_SOUND_FLAG_NO_SPATIALIZATION,
-			nullptr
-		) != MA_SUCCESS) {
+	desc.dwBufferBytes = p_dataSize;
+	desc.lpwfxFormat = &wfx;
+
+	if (SoundManager()->GetDirectSound()->CreateSoundBuffer(&desc, &m_directSoundBuffer, NULL) != DS_OK) {
 		return FAILURE;
 	}
 
 	m_volume = p_volume;
 
 	MxS32 volume = m_volume * SoundManager()->GetVolume() / 100;
-	ma_sound_set_volume(m_cacheSound, SoundManager()->GetAttenuation(volume));
+	MxS32 attenuation = SoundManager()->GetAttenuation(volume);
+	m_directSoundBuffer->SetVolume(attenuation);
 
-	if (m_sound.Create(m_cacheSound, NULL, m_volume) != SUCCESS) {
+	if (m_sound.Create(m_directSoundBuffer, NULL, m_volume) != SUCCESS) {
+		m_directSoundBuffer->Release();
+		m_directSoundBuffer = NULL;
 		return FAILURE;
 	}
 
+	if (p_data != NULL && p_dataSize != 0) {
+		CopyData(p_data, p_dataSize);
+	}
+
 	m_name = GetBaseFilename(p_mediaSrcPath);
-	m_wfx = p_pwfx;
+	m_wfx = *p_pwfx;
 	return SUCCESS;
 }
 
@@ -109,8 +116,11 @@ void LegoCacheSound::CopyData(MxU8* p_data, MxU32 p_dataSize)
 // FUNCTION: BETA10 0x1006685b
 void LegoCacheSound::Destroy()
 {
-	m_cacheSound.Destroy(ma_sound_uninit);
-	m_buffer.Destroy(ma_audio_buffer_uninit);
+	if (m_directSoundBuffer) {
+		m_directSoundBuffer->Stop();
+		m_directSoundBuffer->Release();
+		m_directSoundBuffer = NULL;
+	}
 
 	delete[] m_data;
 	Init();
@@ -123,7 +133,7 @@ LegoCacheSound* LegoCacheSound::Clone()
 	LegoCacheSound* pnew = new LegoCacheSound();
 	assert(pnew);
 
-	MxResult result = pnew->Create(m_wfx, m_name, m_volume, m_data, m_dataSize);
+	MxResult result = pnew->Create(&m_wfx, m_name, m_volume, m_data, m_dataSize);
 	if (result == SUCCESS) {
 		return pnew;
 	}
@@ -137,25 +147,52 @@ LegoCacheSound* LegoCacheSound::Clone()
 // FUNCTION: BETA10 0x10066a23
 MxResult LegoCacheSound::Play(const char* p_name, MxBool p_looping)
 {
+	assert(m_directSoundBuffer);
+
 	if (m_data == NULL || m_dataSize == 0) {
 		return FAILURE;
 	}
 
 	m_suspended = FALSE;
-	m_sound.SetPositionSource(m_cacheSound, p_name);
+	m_sound.SetPositionSource(m_directSoundBuffer, p_name);
 
 	if (p_name != NULL) {
 		m_playingName = p_name;
 	}
 
-	if (ma_sound_seek_to_pcm_frame(m_cacheSound, 0) != MA_SUCCESS) {
-		return FAILURE;
+	DWORD dwStatus;
+	m_directSoundBuffer->GetStatus(&dwStatus);
+
+	if (dwStatus == DSBSTATUS_BUFFERLOST) {
+		m_directSoundBuffer->Restore();
+		m_directSoundBuffer->GetStatus(&dwStatus);
 	}
 
-	ma_sound_set_looping(m_cacheSound, p_looping);
+	if (dwStatus != DSBSTATUS_BUFFERLOST) {
+		LPVOID pvAudioPtr1, pvAudioPtr2;
+		DWORD dwAudioBytes1, dwAudioBytes2;
 
-	if (ma_sound_start(m_cacheSound) != MA_SUCCESS) {
-		return FAILURE;
+		if (m_directSoundBuffer->Lock(0, m_dataSize, &pvAudioPtr1, &dwAudioBytes1, &pvAudioPtr2, &dwAudioBytes2, 0) ==
+			DS_OK) {
+			memcpy(pvAudioPtr1, m_data, dwAudioBytes1);
+
+			if (dwAudioBytes2 != 0) {
+				memcpy(pvAudioPtr2, m_data + dwAudioBytes1, dwAudioBytes2);
+			}
+
+			DWORD sts = m_directSoundBuffer->Unlock(pvAudioPtr1, dwAudioBytes1, pvAudioPtr2, dwAudioBytes2);
+			assert(!sts);
+			m_directSoundBuffer->SetCurrentPosition(0);
+			if (m_directSoundBuffer->Play(0, 0, p_looping)) {
+				assert(0);
+			}
+		}
+		else {
+			assert(0);
+		}
+	}
+	else {
+		assert(0);
 	}
 
 	if (p_looping == FALSE) {
@@ -174,7 +211,12 @@ MxResult LegoCacheSound::Play(const char* p_name, MxBool p_looping)
 // FUNCTION: BETA10 0x10066ca3
 void LegoCacheSound::Stop()
 {
-	ma_sound_stop(m_cacheSound);
+	DWORD dwStatus;
+	m_directSoundBuffer->GetStatus(&dwStatus);
+
+	if (dwStatus) {
+		m_directSoundBuffer->Stop();
+	}
 
 	m_isPlaying = FALSE;
 	m_suspended = FALSE;
@@ -190,16 +232,19 @@ void LegoCacheSound::Stop()
 void LegoCacheSound::UpdatePlayback()
 {
 	if (!m_looping) {
+		DWORD dwStatus;
+		m_directSoundBuffer->GetStatus(&dwStatus);
+
 		if (m_justStarted) {
-			if (!ma_sound_is_playing(m_cacheSound)) {
+			if (dwStatus == 0) {
 				return;
 			}
 
 			m_justStarted = FALSE;
 		}
 
-		if (!ma_sound_is_playing(m_cacheSound)) {
-			ma_sound_stop(m_cacheSound);
+		if (dwStatus == 0) {
+			m_directSoundBuffer->Stop();
 			m_sound.Reset();
 			if (m_playingName.GetLength() != 0) {
 				m_playingName = "";
@@ -215,14 +260,14 @@ void LegoCacheSound::UpdatePlayback()
 	}
 
 	if (!m_muted) {
-		if (!m_sound.UpdatePosition(m_cacheSound)) {
+		if (!m_sound.UpdatePosition(m_directSoundBuffer)) {
 			if (!m_suspended) {
-				ma_sound_stop(m_cacheSound);
+				m_directSoundBuffer->Stop();
 				m_suspended = TRUE;
 			}
 		}
 		else if (m_suspended) {
-			ma_sound_start(m_cacheSound);
+			m_directSoundBuffer->Play(0, 0, m_looping);
 			m_suspended = FALSE;
 		}
 	}
@@ -248,11 +293,12 @@ void LegoCacheSound::MuteSilence(MxBool p_muted)
 		m_muted = p_muted;
 
 		if (m_muted) {
-			ma_sound_set_volume(m_cacheSound, ma_volume_db_to_linear(-3000.0f / 100.0f));
+			m_directSoundBuffer->SetVolume(-3000);
 		}
 		else {
 			MxS32 volume = m_volume * SoundManager()->GetVolume() / 100;
-			ma_sound_set_volume(m_cacheSound, SoundManager()->GetAttenuation(volume));
+			MxS32 attenuation = SoundManager()->GetAttenuation(volume);
+			m_directSoundBuffer->SetVolume(attenuation);
 		}
 	}
 }
@@ -265,12 +311,24 @@ void LegoCacheSound::MuteStop(MxBool p_muted)
 		m_muted = p_muted;
 
 		if (m_muted) {
-			ma_sound_stop(m_cacheSound);
+			m_directSoundBuffer->Stop();
 		}
 		else {
-			ma_sound_start(m_cacheSound);
+			m_directSoundBuffer->Play(0, 0, m_looping);
 		}
 	}
+}
+
+// FUNCTION: BETA10 0x10066f4d
+MxResult LegoCacheSound::GetFrequency(LPDWORD p_freq)
+{
+	return m_directSoundBuffer->GetFrequency(p_freq);
+}
+
+// FUNCTION: BETA10 0x10066f7b
+MxResult LegoCacheSound::SetFrequency(DWORD p_freq)
+{
+	return m_directSoundBuffer->SetFrequency(p_freq);
 }
 
 // FUNCTION: BETA10 0x10066fa9

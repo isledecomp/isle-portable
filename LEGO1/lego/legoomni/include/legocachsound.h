@@ -6,7 +6,6 @@
 #include "lego3dsound.h"
 #include "mxcore.h"
 #include "mxstring.h"
-#include "mxwavepresenter.h"
 
 // VTABLE: LEGO1 0x100d4718
 // VTABLE: BETA10 0x101bb6f0
@@ -32,7 +31,7 @@ public:
 	}
 
 	virtual MxResult Create(
-		MxWavePresenter::WaveFormat& p_pwfx,
+		LPPCMWAVEFORMAT p_pwfx,
 		MxString p_mediaSrcPath,
 		MxS32 p_volume,
 		MxU8* p_data,
@@ -51,6 +50,8 @@ public:
 	void SetDistance(MxS32 p_min, MxS32 p_max);
 	void MuteSilence(MxBool p_muted);
 	void MuteStop(MxBool p_mute);
+	MxResult GetFrequency(LPDWORD p_freq);
+	MxResult SetFrequency(DWORD p_freq);
 	LegoCacheSound& operator=(LegoCacheSound& p_sound);
 	void CopyFrom(LegoCacheSound& p_sound);
 
@@ -59,31 +60,26 @@ public:
 	// LegoCacheSound::`scalar deleting destructor'
 
 private:
-	friend class Multiplayer::Animation::AudioPlayer;
 	friend class Multiplayer::NetworkManager;
 
 	void Init();
 	void CopyData(MxU8* p_data, MxU32 p_dataSize);
 	MxString GetBaseFilename(MxString& p_path);
 
-	// [library:audio] WAVE_FORMAT_PCM (audio in .SI files only used this format)
-	static const MxU32 g_supportedFormatTag = 1;
-
-	MxMiniaudio<ma_audio_buffer> m_buffer;
-	MxMiniaudio<ma_sound> m_cacheSound;
-	undefined m_unk0x0c[4];            // 0x0c
-	Lego3DSound m_sound;               // 0x10
-	MxU8* m_data;                      // 0x40
-	MxU32 m_dataSize;                  // 0x44
-	MxString m_name;                   // 0x48
-	MxBool m_isPlaying;                // 0x58
-	MxWavePresenter::WaveFormat m_wfx; // 0x59
-	MxBool m_looping;                  // 0x69
-	MxBool m_suspended;                // 0x6a
-	MxS32 m_volume;                    // 0x6c
-	MxBool m_justStarted;              // 0x70
-	MxString m_playingName;            // 0x74
-	MxBool m_muted;                    // 0x84
+	LPDIRECTSOUNDBUFFER m_directSoundBuffer; // 0x08
+	undefined m_unk0x0c[4];                  // 0x0c
+	Lego3DSound m_sound;                     // 0x10
+	MxU8* m_data;                            // 0x40
+	MxU32 m_dataSize;                        // 0x44
+	MxString m_name;                         // 0x48
+	MxBool m_isPlaying;                      // 0x58
+	PCMWAVEFORMAT m_wfx;                     // 0x59
+	MxBool m_looping;                        // 0x69
+	MxBool m_suspended;                      // 0x6a
+	MxS32 m_volume;                          // 0x6c
+	MxBool m_justStarted;                    // 0x70
+	MxString m_playingName;                  // 0x74
+	MxBool m_muted;                          // 0x84
 };
 
 #endif // LEGOCACHSOUND_H

@@ -1176,7 +1176,8 @@ void NetworkManager::HandleHorn(const HornMsg& p_msg)
 {
 	// Sweep finished horn sounds
 	for (auto it = m_activeHorns.begin(); it != m_activeHorns.end();) {
-		if (!ma_sound_is_playing((*it)->m_cacheSound)) {
+		DWORD status;
+		if ((*it)->m_directSoundBuffer->GetStatus(&status) != DS_OK || !(status & DSBSTATUS_PLAYING)) {
 			(*it)->Stop();
 			delete *it;
 			it = m_activeHorns.erase(it);
@@ -1207,7 +1208,6 @@ void NetworkManager::HandleHorn(const HornMsg& p_msg)
 
 	LegoCacheSound* horn = m_hornTemplates[templateIdx]->Clone();
 	if (horn) {
-		ma_sound_set_doppler_factor(horn->m_cacheSound, 0);
 		horn->Play(it->second->GetUniqueName(), FALSE);
 		m_activeHorns.push_back(horn);
 	}
@@ -1226,8 +1226,8 @@ void NetworkManager::PreloadHornSounds()
 		LegoCacheSound* sound = new LegoCacheSound();
 		MxString mediaSrcPath(track->mediaSrcPath.c_str());
 		MxWavePresenter::WaveFormat format = track->format;
-		if (sound->Create(format, mediaSrcPath, track->volume, track->pcmData, track->pcmDataSize) == SUCCESS) {
-			ma_sound_set_doppler_factor(sound->m_cacheSound, 0);
+		if (sound->Create(&format.m_pcmWaveFormat, mediaSrcPath, track->volume, track->pcmData, track->pcmDataSize) ==
+			SUCCESS) {
 			m_hornTemplates[i] = sound;
 		}
 		else {
