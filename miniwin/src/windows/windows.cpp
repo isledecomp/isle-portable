@@ -5,6 +5,10 @@
 #include <cassert>
 #include <vector>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 ULONG IUnknown::AddRef()
 {
 	assert(m_refCount > 0);
@@ -486,4 +490,33 @@ DWORD WINAPI GetFileSize(HANDLE hFile, LPDWORD lpFileSizeHigh)
 void Miniwin_SetPathMapper(void (*p_mapper)(char* p_path))
 {
 	g_pathMapper = p_mapper;
+}
+
+int WINAPI MessageBoxA(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType)
+{
+	if (!lpCaption) {
+		lpCaption = "Error";
+	}
+
+// SDL will not put the message box on the main thread by default.
+// See: https://github.com/libsdl-org/SDL/issues/12943
+#ifdef __EMSCRIPTEN__
+	MAIN_THREAD_EM_ASM({alert(UTF8ToString($0) + "\n\n" + UTF8ToString($1))}, lpCaption, lpText);
+	return IDOK;
+#else
+	SDL_MessageBoxFlags flags;
+	switch (uType & MB_ICONMASK) {
+	case MB_ICONERROR:
+		flags = SDL_MESSAGEBOX_ERROR;
+		break;
+	case MB_ICONWARNING:
+		flags = SDL_MESSAGEBOX_WARNING;
+		break;
+	default:
+		flags = SDL_MESSAGEBOX_INFORMATION;
+		break;
+	}
+
+	return SDL_ShowSimpleMessageBox(flags, lpCaption, lpText, (SDL_Window*) hWnd) ? IDOK : 0;
+#endif
 }

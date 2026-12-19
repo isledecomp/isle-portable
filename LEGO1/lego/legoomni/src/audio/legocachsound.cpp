@@ -351,6 +351,7 @@ LegoCacheSound& LegoCacheSound::operator=(LegoCacheSound& p_sound)
 // FUNCTION: BETA10 0x1006709d
 void LegoCacheSound::CopyFrom(LegoCacheSound& p_sound)
 {
+	MessageBox(NULL, "don't know how to copy DirectSoundBuffer", NULL, MB_OK);
 	assert(0);
 }
 

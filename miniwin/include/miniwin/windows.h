@@ -167,6 +167,13 @@
 
 #define MAXLONG 0x7fffffff
 
+#define MB_OK 0x00000000L
+#define MB_ICONERROR 0x00000010L
+#define MB_ICONWARNING 0x00000030L
+#define MB_ICONINFORMATION 0x00000040L
+#define MB_ICONMASK 0x000000F0L
+#define IDOK 1
+
 #define HFILE_ERROR ((HFILE) -1)
 #define INVALID_FILE_SIZE ((DWORD) 0xFFFFFFFF)
 #define OF_READ 0x00000000
@@ -467,5 +474,8 @@ SHORT GetAsyncKeyState(int vKey);
 BOOL Miniwin_TranslateEvent(const SDL_Event* p_event, LPMSG p_msg);
 
 void Miniwin_KillTimers();
+
+int WINAPI MessageBoxA(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType);
+#define MessageBox MessageBoxA
 
 #include "miniwin/mmsystem.h"

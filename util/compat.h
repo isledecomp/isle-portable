@@ -16,16 +16,6 @@
 #include "miniwin/crt.h"
 #endif
 
-// SDL will not put the message box on the main thread by default.
-// See: https://github.com/libsdl-org/SDL/issues/12943
-#ifdef __EMSCRIPTEN__
-#define Any_ShowSimpleMessageBox Emscripten_ShowSimpleMessageBox
-#elif defined(__vita__)
-#define Any_ShowSimpleMessageBox Vita_ShowSimpleMessageBox
-#else
-#define Any_ShowSimpleMessageBox SDL_ShowSimpleMessageBox
-#endif
-
 template <class... Ts>
 struct overloaded : Ts... {
 	using Ts::operator()...;
