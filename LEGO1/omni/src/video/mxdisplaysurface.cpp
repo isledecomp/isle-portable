@@ -603,49 +603,118 @@ void MxDisplaySurface::VTable0x30(
 	colorKey.dwColorSpaceLowValue = colorKey.dwColorSpaceHighValue = 0;
 	tempSurface->SetColorKey(DDCKEY_SRCBLT, &colorKey);
 
-	DDSURFACEDESC tempDesc;
-	memset(&tempDesc, 0, sizeof(tempDesc));
-	tempDesc.dwSize = sizeof(tempDesc);
+	memset(&ddsd, 0, sizeof(ddsd));
+	ddsd.dwSize = sizeof(ddsd);
 
-	if (tempSurface->Lock(NULL, &tempDesc, DDLOCK_WAIT | DDLOCK_WRITEONLY, NULL) != DD_OK) {
+	if (tempSurface->Lock(NULL, &ddsd, DDLOCK_WAIT | DDLOCK_WRITEONLY, NULL) != DD_OK) {
 		tempSurface->Release();
 		return;
 	}
 
 	MxU8* data = p_bitmap->GetStart(p_left, p_top);
 
-	MxS32 bytesPerPixel = tempDesc.ddpfPixelFormat.dwRGBBitCount / 8;
-	MxU8* surface = (MxU8*) tempDesc.lpSurface;
+	switch (ddsd.ddpfPixelFormat.dwRGBBitCount) {
+	case 8: {
+		MxU8* surface = (MxU8*) ddsd.lpSurface;
+		if (p_RLE) {
+			MxS32 size = p_bitmap->GetBmiHeader()->biSizeImage;
+			DrawTransparentRLE(data, surface, size, p_width, p_height, ddsd.lPitch, 8);
+		}
+		else {
+			MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
 
-	if (p_RLE) {
-		MxS32 size = p_bitmap->GetBmiHeader()->biSizeImage;
-		DrawTransparentRLE(data, surface, size, p_width, p_height, tempDesc.lPitch, bytesPerPixel * 8);
-	}
-	else {
-		MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
-		MxLong length = -bytesPerPixel * p_width + tempDesc.lPitch;
-
-		for (MxS32 i = 0; i < p_height; i++) {
-			for (MxS32 j = 0; j < p_width; j++) {
-				if (*data != 0) {
-					switch (bytesPerPixel) {
-					case 1:
+			MxLong length = -p_width + ddsd.lPitch;
+			for (MxS32 i = 0; i < p_height; i++) {
+				for (MxS32 j = 0; p_width > j; j++) {
+					if (*data != 0) {
 						*surface = *data;
-						break;
-					case 2:
-						*(MxU16*) surface = m_16bitPal[*data];
-						break;
-					default:
-						*(MxU32*) surface = m_32bitPal[*data];
-						break;
 					}
+
+					data++;
+					surface++;
 				}
-				data++;
-				surface += bytesPerPixel;
+
+				data += stride;
+				surface += length;
 			}
+		}
+		break;
+	}
+	case 16: {
+		MxU8* surface = (MxU8*) ddsd.lpSurface;
+		if (p_RLE) {
+			MxS32 size = p_bitmap->GetBmiHeader()->biSizeImage;
+			DrawTransparentRLE(data, surface, size, p_width, p_height, ddsd.lPitch, 16);
+		}
+		else {
+			MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
+
+			MxLong length = -2 * p_width + ddsd.lPitch;
+			MxS32 j;
+			for (MxS32 i = 0; i < p_height; i++) {
+				for (j = 0; p_width > j; j++) {
+					if (*data != 0) {
+						*(MxU16*) surface = m_16bitPal[*data];
+					}
+
+					data++;
+					surface += 2;
+				}
+
+				data += stride;
+				surface += length;
+			}
+		}
+		break;
+	}
+	case 32: {
+		MxU8* surface = (MxU8*) ddsd.lpSurface;
+		MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
+
+		MxLong length = -4 * p_width + ddsd.lPitch;
+		MxS32 j;
+		for (MxS32 i = 0; i < p_height; i++) {
+			for (j = 0; p_width > j; j++) {
+				if (*data != 0) {
+					*(MxU32*) surface = m_32bitPal[*data];
+				}
+
+				data++;
+				surface += 4;
+			}
+
 			data += stride;
 			surface += length;
 		}
+		break;
+	}
+	case 24: {
+		if (m_32bitPal == NULL) {
+			break;
+		}
+
+		MxU8* surface = (MxU8*) ddsd.lpSurface;
+		MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
+
+		MxLong length = -3 * p_width + ddsd.lPitch;
+		for (MxS32 i = 0; i < p_height; i++) {
+			for (MxS32 j = 0; p_width > j; j++) {
+				MxU32 pixel = *data != 0 ? m_32bitPal[*data] : 0;
+				surface[0] = (MxU8) pixel;
+				surface[1] = (MxU8) (pixel >> 8);
+				surface[2] = (MxU8) (pixel >> 16);
+
+				data++;
+				surface += 3;
+			}
+
+			data += stride;
+			surface += length;
+		}
+		break;
+	}
+	default:
+		break;
 	}
 
 	tempSurface->Unlock(NULL);
@@ -1037,83 +1106,141 @@ LPDIRECTDRAWSURFACE MxDisplaySurface::VTable0x44(
 		}
 		else {
 			MxU8* bitmapSrcPtr = p_bitmap->GetStart(0, 0);
+			MxU16* surfaceData = (MxU16*) ddsd.lpSurface;
 			MxLong widthNormal = p_bitmap->GetBmiWidth();
 			MxLong heightAbs = p_bitmap->GetBmiHeightAbs();
 
 			MxLong newPitch = ddsd.lPitch;
-			MxS32 rowSeek = p_bitmap->AlignToFourByte(widthNormal);
+			MxS32 rowSeek = p_bitmap->AlignToFourByte(p_bitmap->GetBmiWidth());
 			if (!p_bitmap->IsTopDown()) {
 				rowSeek *= -1;
 			}
 
-			MxS32 bytesPerPixel = ddsd.ddpfPixelFormat.dwRGBBitCount / 8;
+			switch (ddsd.ddpfPixelFormat.dwRGBBitCount) {
+			case 8: {
+				for (MxS32 y = 0; y < heightAbs; y++) {
+					memcpy(surfaceData, bitmapSrcPtr, widthNormal);
+					bitmapSrcPtr += rowSeek;
+					surfaceData = (MxU16*) ((MxU8*) surfaceData + newPitch);
+				}
 
-			if (bytesPerPixel != 1) {
-				if ((bytesPerPixel == 2 && m_16bitPal == NULL) || (bytesPerPixel != 2 && m_32bitPal == NULL)) {
+				surface->Unlock(ddsd.lpSurface);
+
+				if (p_transparent && surface) {
+					DDCOLORKEY key;
+					key.dwColorSpaceLowValue = key.dwColorSpaceHighValue = 0;
+					surface->SetColorKey(DDCKEY_SRCBLT, &key);
+				}
+				break;
+			}
+			case 16: {
+				if (m_16bitPal == NULL) {
 					goto error;
 				}
-			}
 
-			MxU32 transparentColor;
-			switch (bytesPerPixel) {
-			case 1:
-				transparentColor = 0;
-				break;
-			case 2:
-				transparentColor = RGB555_CREATE(0x1f, 0, 0x1f);
-				break;
-			default:
-				transparentColor = RGB8888_CREATE(0, 0, 0, 0);
-				break;
-			}
+				rowSeek -= widthNormal;
+				newPitch -= 2 * widthNormal;
 
-			MxU8* surfacePtr = (MxU8*) ddsd.lpSurface;
-			MxS32 pixelSize = bytesPerPixel;
-			MxS32 adjustedRowSeek = rowSeek - widthNormal;
-			MxS32 adjustedPitch = newPitch - pixelSize * widthNormal;
+				if (p_transparent) {
+					for (MxS32 y = 0; y < heightAbs; y++) {
+						for (MxS32 x = 0; x < widthNormal; x++) {
+							if (*bitmapSrcPtr == 0) {
+								*surfaceData = RGB555_CREATE(0x1f, 0, 0x1f);
+							}
+							else {
+								*surfaceData = m_16bitPal[*bitmapSrcPtr];
+							}
 
-			for (MxS32 y = 0; y < heightAbs; y++) {
-				for (MxS32 x = 0; x < widthNormal; x++) {
-					switch (bytesPerPixel) {
-					case 1: {
-						// For 8-bit, just copy the pixel directly
-						*surfacePtr = *bitmapSrcPtr;
-						break;
-					}
-					case 2: {
-						MxU16* surfaceData16 = (MxU16*) surfacePtr;
-						if (p_transparent && *bitmapSrcPtr == 0) {
-							*surfaceData16 = transparentColor;
+							bitmapSrcPtr++;
+							surfaceData++;
 						}
-						else {
-							*surfaceData16 = m_16bitPal[*bitmapSrcPtr];
-						}
-						break;
+
+						bitmapSrcPtr += rowSeek;
+						surfaceData = (MxU16*) ((MxU8*) surfaceData + newPitch);
 					}
-					default: {
-						MxU32* surfaceData32 = (MxU32*) surfacePtr;
+
+					DDCOLORKEY key;
+					key.dwColorSpaceLowValue = key.dwColorSpaceHighValue = RGB555_CREATE(0x1f, 0, 0x1f);
+					surface->SetColorKey(DDCKEY_SRCBLT, &key);
+				}
+				else {
+					for (MxS32 y = 0; y < heightAbs; y++) {
+						for (MxS32 x = 0; x < widthNormal; x++) {
+							*surfaceData++ = m_16bitPal[*bitmapSrcPtr++];
+						}
+
+						bitmapSrcPtr += rowSeek;
+						surfaceData = (MxU16*) ((MxU8*) surfaceData + newPitch);
+					}
+				}
+
+				surface->Unlock(ddsd.lpSurface);
+				break;
+			}
+			case 32: {
+				if (m_32bitPal == NULL) {
+					goto error;
+				}
+
+				MxU32* surfaceData32 = (MxU32*) ddsd.lpSurface;
+				rowSeek -= widthNormal;
+				newPitch -= 4 * widthNormal;
+
+				for (MxS32 y = 0; y < heightAbs; y++) {
+					for (MxS32 x = 0; x < widthNormal; x++) {
 						if (p_transparent && *bitmapSrcPtr == 0) {
-							*surfaceData32 = transparentColor;
+							*surfaceData32 = RGB8888_CREATE(0, 0, 0, 0);
 						}
 						else {
 							*surfaceData32 = m_32bitPal[*bitmapSrcPtr];
 						}
-						break;
+
+						bitmapSrcPtr++;
+						surfaceData32++;
 					}
-					}
-					bitmapSrcPtr++;
-					surfacePtr += pixelSize;
+
+					bitmapSrcPtr += rowSeek;
+					surfaceData32 = (MxU32*) ((MxU8*) surfaceData32 + newPitch);
 				}
-				bitmapSrcPtr += adjustedRowSeek;
-				surfacePtr += adjustedPitch;
+
+				surface->Unlock(ddsd.lpSurface);
+				break;
 			}
+			case 24: {
+				if (m_32bitPal == NULL) {
+					goto error;
+				}
 
-			surface->Unlock(ddsd.lpSurface);
+				MxU8* surfaceData24 = (MxU8*) ddsd.lpSurface;
+				rowSeek -= widthNormal;
+				newPitch -= 3 * widthNormal;
 
-			if (p_transparent && surface && bytesPerPixel != 4) {
-				DDCOLORKEY key;
-				key.dwColorSpaceLowValue = key.dwColorSpaceHighValue = transparentColor;
-				surface->SetColorKey(DDCKEY_SRCBLT, &key);
+				for (MxS32 y = 0; y < heightAbs; y++) {
+					for (MxS32 x = 0; x < widthNormal; x++) {
+						MxU32 pixel = p_transparent && *bitmapSrcPtr == 0 ? 0 : m_32bitPal[*bitmapSrcPtr];
+						surfaceData24[0] = (MxU8) pixel;
+						surfaceData24[1] = (MxU8) (pixel >> 8);
+						surfaceData24[2] = (MxU8) (pixel >> 16);
+
+						bitmapSrcPtr++;
+						surfaceData24 += 3;
+					}
+
+					bitmapSrcPtr += rowSeek;
+					surfaceData24 += newPitch;
+				}
+
+				surface->Unlock(ddsd.lpSurface);
+
+				if (p_transparent) {
+					DDCOLORKEY key;
+					key.dwColorSpaceLowValue = key.dwColorSpaceHighValue = 0;
+					surface->SetColorKey(DDCKEY_SRCBLT, &key);
+				}
+				break;
+			}
+			default:
+				surface->Unlock(ddsd.lpSurface);
 			}
 		}
 	}
@@ -1287,61 +1414,165 @@ void MxDisplaySurface::VTable0x24(
 		p_bottom *= 2;
 		p_right *= 2;
 
-		MxS32 bytesPerPixel = m_surfaceDesc.ddpfPixelFormat.dwRGBBitCount / 8;
-		MxU8* surface = (MxU8*) p_desc->lpSurface + bytesPerPixel * p_right + (p_bottom * p_desc->lPitch);
+		switch (m_surfaceDesc.ddpfPixelFormat.dwRGBBitCount) {
+		case 8: {
+			MxU8* surface = (MxU8*) p_desc->lpSurface + p_right + (p_bottom * p_desc->lPitch);
+			MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
 
-		MxLong srcSkip = GetAdjustedStride(p_bitmap) - p_width;
-		MxLong destSkip = p_desc->lPitch - 2 * bytesPerPixel * p_width;
-		MxS32 copyWidth = 2 * bytesPerPixel * p_width;
+			MxLong length = -2 * p_width + p_desc->lPitch;
+			MxS32 i;
+			while (p_height--) {
+				MxU8* surfaceBefore = surface;
 
-		while (p_height--) {
-			MxU8* surfaceBefore = surface;
+				for (i = 0; p_width > i; i++) {
+					*surface++ = *data;
+					*surface++ = *data++;
+				}
 
-			for (MxS32 x = 0; x < p_width; x++) {
-				if (bytesPerPixel == 1) {
-					surface[0] = surface[1] = *data;
-				}
-				else if (bytesPerPixel == 2) {
-					MxU16 val = m_16bitPal[*data];
-					((MxU16*) surface)[0] = ((MxU16*) surface)[1] = val;
-				}
-				else {
-					MxU32 val = m_32bitPal[*data];
-					((MxU32*) surface)[0] = ((MxU32*) surface)[1] = val;
-				}
-				surface += bytesPerPixel * 2;
-				data++;
+				data += stride;
+				surface += length;
+
+				memcpy(surface, surfaceBefore, 2 * p_width);
+				surface += p_desc->lPitch;
 			}
+			break;
+		}
+		case 16: {
+			MxU8* surface = (MxU8*) p_desc->lpSurface + (2 * p_right) + (p_bottom * p_desc->lPitch);
+			MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
 
-			data += srcSkip;
-			surface += destSkip;
+			MxS32 length = -4 * p_width + p_desc->lPitch;
+			MxS32 height = p_height;
+			MxS32 width = p_width;
+			MxU16* p16bitPal = m_16bitPal;
 
-			memcpy(surface, surfaceBefore, copyWidth);
-			surface += p_desc->lPitch;
+			MxU16 element;
+			MxS32 i;
+			if (!stride && !length) {
+				while (height--) {
+					MxU8* surfaceBefore = surface;
+
+					for (i = 0; i < width; i++) {
+						element = p16bitPal[*data];
+						*(MxU16*) surface = element;
+						surface += 2;
+						*(MxU16*) surface = element;
+
+						data++;
+						surface += 2;
+					}
+
+					memcpy(surface, surfaceBefore, width * 4);
+					surface += p_desc->lPitch;
+				}
+			}
+			else {
+				while (height--) {
+					MxU8* surfaceBefore = surface;
+
+					for (i = 0; i < width; i++) {
+						element = p16bitPal[*data];
+						*(MxU16*) surface = element;
+						surface += 2;
+						*(MxU16*) surface = element;
+
+						data++;
+						surface += 2;
+					}
+
+					data += stride;
+					surface += length;
+
+					memcpy(surface, surfaceBefore, p_width * 4);
+					surface += p_desc->lPitch;
+				}
+			}
+			break;
+		}
+		case 32: {
+			MxU8* surface = (MxU8*) p_desc->lpSurface + (4 * p_right) + (p_bottom * p_desc->lPitch);
+			MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
+
+			MxS32 length = -8 * p_width + p_desc->lPitch;
+			MxS32 height = p_height;
+			MxS32 width = p_width;
+			MxU32* p32bitPal = m_32bitPal;
+
+			MxU32 element;
+			MxS32 i;
+			while (height--) {
+				MxU8* surfaceBefore = surface;
+
+				for (i = 0; i < width; i++) {
+					element = p32bitPal[*data];
+					*(MxU32*) surface = element;
+					surface += 4;
+					*(MxU32*) surface = element;
+
+					data++;
+					surface += 4;
+				}
+
+				data += stride;
+				surface += length;
+
+				memcpy(surface, surfaceBefore, width * 8);
+				surface += p_desc->lPitch;
+			}
+			break;
+		}
+		default:
+			break;
 		}
 	}
 	else {
-		MxS32 bytesPerPixel = m_surfaceDesc.ddpfPixelFormat.dwRGBBitCount / 8;
-		MxU8* surface = (MxU8*) p_desc->lpSurface + bytesPerPixel * p_right + (p_bottom * p_desc->lPitch);
+		switch (m_surfaceDesc.ddpfPixelFormat.dwRGBBitCount) {
+		case 8: {
+			MxU8* surface = (MxU8*) p_desc->lpSurface + p_right + (p_bottom * p_desc->lPitch);
+			MxLong stride = GetAdjustedStride(p_bitmap);
 
-		MxLong srcSkip = GetAdjustedStride(p_bitmap) - p_width;
-		MxLong destSkip = p_desc->lPitch - bytesPerPixel * p_width;
-
-		for (MxS32 y = 0; y < p_height; y++) {
-			for (MxS32 x = 0; x < p_width; x++) {
-				if (bytesPerPixel == 1) {
-					*surface = *data++;
-				}
-				else if (bytesPerPixel == 2) {
-					*(MxU16*) surface = m_16bitPal[*data++];
-				}
-				else {
-					*(MxU32*) surface = m_32bitPal[*data++];
-				}
-				surface += bytesPerPixel;
+			MxLong length = p_desc->lPitch;
+			while (p_height--) {
+				memcpy(surface, data, p_width);
+				data += stride;
+				surface += length;
 			}
-			data += srcSkip;
-			surface += destSkip;
+			break;
+		}
+		case 16: {
+			MxU8* surface = (MxU8*) p_desc->lpSurface + (2 * p_right) + (p_bottom * p_desc->lPitch);
+			MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
+
+			MxLong length = -2 * p_width + p_desc->lPitch;
+			for (MxS32 i = 0; i < p_height; i++) {
+				for (MxS32 j = 0; j < p_width; j++) {
+					*(MxU16*) surface = m_16bitPal[*data++];
+					surface += 2;
+				}
+
+				data += stride;
+				surface += length;
+			}
+			break;
+		}
+		case 32: {
+			MxU8* surface = (MxU8*) p_desc->lpSurface + (4 * p_right) + (p_bottom * p_desc->lPitch);
+			MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
+
+			MxLong length = -4 * p_width + p_desc->lPitch;
+			for (MxS32 i = 0; i < p_height; i++) {
+				for (MxS32 j = 0; j < p_width; j++) {
+					*(MxU32*) surface = m_32bitPal[*data++];
+					surface += 4;
+				}
+
+				data += stride;
+				surface += length;
+			}
+			break;
+		}
+		default:
+			break;
 		}
 	}
 }
@@ -1378,43 +1609,72 @@ void MxDisplaySurface::VTable0x2c(
 
 	MxU8* src = p_bitmap->GetStart(p_left, p_top);
 
-	MxS32 bytesPerPixel = m_surfaceDesc.ddpfPixelFormat.dwRGBBitCount / 8;
-	MxLong destStride = p_desc->lPitch;
-	MxU8* dest = (MxU8*) p_desc->lpSurface + bytesPerPixel * p_right + (p_bottom * destStride);
+	switch (m_surfaceDesc.ddpfPixelFormat.dwRGBBitCount) {
+	case 8: {
+		MxLong destStride = p_desc->lPitch;
+		MxU8* dest = (MxU8*) p_desc->lpSurface + p_right + (p_bottom * p_desc->lPitch);
 
-	if (p_RLE) {
-		DrawTransparentRLE(
-			src,
-			dest,
-			p_bitmap->GetBmiHeader()->biSizeImage,
-			p_width,
-			p_height,
-			p_desc->lPitch,
-			bytesPerPixel * 8
-		);
-		return;
-	}
+		if (p_RLE) {
+			DrawTransparentRLE(src, dest, p_bitmap->GetBmiHeader()->biSizeImage, p_width, p_height, p_desc->lPitch, 8);
+		}
+		else {
+			MxLong srcSkip = GetAdjustedStride(p_bitmap) - p_width;
+			MxLong destSkip = destStride - p_width;
 
-	MxLong srcStride = GetAdjustedStride(p_bitmap);
-	MxLong srcSkip = srcStride - p_width;
-	MxLong destSkip = destStride - bytesPerPixel * p_width;
-	for (MxS32 i = 0; i < p_height; i++, src += srcSkip, dest += destSkip) {
-		for (MxS32 j = 0; j < p_width; j++, src++) {
-			if (*src != 0) {
-				switch (bytesPerPixel) {
-				case 1:
-					*dest = *src;
-					break;
-				case 2:
-					*(MxU16*) dest = m_16bitPal[*src];
-					break;
-				default:
-					*(MxU32*) dest = m_32bitPal[*src];
-					break;
+			MxS32 j;
+			for (MxS32 i = 0; i < p_height; i++, src += srcSkip, dest += destSkip) {
+				for (j = 0; j < p_width; j++, src++, dest++) {
+					if (*src) {
+						*dest = *src;
+					}
 				}
 			}
-			dest += bytesPerPixel;
 		}
+		break;
+	}
+	case 16: {
+		MxLong destStride = p_desc->lPitch;
+		MxU8* dest = (MxU8*) p_desc->lpSurface + (2 * p_right) + (p_bottom * p_desc->lPitch);
+
+		if (p_RLE) {
+			DrawTransparentRLE(src, dest, p_bitmap->GetBmiHeader()->biSizeImage, p_width, p_height, p_desc->lPitch, 16);
+		}
+		else {
+			MxS32 j;
+			MxLong srcStride = GetAdjustedStride(p_bitmap);
+			MxLong srcSkip = srcStride - p_width;
+			MxLong destSkip = destStride - 2 * p_width;
+
+			for (MxS32 i = 0; i < p_height; i++, src += srcSkip, dest += destSkip) {
+				for (j = 0; j < p_width; j++, src++, dest += 2) {
+					if (*src != 0) {
+						*(MxU16*) dest = m_16bitPal[*src];
+					}
+				}
+			}
+		}
+		break;
+	}
+	case 32: {
+		MxLong destStride = p_desc->lPitch;
+		MxU8* dest = (MxU8*) p_desc->lpSurface + (4 * p_right) + (p_bottom * p_desc->lPitch);
+
+		MxS32 j;
+		MxLong srcStride = GetAdjustedStride(p_bitmap);
+		MxLong srcSkip = srcStride - p_width;
+		MxLong destSkip = destStride - 4 * p_width;
+
+		for (MxS32 i = 0; i < p_height; i++, src += srcSkip, dest += destSkip) {
+			for (j = 0; j < p_width; j++, src++, dest += 4) {
+				if (*src != 0) {
+					*(MxU32*) dest = m_32bitPal[*src];
+				}
+			}
+		}
+		break;
+	}
+	default:
+		break;
 	}
 }
 
