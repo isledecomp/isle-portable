@@ -205,6 +205,11 @@ int LegoDeviceEnumerate::FilterUnsupportedDevices()
 	}
 
 	for (list<MxDriver>::iterator it = m_ddInfo.begin(); it != m_ddInfo.end();) {
+		if (!DriverSupportsRequiredDisplayMode(*it)) {
+			m_ddInfo.erase(it++);
+			continue;
+		}
+
 		MxDriver& driver = *it;
 
 		for (list<Direct3DDeviceInfo>::iterator it2 = driver.m_devices.begin(); it2 != driver.m_devices.end();) {
@@ -231,6 +236,23 @@ int LegoDeviceEnumerate::FilterUnsupportedDevices()
 	return 0;
 }
 
+// FUNCTION: CONFIG 0x00402b00
+// FUNCTION: LEGO1 0x1009d370
+// FUNCTION: BETA10 0x1011d176
+unsigned char LegoDeviceEnumerate::DriverSupportsRequiredDisplayMode(MxDriver& p_driver)
+{
+	for (list<MxDisplayMode>::iterator it = p_driver.m_displayModes.begin(); it != p_driver.m_displayModes.end();
+		 it++) {
+		if ((*it).m_width == 640 && (*it).m_height == 480) {
+			if ((*it).m_bitsPerPixel == 8 || (*it).m_bitsPerPixel == 16) {
+				return TRUE;
+			}
+		}
+	}
+
+	return FALSE;
+}
+
 // FUNCTION: CONFIG 0x00402b60
 // FUNCTION: LEGO1 0x1009d3d0
 // FUNCTION: BETA10 0x1011d235
@@ -241,7 +263,7 @@ unsigned char LegoDeviceEnumerate::DeviceSupportsRequiredCaps(Direct3DDeviceInfo
 	}
 
 	if (p_device.m_HWDesc.dcmColorModel) {
-		if (p_device.m_HWDesc.dwDeviceZBufferBitDepth & (DDBD_16 | DDBD_24 | DDBD_32) &&
+		if (p_device.m_HWDesc.dwDeviceZBufferBitDepth & DDBD_16 &&
 			p_device.m_HWDesc.dpcTriCaps.dwTextureCaps & D3DPTEXTURECAPS_PERSPECTIVE) {
 			return TRUE;
 		}

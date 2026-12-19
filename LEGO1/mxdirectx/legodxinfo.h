@@ -16,6 +16,7 @@ public:
 	int BETA_1011cc65(int p_idx, char* p_buffer);
 	int GetBestDevice();
 	int FilterUnsupportedDevices();
+	unsigned char DriverSupportsRequiredDisplayMode(MxDriver& p_driver);
 	unsigned char DeviceSupportsRequiredCaps(Direct3DDeviceInfo& p_device);
 
 	// SYNTHETIC: BETA10 0x100d8d10

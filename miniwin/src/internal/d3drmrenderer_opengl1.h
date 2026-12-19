@@ -64,7 +64,7 @@ inline static void OpenGL1Renderer_EnumDevice(const IDirect3DMiniwin* d3d, LPD3D
 	D3DDEVICEDESC halDesc = {};
 	halDesc.dcmColorModel = D3DCOLOR_RGB;
 	halDesc.dwFlags = D3DDD_DEVICEZBUFFERBITDEPTH;
-	halDesc.dwDeviceZBufferBitDepth = DDBD_24;
+	halDesc.dwDeviceZBufferBitDepth = DDBD_24 | DDBD_16;
 	halDesc.dwDeviceRenderBitDepth = DDBD_32;
 	halDesc.dpcTriCaps.dwTextureCaps = D3DPTEXTURECAPS_PERSPECTIVE;
 	halDesc.dpcTriCaps.dwShadeCaps = D3DPSHADECAPS_ALPHAFLATBLEND;
