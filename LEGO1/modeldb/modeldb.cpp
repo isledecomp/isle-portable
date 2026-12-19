@@ -1,6 +1,7 @@
 #include "modeldb.h"
 
 #include <assert.h>
+#include <stdlib.h>
 
 DECOMP_SIZE_ASSERT(ModelDbWorld, 0x18)
 DECOMP_SIZE_ASSERT(ModelDbPart, 0x18)
@@ -14,6 +15,63 @@ void ModelDbModel::Free()
 {
 	delete[] m_modelName;
 	delete[] m_presenterName;
+}
+
+// FUNCTION: BETA10 0x100e566b
+void ModelDbModel::Dump(FILE* p_file)
+{
+	fprintf(p_file, "%s\n", m_modelName);
+	fprintf(p_file, "%d\n", m_modelDataLength);
+	fprintf(p_file, "%d\n", m_modelDataOffset);
+	fprintf(p_file, "%s\n", m_presenterName);
+	fprintf(p_file, "%4.4f, %4.4f, %4.4f\n", m_location[0], m_location[1], m_location[2]);
+	fprintf(p_file, "%4.4f, %4.4f, %4.4f\n", m_direction[0], m_direction[1], m_direction[2]);
+	fprintf(p_file, "%4.4f, %4.4f, %4.4f\n", m_up[0], m_up[1], m_up[2]);
+	fprintf(p_file, "%d\n", m_visible);
+}
+
+// FUNCTION: BETA10 0x100e579b
+MxResult ModelDbModel::Write(FILE* p_file)
+{
+	MxU32 len;
+
+	len = strlen(m_modelName) + 1;
+	if (fwrite(&len, sizeof(MxU32), 1, p_file) != 1) {
+		return FAILURE;
+	}
+	if (fwrite(m_modelName, len, 1, p_file) != 1) {
+		return FAILURE;
+	}
+
+	if (fwrite(&m_modelDataLength, sizeof(MxU32), 1, p_file) != 1) {
+		return FAILURE;
+	}
+	if (fwrite(&m_modelDataOffset, sizeof(MxU32), 1, p_file) != 1) {
+		return FAILURE;
+	}
+
+	len = strlen(m_presenterName) + 1;
+	if (fwrite(&len, sizeof(MxU32), 1, p_file) != 1) {
+		return FAILURE;
+	}
+	if (fwrite(m_presenterName, len, 1, p_file) != 1) {
+		return FAILURE;
+	}
+
+	if (fwrite(&m_location, sizeof(float), 3, p_file) != 3) {
+		return FAILURE;
+	}
+	if (fwrite(&m_direction, sizeof(float), 3, p_file) != 3) {
+		return FAILURE;
+	}
+	if (fwrite(&m_up, sizeof(float), 3, p_file) != 3) {
+		return FAILURE;
+	}
+	if (fwrite(&m_visible, sizeof(MxU8), 1, p_file) != 1) {
+		return FAILURE;
+	}
+
+	return SUCCESS;
 }
 
 // FUNCTION: LEGO1 0x100276b0
@@ -55,6 +113,37 @@ MxResult ModelDbModel::Read(SDL_IOStream* p_file)
 		return FAILURE;
 	}
 	if (SDL_ReadIO(p_file, &m_visible, sizeof(MxU8)) != sizeof(MxU8)) {
+		return FAILURE;
+	}
+
+	return SUCCESS;
+}
+
+// FUNCTION: BETA10 0x100e5bfe
+void ModelDbPart::Dump(FILE* p_file)
+{
+	fprintf(p_file, "%s\n", m_roiName.GetData());
+	fprintf(p_file, "%d\n", m_partDataLength);
+	fprintf(p_file, "%d\n", m_partDataOffset);
+}
+
+// FUNCTION: BETA10 0x100e5c60
+MxResult ModelDbPart::Write(FILE* p_file)
+{
+	MxU32 len;
+
+	len = strlen(m_roiName.GetData()) + 1;
+	if (fwrite(&len, sizeof(MxU32), 1, p_file) != 1) {
+		return FAILURE;
+	}
+	if (fwrite(m_roiName.GetData(), len, 1, p_file) != 1) {
+		return FAILURE;
+	}
+
+	if (fwrite(&m_partDataLength, sizeof(undefined4), 1, p_file) != 1) {
+		return FAILURE;
+	}
+	if (fwrite(&m_partDataOffset, sizeof(undefined4), 1, p_file) != 1) {
 		return FAILURE;
 	}
 
