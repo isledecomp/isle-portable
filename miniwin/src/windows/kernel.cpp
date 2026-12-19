@@ -1,3 +1,4 @@
+#include "kernel_impl.h"
 #include "miniwin.h"
 #include "miniwin/process.h"
 #include "miniwin/windows.h"
@@ -14,7 +15,8 @@ struct KernelObject {
 	enum Type {
 		e_mutex,
 		e_semaphore,
-		e_thread
+		e_thread,
+		e_file
 	};
 
 	KernelObject(Type p_type) : m_type(p_type) {}
@@ -67,6 +69,12 @@ struct ThreadObject : public KernelObject {
 	SDL_Thread* m_thread;
 	unsigned(__stdcall* m_startAddress)(void*);
 	void* m_argList;
+};
+
+struct FileObject : public KernelObject {
+	FileObject(SDL_IOStream* p_file) : KernelObject(e_file), m_file(p_file) {}
+
+	SDL_IOStream* m_file;
 };
 
 SDL_SpinLock g_handleLock = 0;
@@ -298,8 +306,13 @@ BOOL WINAPI CloseHandle(HANDLE hObject)
 		return FALSE;
 	}
 
+	BOOL result = TRUE;
+	if (object->m_type == KernelObject::e_file) {
+		result = SDL_CloseIO(static_cast<FileObject*>(object)->m_file);
+	}
+
 	delete object;
-	return TRUE;
+	return result;
 }
 
 DWORD WINAPI ResumeThread(HANDLE hThread)
@@ -360,4 +373,15 @@ uintptr_t Miniwin_beginthreadex(
 	}
 
 	return (uintptr_t) AllocateHandle(thread);
+}
+
+HANDLE Miniwin_CreateFileHandle(SDL_IOStream* p_file)
+{
+	return AllocateHandle(new FileObject(p_file));
+}
+
+SDL_IOStream* Miniwin_GetFileStream(HANDLE p_handle)
+{
+	FileObject* file = LookupHandle<FileObject>(p_handle, KernelObject::e_file);
+	return file ? file->m_file : NULL;
 }

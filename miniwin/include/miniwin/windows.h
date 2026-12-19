@@ -180,6 +180,12 @@
 #define OF_WRITE 0x00000001
 #define OF_READWRITE 0x00000002
 #define OFS_MAXPATHNAME 128
+#define GENERIC_READ 0x80000000L
+#define GENERIC_WRITE 0x40000000L
+#define FILE_SHARE_READ 0x00000001
+#define OPEN_EXISTING 3
+#define FILE_ATTRIBUTE_NORMAL 0x00000080
+#define INVALID_HANDLE_VALUE ((HANDLE) (LONG_PTR) -1)
 
 // --- Typedefs ---
 typedef uint8_t BYTE, byte;
@@ -216,6 +222,7 @@ typedef int HFILE;
 typedef int LSTATUS, HKEY, REGSAM;
 typedef int64_t LONGLONG;
 typedef struct _SECURITY_ATTRIBUTES* LPSECURITY_ATTRIBUTES;
+typedef struct _OVERLAPPED* LPOVERLAPPED;
 typedef struct SDL_Mutex SDL_Mutex;
 
 typedef UINT_PTR WPARAM;
@@ -477,5 +484,23 @@ void Miniwin_KillTimers();
 
 int WINAPI MessageBoxA(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType);
 #define MessageBox MessageBoxA
+
+HANDLE WINAPI CreateFile(
+	LPCSTR lpFileName,
+	DWORD dwDesiredAccess,
+	DWORD dwShareMode,
+	LPSECURITY_ATTRIBUTES lpSecurityAttributes,
+	DWORD dwCreationDisposition,
+	DWORD dwFlagsAndAttributes,
+	HANDLE hTemplateFile
+);
+
+BOOL WINAPI ReadFile(
+	HANDLE hFile,
+	LPVOID lpBuffer,
+	DWORD nNumberOfBytesToRead,
+	LPDWORD lpNumberOfBytesRead,
+	LPOVERLAPPED lpOverlapped
+);
 
 #include "miniwin/mmsystem.h"

@@ -1,9 +1,9 @@
+#include "kernel_impl.h"
 #include "miniwin.h"
 #include "miniwin/ddraw.h"
 
 #include <SDL3/SDL.h>
 #include <cassert>
-#include <vector>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -318,28 +318,18 @@ MMRESULT midiStreamStop(HMIDISTRM hms)
 	return MMSYSERR_INVALHANDLE;
 }
 
-static std::vector<SDL_IOStream*> g_files;
-static SDL_SpinLock g_filesLock = 0;
 static void (*g_pathMapper)(char*) = nullptr;
 
 static SDL_IOStream* GetFile(HFILE hFile)
 {
-	SDL_IOStream* file = nullptr;
-
-	SDL_LockSpinlock(&g_filesLock);
-	if (hFile > 0 && (size_t) hFile <= g_files.size()) {
-		file = g_files[hFile - 1];
-	}
-	SDL_UnlockSpinlock(&g_filesLock);
-
-	return file;
+	return Miniwin_GetFileStream((HANDLE) (intptr_t) hFile);
 }
 
-HFILE WINAPI OpenFile(LPCSTR lpFileName, LPOFSTRUCT lpReOpenBuff, UINT uStyle)
+static char* MapPath(LPCSTR p_path)
 {
-	char* path = SDL_strdup(lpFileName);
+	char* path = SDL_strdup(p_path);
 	if (!path) {
-		return HFILE_ERROR;
+		return NULL;
 	}
 
 #ifndef SDL_PLATFORM_WINDOWS
@@ -352,6 +342,16 @@ HFILE WINAPI OpenFile(LPCSTR lpFileName, LPOFSTRUCT lpReOpenBuff, UINT uStyle)
 
 	if (g_pathMapper) {
 		g_pathMapper(path);
+	}
+
+	return path;
+}
+
+HFILE WINAPI OpenFile(LPCSTR lpFileName, LPOFSTRUCT lpReOpenBuff, UINT uStyle)
+{
+	char* path = MapPath(lpFileName);
+	if (!path) {
+		return HFILE_ERROR;
 	}
 
 	SDL_IOStream* file = SDL_IOFromFile(path, (uStyle & (OF_WRITE | OF_READWRITE)) ? "r+b" : "rb");
@@ -369,34 +369,12 @@ HFILE WINAPI OpenFile(LPCSTR lpFileName, LPOFSTRUCT lpReOpenBuff, UINT uStyle)
 		return HFILE_ERROR;
 	}
 
-	SDL_LockSpinlock(&g_filesLock);
-	size_t index = 0;
-	while (index < g_files.size() && g_files[index]) {
-		index++;
-	}
-	if (index == g_files.size()) {
-		g_files.push_back(file);
-	}
-	else {
-		g_files[index] = file;
-	}
-	SDL_UnlockSpinlock(&g_filesLock);
-
-	return (HFILE) (index + 1);
+	return (HFILE) (intptr_t) Miniwin_CreateFileHandle(file);
 }
 
 HFILE WINAPI _lclose(HFILE hFile)
 {
-	SDL_IOStream* file = nullptr;
-
-	SDL_LockSpinlock(&g_filesLock);
-	if (hFile > 0 && (size_t) hFile <= g_files.size()) {
-		file = g_files[hFile - 1];
-		g_files[hFile - 1] = nullptr;
-	}
-	SDL_UnlockSpinlock(&g_filesLock);
-
-	if (!file || !SDL_CloseIO(file)) {
+	if (!CloseHandle((HANDLE) (intptr_t) hFile)) {
 		return HFILE_ERROR;
 	}
 
@@ -470,7 +448,7 @@ LONG WINAPI _llseek(HFILE hFile, LONG lOffset, int iOrigin)
 
 DWORD WINAPI GetFileSize(HANDLE hFile, LPDWORD lpFileSizeHigh)
 {
-	SDL_IOStream* file = GetFile((HFILE) (intptr_t) hFile);
+	SDL_IOStream* file = Miniwin_GetFileStream(hFile);
 	if (!file) {
 		return INVALID_FILE_SIZE;
 	}
@@ -519,4 +497,59 @@ int WINAPI MessageBoxA(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType)
 
 	return SDL_ShowSimpleMessageBox(flags, lpCaption, lpText, (SDL_Window*) hWnd) ? IDOK : 0;
 #endif
+}
+
+HANDLE WINAPI CreateFile(
+	LPCSTR lpFileName,
+	DWORD dwDesiredAccess,
+	DWORD dwShareMode,
+	LPSECURITY_ATTRIBUTES lpSecurityAttributes,
+	DWORD dwCreationDisposition,
+	DWORD dwFlagsAndAttributes,
+	HANDLE hTemplateFile
+)
+{
+	if (dwCreationDisposition != OPEN_EXISTING) {
+		MINIWIN_NOT_IMPLEMENTED();
+		return INVALID_HANDLE_VALUE;
+	}
+
+	char* path = MapPath(lpFileName);
+	if (!path) {
+		return INVALID_HANDLE_VALUE;
+	}
+
+	SDL_IOStream* file = SDL_IOFromFile(path, (dwDesiredAccess & GENERIC_WRITE) ? "r+b" : "rb");
+	SDL_free(path);
+
+	if (!file) {
+		return INVALID_HANDLE_VALUE;
+	}
+
+	return Miniwin_CreateFileHandle(file);
+}
+
+BOOL WINAPI ReadFile(
+	HANDLE hFile,
+	LPVOID lpBuffer,
+	DWORD nNumberOfBytesToRead,
+	LPDWORD lpNumberOfBytesRead,
+	LPOVERLAPPED lpOverlapped
+)
+{
+	if (lpNumberOfBytesRead) {
+		*lpNumberOfBytesRead = 0;
+	}
+
+	SDL_IOStream* file = Miniwin_GetFileStream(hFile);
+	if (!file) {
+		return FALSE;
+	}
+
+	size_t bytesRead = SDL_ReadIO(file, lpBuffer, nNumberOfBytesToRead);
+	if (lpNumberOfBytesRead) {
+		*lpNumberOfBytesRead = (DWORD) bytesRead;
+	}
+
+	return SDL_GetIOStatus(file) != SDL_IO_STATUS_ERROR;
 }
