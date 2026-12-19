@@ -1,0 +1,98 @@
+#include "platform.h"
+
+#include "../emscripten/config.h"
+#include "../emscripten/filesystem.h"
+#include "../isleapp.h"
+#include "legogamestate.h"
+#include "misc.h"
+
+#include <SDL3/SDL_mutex.h>
+#include <SDL3/SDL_timer.h>
+#include <emscripten/html5.h>
+#include <emscripten/threading.h>
+
+static SDL_Mutex* g_gameStateMutex = NULL;
+
+static void SaveOnTerminate()
+{
+	Uint64 deadline = SDL_GetTicks() + 1500;
+	while (!SDL_TryLockMutex(g_gameStateMutex)) {
+		if (SDL_GetTicks() >= deadline) {
+			return;
+		}
+
+		emscripten_current_thread_process_queued_calls();
+	}
+
+	if (g_isle && g_isle->GetGameStarted()) {
+		GameState()->Save(0);
+	}
+
+	SDL_UnlockMutex(g_gameStateMutex);
+}
+
+class EmscriptenPlatform : public IslePlatform {
+public:
+	void PreWindowInit(IsleApp* p_app) override { SDL_SetEventEnabled(SDL_EVENT_PINCH_UPDATE, false); }
+
+	const char* ResolveIniPath(const char* p_iniPath) override
+	{
+		if (p_iniPath && !Emscripten_SetupConfig(p_iniPath)) {
+			return NULL;
+		}
+
+		return p_iniPath;
+	}
+
+	bool FallBackToDefaultIni() override { return true; }
+
+	void ApplyConfig(_dictionary_* p_dictionary) override { Emscripten_SetupDefaultConfigOverrides(p_dictionary); }
+
+	bool SetupFilesystem() override
+	{
+		Emscripten_SetupFilesystem();
+		return true;
+	}
+
+	void SetWindowProperties(SDL_PropertiesID p_props) override {}
+
+	bool OnWindowCreated(SDL_Window* p_window) override
+	{
+		// Force correct window size since SDL3 may have picked up CSS dimensions
+		SDL_SetWindowSize(p_window, g_targetWidth, g_targetHeight);
+		return false;
+	}
+
+	void OnStartup() override
+	{
+		g_gameStateMutex = SDL_CreateMutex();
+		emscripten_set_beforeunload_callback(NULL, NULL);
+		emscripten_set_beforeunload_callback(NULL, [](int, const void*, void*) -> const char* {
+			if (g_isle && g_isle->GetGameStarted()) {
+				SaveOnTerminate();
+			}
+
+			return NULL;
+		});
+	}
+
+	bool AcceptEvent(const SDL_Event* p_event) override { return !emscripten_is_main_browser_thread(); }
+
+	const char* GetDataErrorMessage() override
+	{
+		return "\"LEGO® Island\" failed to start.\nThe game data could not be downloaded. Please check your internet "
+			   "connection and reload the page.";
+	}
+
+	void Lock() override { SDL_LockMutex(g_gameStateMutex); }
+
+	void Unlock() override { SDL_UnlockMutex(g_gameStateMutex); }
+
+	void Shutdown() override { Emscripten_ClearDroppedFiles(); }
+};
+
+IslePlatform* Platform()
+{
+	static EmscriptenPlatform g_platform;
+	return &g_platform;
+}

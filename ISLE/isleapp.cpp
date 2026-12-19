@@ -52,13 +52,9 @@
 
 #ifdef __EMSCRIPTEN__
 #include "emscripten/events.h"
-#include "emscripten/filesystem.h"
 #include "emscripten/haptic.h"
 #include "emscripten/messagebox.h"
 #include "emscripten/window.h"
-
-#include <emscripten/html5.h>
-#include <emscripten/threading.h>
 #endif
 
 #ifdef __vita__
@@ -98,33 +94,6 @@ MxU8 g_mousemoved = FALSE;
 MxS32 g_closed = FALSE;
 
 char g_startupError[1024] = "";
-
-#ifdef __EMSCRIPTEN__
-static SDL_Mutex* g_gameStateMutex = NULL;
-
-struct GameStateLock {
-	GameStateLock() { SDL_LockMutex(g_gameStateMutex); }
-	~GameStateLock() { SDL_UnlockMutex(g_gameStateMutex); }
-};
-
-static void SaveOnTerminate()
-{
-	Uint64 deadline = SDL_GetTicks() + 1500;
-	while (!SDL_TryLockMutex(g_gameStateMutex)) {
-		if (SDL_GetTicks() >= deadline) {
-			return;
-		}
-
-		emscripten_current_thread_process_queued_calls();
-	}
-
-	if (g_isle && g_isle->GetGameStarted()) {
-		GameState()->Save(0);
-	}
-
-	SDL_UnlockMutex(g_gameStateMutex);
-}
-#endif
 
 // GLOBAL: ISLE 0x410050
 MxS32 g_rmDisabled = FALSE;
@@ -330,9 +299,7 @@ static void ShowFatalError(const char* p_message)
 		g_isle = NULL;
 	}
 	if (window) {
-#ifdef __EMSCRIPTEN__
-		Emscripten_ClearDroppedFiles();
-#endif
+		Platform()->Shutdown();
 		SDL_DestroyWindow(window);
 		window = NULL;
 	}
@@ -436,10 +403,6 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 		return SDL_APP_FAILURE;
 	}
 
-#ifdef __EMSCRIPTEN__
-	SDL_SetEventEnabled(SDL_EVENT_PINCH_UPDATE, false);
-#endif
-
 	// [library:window]
 	// Original game checks for an existing instance here.
 	// We don't really need that.
@@ -477,26 +440,14 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 	SDL_SetWindowsMessageHook(FilterWindowsMessage, NULL);
 #endif
 
-#ifdef __EMSCRIPTEN__
-	g_gameStateMutex = SDL_CreateMutex();
-	emscripten_set_beforeunload_callback(NULL, NULL);
-	emscripten_set_beforeunload_callback(NULL, [](int, const void*, void*) -> const char* {
-		if (g_isle && g_isle->GetGameStarted()) {
-			SaveOnTerminate();
-		}
-
-		return NULL;
-	});
-#endif
 	Platform()->OnStartup();
 	return SDL_APP_CONTINUE;
 }
 
 SDL_AppResult SDL_AppIterate(void* appstate)
 {
-#ifdef __EMSCRIPTEN__
-	GameStateLock lock;
-#endif
+	IslePlatform::FrameLock lock;
+
 	if (g_closed) {
 		return SDL_APP_SUCCESS;
 	}
@@ -537,13 +488,12 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 
 SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 {
-#ifdef __EMSCRIPTEN__
-	if (emscripten_is_main_browser_thread()) {
+	if (!Platform()->AcceptEvent(event)) {
 		return SDL_APP_CONTINUE;
 	}
 
-	GameStateLock lock;
-#endif
+	IslePlatform::FrameLock lock;
+
 	if (!g_isle) {
 		return SDL_APP_CONTINUE;
 	}
@@ -722,9 +672,7 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result)
 	LegoInputDevices::DestroyInstance();
 
 	if (window) {
-#ifdef __EMSCRIPTEN__
-		Emscripten_ClearDroppedFiles();
-#endif
+		Platform()->Shutdown();
 		SDL_DestroyWindow(window);
 		window = NULL;
 	}
@@ -785,23 +733,13 @@ MxResult IsleApp::SetupWindow()
 	SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, g_targetHeight);
 	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, m_fullScreen);
 	SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, WINDOW_TITLE);
-#ifndef __EMSCRIPTEN__
-	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
-#endif
-#if defined(MINIWIN) && !defined(__EMSCRIPTEN__)
-	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
-#endif
+	Platform()->SetWindowProperties(props);
 #ifdef MINIWIN
 	Miniwin_SetupWindowCreateProperties(props);
 #endif
 
 	window = SDL_CreateWindowWithProperties(props);
 	bool displayModeSet = Platform()->OnWindowCreated(window);
-
-#ifdef __EMSCRIPTEN__
-	// Force correct window size since SDL3 may have picked up CSS dimensions
-	SDL_SetWindowSize(window, g_targetWidth, g_targetHeight);
-#endif
 
 	SDL_PropertiesID windowProps = SDL_GetWindowProperties(window);
 	SDL_SetNumberProperty(windowProps, MINIWIN_PROP_WINDOW_MSAA_SAMPLES_NUMBER, m_msaaSamples);
@@ -981,14 +919,9 @@ inline bool IsleApp::Tick()
 		stream = Streamer()->Open("\\lego\\scripts\\nocd", MxStreamer::e_diskStream);
 		if (!stream) {
 			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open NOCD.si: Streamer failed to load");
-#ifdef __EMSCRIPTEN__
-			SDL_strlcpy(
-				g_startupError,
-				"\"LEGO® Island\" failed to start.\nThe game data could not be downloaded. Please check your internet "
-				"connection and reload the page.",
-				sizeof(g_startupError)
-			);
-#endif
+			if (Platform()->GetDataErrorMessage()) {
+				SDL_strlcpy(g_startupError, Platform()->GetDataErrorMessage(), sizeof(g_startupError));
+			}
 			return false;
 		}
 

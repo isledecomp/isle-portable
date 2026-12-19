@@ -8,10 +8,6 @@
 #include <SDL3/SDL.h>
 #include <assert.h>
 
-#ifdef __EMSCRIPTEN__
-#include "emscripten/filesystem.h"
-#endif
-
 const char* g_files[46] = {
 	"/LEGO/Scripts/CREDITS.SI",
 	"/LEGO/Scripts/INTRO.SI",
@@ -84,9 +80,10 @@ const char* g_textures[120] = {
 
 MxResult IsleApp::VerifyFilesystem()
 {
-#ifdef __EMSCRIPTEN__
-	Emscripten_SetupFilesystem();
-#else
+	if (Platform()->SetupFilesystem()) {
+		return SUCCESS;
+	}
+
 	for (const char* file : g_files) {
 		const char* searchPaths[] = {".", m_hdPath, m_cdPath};
 		bool found = false;
@@ -131,7 +128,6 @@ MxResult IsleApp::VerifyFilesystem()
 			return FAILURE;
 		}
 	}
-#endif
 
 	return SUCCESS;
 }

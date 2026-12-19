@@ -11,11 +11,6 @@
 #include <string>
 #include <vector>
 
-#ifdef __EMSCRIPTEN__
-#include "emscripten/config.h"
-#include "emscripten/filesystem.h"
-#endif
-
 enum {
 	c_bitDepth8 = 8,
 	c_bitDepth16 = 16
@@ -230,11 +225,7 @@ void IsleApp::Config::Read(IsleApp& p_app, dictionary* p_dictionary, const char*
 // FUNCTION: ISLE 0x4028d0
 bool IsleApp::LoadConfig()
 {
-#ifdef __EMSCRIPTEN__
-	if (m_iniPath && !Emscripten_SetupConfig(m_iniPath)) {
-		m_iniPath = NULL;
-	}
-#endif
+	m_iniPath = Platform()->ResolveIniPath(m_iniPath);
 	char* prefPath = Platform()->GetPrefPath();
 
 	MxString iniConfig;
@@ -259,7 +250,12 @@ bool IsleApp::LoadConfig()
 		iniparser_freedict(dict);
 
 		if (m_iniPath) {
-#ifdef __EMSCRIPTEN__
+			if (!Platform()->FallBackToDefaultIni()) {
+				SDL_Log("Invalid config path '%s'", m_iniPath);
+				SDL_free(prefPath);
+				return false;
+			}
+
 			SDL_Log("Invalid config path '%s', falling back to defaults", m_iniPath);
 			m_iniPath = NULL;
 			if (prefPath) {
@@ -269,11 +265,6 @@ bool IsleApp::LoadConfig()
 			else {
 				iniConfig = "isle.ini";
 			}
-#else
-			SDL_Log("Invalid config path '%s'", m_iniPath);
-			SDL_free(prefPath);
-			return false;
-#endif
 		}
 
 		SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Loading sane defaults");
@@ -299,9 +290,6 @@ bool IsleApp::LoadConfig()
 		fclose(iniFP);
 	}
 
-#ifdef __EMSCRIPTEN__
-	Emscripten_SetupDefaultConfigOverrides(dict);
-#endif
 	Platform()->ApplyConfig(dict);
 	Config::Read(*this, dict, prefPath);
 
