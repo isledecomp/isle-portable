@@ -421,14 +421,37 @@ inline void LegoVideoManager::DrawCursor()
 // FUNCTION: LEGO1 0x1007bbc0
 void LegoVideoManager::DrawFPS()
 {
-	if (m_fpsSurface == NULL) {
-		int width = 64; // Big enough for 9999.99
-		int height = 16;
+	char zeros[8] = "0000.00";
 
-		m_fpsSurface = m_displaySurface->CreateOffscreenSurface(width, height);
-		SetRect(&m_fpsRect, 0, 0, width, height);
+	if (m_fpsSurface == NULL) {
+		m_arialFont = CreateFont(
+			12,
+			0,
+			0,
+			0,
+			FW_NORMAL,
+			FALSE,
+			FALSE,
+			FALSE,
+			ANSI_CHARSET,
+			OUT_DEFAULT_PRECIS,
+			CLIP_DEFAULT_PRECIS,
+			DEFAULT_QUALITY,
+			FF_DONTCARE | VARIABLE_PITCH,
+			"Arial"
+		);
+
+		HDC dc = GetDC(NULL);
+		SelectObject(dc, m_arialFont);
+		GetTextExtentPoint(dc, zeros, strlen(zeros), &m_fpsSize);
+		ReleaseDC(NULL, dc);
+
+		m_fpsSurface = m_displaySurface->CreateOffscreenSurface(m_fpsSize.cx, m_fpsSize.cy);
+		SetRect(&m_fpsRect, 0, 0, m_fpsSize.cx, m_fpsSize.cy);
 
 		if (m_fpsSurface == NULL) {
+			DeleteObject(m_arialFont);
+			m_arialFont = NULL;
 			return;
 		}
 
@@ -442,13 +465,15 @@ void LegoVideoManager::DrawFPS()
 
 		if (m_fpsSurface->Lock(NULL, &surfaceDesc, DDLOCK_WAIT, NULL) != DD_OK) {
 			m_fpsSurface->Release();
+			DeleteObject(m_arialFont);
 			m_fpsSurface = NULL;
+			m_arialFont = NULL;
 		}
 		else {
 			char* ptr = (char*) surfaceDesc.lpSurface;
 
 			for (DWORD i = 0; i < surfaceDesc.dwHeight; i++) {
-				memset(ptr, 0, surfaceDesc.lPitch);
+				memset(ptr, 0, surfaceDesc.dwWidth * surfaceDesc.ddpfPixelFormat.dwRGBBitCount / 8);
 				ptr += surfaceDesc.lPitch;
 			}
 
@@ -461,7 +486,7 @@ void LegoVideoManager::DrawFPS()
 		if (Timer()->GetTime() > m_fpsLastTime + 5000.f) {
 			char buffer[32];
 			MxFloat time = (Timer()->GetTime() - m_fpsLastTime) / 1000.0f;
-			sprintf(buffer, "%.02f", m_fpsFrameCount / time);
+			MxS32 nb = sprintf(buffer, "%.02f", m_fpsFrameCount / time);
 			m_fpsLastTime = Timer()->GetTime();
 
 			DDSURFACEDESC surfaceDesc;
@@ -469,61 +494,36 @@ void LegoVideoManager::DrawFPS()
 			surfaceDesc.dwSize = sizeof(surfaceDesc);
 
 			if (m_fpsSurface->Lock(NULL, &surfaceDesc, DDLOCK_WAIT, NULL) == DD_OK) {
-				memset(surfaceDesc.lpSurface, 0, surfaceDesc.lPitch * surfaceDesc.dwHeight);
+				char* ptr = (char*) surfaceDesc.lpSurface;
 
-				// Bitmap font for FPS display.  The surface uses the display
-				// pixel format, so each set pixel is written as bytesPerPixel
-				// bytes of 0xFF (white in any RGB format).
-				uint8_t* dst = (uint8_t*) surfaceDesc.lpSurface;
-				int pitch = surfaceDesc.lPitch;
-				int bytesPerPixel = surfaceDesc.ddpfPixelFormat.dwRGBBitCount / 8;
-				if (bytesPerPixel < 1) {
-					bytesPerPixel = 1;
-				}
-				const char* p = buffer;
-				int px = 0;
-				static const uint8_t g_digitFont[5][10] = {
-					{0b1111, 0b0001, 0b1111, 0b1111, 0b1001, 0b1111, 0b1111, 0b1111, 0b1111, 0b1111},
-					{0b1001, 0b0001, 0b0001, 0b0001, 0b1001, 0b1000, 0b1000, 0b0001, 0b1001, 0b1001},
-					{0b1001, 0b0001, 0b1111, 0b1111, 0b1111, 0b1111, 0b1111, 0b0010, 0b1111, 0b1111},
-					{0b1001, 0b0001, 0b1000, 0b0001, 0b0001, 0b0001, 0b1001, 0b0010, 0b1001, 0b0001},
-					{0b1111, 0b0001, 0b1111, 0b1111, 0b0001, 0b1111, 0b1111, 0b0100, 0b1111, 0b1111},
-				};
-				while (*p) {
-					if (*p >= '0' && *p <= '9') {
-						int d = *p - '0';
-						for (int row = 0; row < 5; ++row) {
-							uint8_t bits = g_digitFont[row][d];
-							for (int col = 0; col < 5; ++col) {
-								if (bits & (1 << (4 - col))) {
-									for (int dy = 0; dy < 2; ++dy) {
-										for (int dx = 0; dx < 2; ++dx) {
-											memset(
-												dst + (row * 2 + dy) * pitch + (px + col * 2 + dx) * bytesPerPixel,
-												0xff,
-												bytesPerPixel
-											);
-										}
-									}
-								}
-							}
-						}
-						px += 10;
-					}
-					else if (*p == '.') {
-						for (int dy = 0; dy < 2; ++dy) {
-							for (int dx = 0; dx < 2; ++dx) {
-								memset(dst + (10 + dy) * pitch + (px + 2 + dx) * bytesPerPixel, 0xff, bytesPerPixel);
-							}
-						}
-						px += 4;
-					}
-					++p;
+				for (DWORD i = 0; i < surfaceDesc.dwHeight; i++) {
+					memset(ptr, 0, surfaceDesc.dwWidth * surfaceDesc.ddpfPixelFormat.dwRGBBitCount / 8);
+					ptr += surfaceDesc.lPitch;
 				}
 
 				m_fpsSurface->Unlock(surfaceDesc.lpSurface);
-				m_fpsFrameCount = 1.f;
 			}
+
+			HDC dc;
+			if (m_fpsSurface->GetDC(&dc) != DD_OK) {
+				m_fpsSurface->Release();
+				m_fpsSurface = NULL;
+				DeleteObject(m_arialFont);
+				m_arialFont = NULL;
+				return;
+			}
+
+			SelectObject(dc, m_arialFont);
+			SetTextColor(dc, RGB(255, 255, 0));
+			SetBkColor(dc, RGB(0, 0, 0));
+			SetBkMode(dc, OPAQUE);
+			GetTextExtentPoint32(dc, buffer, nb, &m_fpsSize);
+
+			RECT rect;
+			SetRect(&rect, 0, 0, m_fpsSize.cx, m_fpsSize.cy);
+			ExtTextOut(dc, 0, 0, ETO_OPAQUE, &rect, buffer, nb, NULL);
+			m_fpsSurface->ReleaseDC(dc);
+			m_fpsFrameCount = 1.f;
 		}
 		else {
 			m_fpsFrameCount += 1.f;
