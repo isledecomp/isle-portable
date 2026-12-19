@@ -38,6 +38,18 @@ float VolumeToLinear(LONG p_volume)
 	return powf(10.0f, (float) p_volume / 2000.0f);
 }
 
+float Dot(const float* p_a, const float* p_b)
+{
+	return p_a[0] * p_b[0] + p_a[1] * p_b[1] + p_a[2] * p_b[2];
+}
+
+void Cross(const float* p_a, const float* p_b, float* p_out)
+{
+	p_out[0] = p_a[1] * p_b[2] - p_a[2] * p_b[1];
+	p_out[1] = p_a[2] * p_b[0] - p_a[0] * p_b[2];
+	p_out[2] = p_a[0] * p_b[1] - p_a[1] * p_b[0];
+}
+
 float FrequencyToPitch(DWORD p_frequency, DWORD p_sampleRate)
 {
 	return ((float) p_frequency + 0.0005f * g_sampleRate) / (float) p_sampleRate;
@@ -229,7 +241,7 @@ void DirectSoundImpl::Commit()
 		if (buffer->m_3dDirty) {
 			buffer->m_3d = buffer->m_3dDeferred;
 			buffer->m_3dDirty = false;
-			buffer->Apply3D();
+			buffer->Apply3D(m_listener);
 		}
 	}
 
@@ -253,6 +265,7 @@ void DirectSoundImpl::ApplyListener()
 
 	for (DirectSoundBufferImpl* buffer : m_buffers) {
 		buffer->SetRolloff(l.rolloffFactor);
+		buffer->UpdatePan(l);
 	}
 }
 
@@ -452,6 +465,10 @@ DirectSoundBufferImpl::DirectSoundBufferImpl(DirectSoundImpl* ds, DWORD flags)
 
 	m_fresh[0] = false;
 	m_fresh[1] = false;
+	m_targetGain[0] = 1.0f;
+	m_targetGain[1] = 1.0f;
+	m_snapGain = true;
+	m_gain[0] = m_gain[1] = 1.0f;
 
 	SDL_zero(m_3d);
 	m_3d.minDistance = 1.0f;
@@ -516,7 +533,7 @@ HRESULT DirectSoundBufferImpl::Init(LPCDSBUFFERDESC desc)
 	ma_engine* engine = m_ds->GetEngine();
 	if (engine) {
 		m_spatialized = (m_flags & DSBCAPS_CTRL3D) && m_ds->Is3D();
-		m_outChannels = format->nChannels;
+		m_outChannels = (m_spatialized && ma_engine_get_channels(engine) == 2) ? 2 : format->nChannels;
 
 		ma_data_source_config config = ma_data_source_config_init();
 		config.vtable = &g_vtable;
@@ -538,9 +555,10 @@ HRESULT DirectSoundBufferImpl::Init(LPCDSBUFFERDESC desc)
 				ma_sound_set_pitch(&m_sound, FrequencyToPitch(m_frequency, m_format.nSamplesPerSec));
 
 				if (m_spatialized) {
+					ma_sound_set_directional_attenuation_factor(&m_sound, 0.0f);
 					m_ds->Register(this);
 					SetRolloff(m_ds->m_listener.rolloffFactor);
-					Apply3D();
+					Apply3D(m_ds->m_listener);
 				}
 			}
 		}
@@ -706,8 +724,12 @@ HRESULT DirectSoundBufferImpl::Play(DWORD dwReserved1, DWORD dwPriority, DWORD d
 		m_seek = 0;
 	}
 
-	if (!m_playing && m_seek != g_noSeek) {
-		m_flush = true;
+	if (!m_playing) {
+		if (m_seek != g_noSeek) {
+			m_flush = true;
+		}
+
+		m_snapGain = true;
 	}
 
 	m_ended = false;
@@ -816,7 +838,7 @@ void DirectSoundBufferImpl::SetRolloff(float rolloff)
 	ma_sound_set_rolloff(&m_sound, rolloff);
 }
 
-void DirectSoundBufferImpl::Apply3D()
+void DirectSoundBufferImpl::Apply3D(const DS3DListenerParams& listener)
 {
 	if (!m_soundInit || !m_spatialized) {
 		return;
@@ -830,6 +852,48 @@ void DirectSoundBufferImpl::Apply3D()
 		m_3d.mode == DS3DMODE_HEADRELATIVE ? ma_positioning_relative : ma_positioning_absolute
 	);
 	ma_sound_set_spatialization_enabled(&m_sound, m_3d.mode != DS3DMODE_DISABLE);
+	UpdatePan(listener);
+}
+
+void DirectSoundBufferImpl::UpdatePan(const DS3DListenerParams& listener)
+{
+	float pan = 0.0f;
+	float level = 1.0f;
+
+	if (m_outChannels == 2 && m_3d.mode != DS3DMODE_DISABLE) {
+		float x, z, distance;
+
+		if (m_3d.mode == DS3DMODE_HEADRELATIVE) {
+			x = m_3d.position[0];
+			z = m_3d.position[2];
+			distance = sqrtf(Dot(m_3d.position, m_3d.position));
+		}
+		else {
+			float relative[3] = {
+				m_3d.position[0] - listener.position[0],
+				m_3d.position[1] - listener.position[1],
+				m_3d.position[2] - listener.position[2]
+			};
+			float right[3];
+			Cross(listener.top, listener.front, right);
+
+			x = Dot(relative, right) / SDL_max(sqrtf(Dot(right, right)), 1e-6f);
+			z = Dot(relative, listener.front) / SDL_max(sqrtf(Dot(listener.front, listener.front)), 1e-6f);
+			distance = sqrtf(Dot(relative, relative));
+		}
+
+		if (distance > 1e-4f) {
+			level = 0.5f;
+		}
+
+		float horizontal = sqrtf(x * x + z * z);
+		if (horizontal > 1e-6f) {
+			pan = SDL_clamp(x / horizontal, -1.0f, 1.0f);
+		}
+	}
+
+	m_targetGain[0] = level * (pan > 0.0f ? 1.0f - pan : 1.0f);
+	m_targetGain[1] = level * (pan < 0.0f ? 1.0f + pan : 1.0f);
 }
 
 ma_result DirectSoundBufferImpl::OnRead(
@@ -895,6 +959,14 @@ ma_result DirectSoundBufferImpl::OnGetDataFormat(
 
 ma_uint64 DirectSoundBufferImpl::Read(float* out, ma_uint64 frameCount)
 {
+	float gain[2] = {m_gain[0], m_gain[1]};
+	float target[2] = {m_targetGain[0], m_targetGain[1]};
+	if (std::exchange(m_snapGain, false)) {
+		gain[0] = target[0];
+		gain[1] = target[1];
+	}
+	float step[2] = {(target[0] - gain[0]) / (float) frameCount, (target[1] - gain[1]) / (float) frameCount};
+
 	ma_uint32 position = m_cursor;
 	ma_uint64 total = m_readFrames;
 	ma_uint64 done = 0;
@@ -948,7 +1020,7 @@ ma_uint64 DirectSoundBufferImpl::Read(float* out, ma_uint64 frameCount)
 		ma_uint32 count = (ma_uint32) SDL_min((ma_uint64) (segmentEnd - position), frameCount - done);
 
 		if (out) {
-			ConvertFrames(out + done * m_outChannels, position, count, silent);
+			ConvertFrames(out + done * m_outChannels, position, count, silent, gain, step);
 		}
 
 		position += count;
@@ -963,12 +1035,22 @@ ma_uint64 DirectSoundBufferImpl::Read(float* out, ma_uint64 frameCount)
 	m_cursor = position;
 	m_readFrames = total;
 	m_tailSilent = tailSilent;
+	m_gain[0] = target[0];
+	m_gain[1] = target[1];
 	return done;
 }
 
-void DirectSoundBufferImpl::ConvertFrames(float* out, ma_uint32 position, ma_uint32 count, bool silent)
+void DirectSoundBufferImpl::ConvertFrames(
+	float* out,
+	ma_uint32 position,
+	ma_uint32 count,
+	bool silent,
+	float* gain,
+	const float* step
+)
 {
 	ma_uint32 channels = m_format.nChannels;
+	bool panned = m_spatialized && m_outChannels == 2;
 	const Uint8* data = m_data + (size_t) position * m_bytesPerFrame;
 
 	for (ma_uint32 i = 0; i < count; i++) {
@@ -987,8 +1069,21 @@ void DirectSoundBufferImpl::ConvertFrames(float* out, ma_uint32 position, ma_uin
 			}
 		}
 
-		for (ma_uint32 c = 0; c < channels; c++) {
-			*out++ = samples[c];
+		if (panned) {
+			if (channels == 1) {
+				samples[1] = samples[0];
+			}
+
+			out[0] = samples[0] * gain[0];
+			out[1] = samples[1] * gain[1];
+			out += 2;
+			gain[0] += step[0];
+			gain[1] += step[1];
+		}
+		else {
+			for (ma_uint32 c = 0; c < channels; c++) {
+				*out++ = samples[c];
+			}
 		}
 	}
 }
@@ -1011,7 +1106,7 @@ void DirectSound3DBufferImpl::Commit(DWORD dwApply)
 	if (dwApply == DS3D_IMMEDIATE) {
 		m_buffer->m_3d = m_buffer->m_3dDeferred;
 		m_buffer->m_3dDirty = false;
-		m_buffer->Apply3D();
+		m_buffer->Apply3D(m_ds->m_listener);
 	}
 	else {
 		m_buffer->m_3dDirty = true;
