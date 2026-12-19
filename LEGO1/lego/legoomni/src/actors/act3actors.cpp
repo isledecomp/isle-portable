@@ -431,7 +431,7 @@ MxResult Act3Cop::SelectNextDestination()
 	}
 
 	if (grec == NULL) {
-		MxS32 random = SDL_rand(sizeOfArray(g_copDest));
+		MxS32 random = rand() % (MxS32) sizeOfArray(g_copDest);
 		Vector3 localf8(g_copDest[random].m_position);
 		MxFloat local100;
 		Vector3 local108(g_copDest[random].m_direction);

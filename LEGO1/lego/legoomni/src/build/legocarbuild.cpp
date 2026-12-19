@@ -1522,7 +1522,7 @@ void LegoCarBuild::StartActorScriptByType(MxS32 p_actionType)
 		case LookupTableActionType::e_introduction1:
 		case LookupTableActionType::e_introduction2:
 		case LookupTableActionType::e_introduction3:
-			switch (SDL_rand(3)) {
+			switch (rand() % 3) {
 			case 0:
 				m_lastActorScript = CopterScript::c_ips004d2_RunAnim;
 				StopPlayingActorScript();

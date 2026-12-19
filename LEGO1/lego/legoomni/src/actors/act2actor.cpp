@@ -486,7 +486,7 @@ MxS32 Act2Actor::NextTargetLocation()
 	assert(!m_grec);
 
 	CurrentWorld();
-	MxU16 randomVal = 1 + SDL_rand(2);
+	MxU16 randomVal = rand() / (RAND_MAX / 2) + 1;
 
 	if (m_visitedLocations == 8 && m_targetLocation != 8) {
 		newLocation = 8;

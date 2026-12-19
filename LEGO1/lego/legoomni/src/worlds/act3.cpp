@@ -691,7 +691,7 @@ void Act3::ReadyWorld()
 	AnimationManager()->SetExtrasEnabled(FALSE);
 	VideoManager()->Get3DManager()->SetFrustrum(90.0f, 0.1f, 125.0f);
 
-	m_explanationAnimation = g_explanationAnimations[SDL_rand(3)];
+	m_explanationAnimation = g_explanationAnimations[rand() % 3];
 	AnimationManager()->StartAnimationForObject(
 		m_explanationAnimation,
 		NULL,

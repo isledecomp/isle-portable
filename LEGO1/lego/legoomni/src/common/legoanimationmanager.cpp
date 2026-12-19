@@ -1251,7 +1251,7 @@ void LegoAnimationManager::CameraTriggerFire(LegoPathActor* p_actor, MxBool, MxU
 				return;
 			}
 
-			if (location->m_unk0x5c && location->m_frequency < SDL_rand(100)) {
+			if (location->m_unk0x5c && location->m_frequency < rand() % 100) {
 				return;
 			}
 		}
@@ -2001,7 +2001,7 @@ void LegoAnimationManager::AddExtra(MxS32 p_location, MxBool p_und)
 				}
 
 				if (i != m_numAllowedExtras) {
-					MxU8 pathWalkingMode = SDL_rand(2) != 0 ? 1 : 2;
+					MxU8 pathWalkingMode = rand() % 2 != 0 ? 1 : 2;
 					MxBool bool1, bool2;
 
 					switch (g_pathWalkingModeSelector % 4) {
@@ -2059,7 +2059,7 @@ void LegoAnimationManager::AddExtra(MxS32 p_location, MxBool p_und)
 									active = TRUE;
 								}
 								else {
-									active = SDL_rand(100) < 50;
+									active = rand() % 100 < 50;
 								}
 
 							tryNextCharacter:
@@ -2105,7 +2105,7 @@ void LegoAnimationManager::AddExtra(MxS32 p_location, MxBool p_und)
 											MxS32 vehicleId = g_characters[m_lastExtraCharacterId].m_vehicleId;
 											if (vehicleId >= 0) {
 												g_vehicles[vehicleId].m_available =
-													SDL_rand(100) <
+													rand() % 100 <
 													g_characters[m_lastExtraCharacterId].m_vehicleProbability;
 											}
 
@@ -2124,10 +2124,10 @@ void LegoAnimationManager::AddExtra(MxS32 p_location, MxBool p_und)
 
 											float speed;
 											if (m_extras[i].m_hasVehicle) {
-												speed = 0.9f + 1.5f * SDL_randf();
+												speed = ((float) (rand() * 1.5) / RAND_MAX) + 0.9;
 											}
 											else {
-												speed = 0.6f + 1.4f * SDL_randf();
+												speed = ((float) (rand() * 1.4) / RAND_MAX) + 0.6;
 											}
 
 											actor->SetWorldSpeed(speed);
@@ -2263,7 +2263,7 @@ MxBool LegoAnimationManager::SpawnExtraActor(LegoROI* p_roi, LegoAnimPresenter* 
 		if (!local24) {
 			MxU8 pathWalkingMode;
 
-			switch (SDL_rand(3)) {
+			switch (rand() % 3) {
 			case 0:
 				pathWalkingMode = 1;
 				break;
@@ -2539,10 +2539,10 @@ void LegoAnimationManager::UpdateExtras()
 
 						if (speed < 0.0f) {
 							if (m_extras[i].m_hasVehicle) {
-								speed = 0.9f + 1.5f * SDL_randf();
+								speed = ((float) (rand() * 1.5) / RAND_MAX) + 0.9;
 							}
 							else {
-								speed = 0.6f + 1.4f * SDL_randf();
+								speed = ((float) (rand() * 1.4) / RAND_MAX) + 0.6;
 							}
 						}
 
@@ -2634,7 +2634,7 @@ MxBool LegoAnimationManager::IsEdgePointOutsideView(
 MxBool LegoAnimationManager::FindHiddenEdgePair(LegoLocation::Boundary* p_boundary, MxBool p_bool1, MxBool p_bool2)
 {
 	MxU32 local2c = 12;
-	float destScale = 0.25f + 0.5f * SDL_randf();
+	float destScale = ((rand() * 0.5) / RAND_MAX) + 0.25;
 	LegoPathActor* actor = UserActor();
 
 	if (actor == NULL) {
@@ -2797,7 +2797,7 @@ MxResult LegoAnimationManager::PlaceExtraActor(
 	}
 
 	if (actor != NULL) {
-		MxU8 pathWalkingMode = SDL_rand(2) != 0 ? 1 : 2;
+		MxU8 pathWalkingMode = rand() % 2 != 0 ? 1 : 2;
 		actor->SetPathWalkingMode(pathWalkingMode);
 		actor->SetWorldSpeed(0.0f);
 
@@ -2853,7 +2853,7 @@ MxResult LegoAnimationManager::SpawnBrickster(Vector3* p_position)
 	}
 
 	if (success) {
-		return PlaceExtraActor("brickstr", "EDG02_95", 1, 0.5f, 3, 0.5f, SDL_rand(3) + 14, -1, SDL_rand(3), -1, 0.5f);
+		return PlaceExtraActor("brickstr", "EDG02_95", 1, 0.5f, 3, 0.5f, rand() % 3 + 14, -1, rand() % 3, -1, 0.5f);
 	}
 
 	return FAILURE;
@@ -2878,11 +2878,11 @@ MxResult LegoAnimationManager::SpawnMamaPapa(Vector3* p_position)
 
 	if (success) {
 		if (GameState()->GetActorId() != LegoActor::e_mama) {
-			PlaceExtraActor("mama", "USR00_47", 1, 0.43f, 3, 0.84f, SDL_rand(3) + 13, -1, SDL_rand(3), -1, 0.7f);
+			PlaceExtraActor("mama", "USR00_47", 1, 0.43f, 3, 0.84f, rand() % 3 + 13, -1, rand() % 3, -1, 0.7f);
 		}
 
 		if (GameState()->GetActorId() != LegoActor::e_papa) {
-			PlaceExtraActor("papa", "USR00_193", 3, 0.55f, 1, 0.4f, SDL_rand(3) + 13, -1, SDL_rand(3), -1, 0.9f);
+			PlaceExtraActor("papa", "USR00_193", 3, 0.55f, 1, 0.4f, rand() % 3 + 13, -1, rand() % 3, -1, 0.9f);
 		}
 
 		return SUCCESS;

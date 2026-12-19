@@ -196,7 +196,7 @@ void MxTransitionManager::DissolveTransition()
 		// ...then shuffle the list (to ensure that we hit each column once)
 		MxU16* column = m_columnOrder;
 		for (i = 640; i > 0; i--) {
-			MxS32 swap = SDL_rand(640);
+			MxS32 swap = rand() % 640;
 			MxU16 t = *column;
 			*column = m_columnOrder[swap];
 			m_columnOrder[swap] = t;
@@ -205,7 +205,7 @@ void MxTransitionManager::DissolveTransition()
 
 		// For each scanline, pick a random X offset
 		for (i = 0; i < 480; i++) {
-			m_randomShift[i] = SDL_rand(640);
+			m_randomShift[i] = rand() % 640;
 		}
 	}
 
@@ -316,7 +316,7 @@ void MxTransitionManager::MosaicTransition()
 			}
 
 			for (i = 0; i < g_columns; i++) {
-				MxS32 swap = SDL_rand(g_columns);
+				MxS32 swap = rand() % g_columns;
 				MxU16 t = m_columnOrder[i];
 				m_columnOrder[i] = m_columnOrder[swap];
 				m_columnOrder[swap] = t;
@@ -324,7 +324,7 @@ void MxTransitionManager::MosaicTransition()
 
 			// The same is true here. We only need 48 rows.
 			for (i = 0; i < g_rows; i++) {
-				m_randomShift[i] = SDL_rand(g_columns);
+				m_randomShift[i] = rand() % g_columns;
 			}
 
 			DDSURFACEDESC srcDesc = {};
