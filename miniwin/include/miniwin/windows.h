@@ -58,10 +58,12 @@
 
 // --- Typedefs ---
 typedef uint8_t BYTE, byte;
+typedef BYTE* LPBYTE;
 typedef int32_t LONG;
 typedef uint32_t ULONG, DWORD;
 typedef long HRESULT;
 typedef DWORD* LPDWORD;
+typedef uintptr_t DWORD_PTR, UINT_PTR;
 typedef int BOOL, WINBOOL, INT;
 typedef unsigned int UINT;
 typedef unsigned short WORD;
@@ -219,3 +221,5 @@ DWORD WINAPI timeGetTime();
 BOOL WINAPI QueryPerformanceCounter(LARGE_INTEGER* lpPerformanceCount);
 
 BOOL WINAPI QueryPerformanceFrequency(LARGE_INTEGER* lpFrequency);
+
+#include "miniwin/mmsystem.h"
