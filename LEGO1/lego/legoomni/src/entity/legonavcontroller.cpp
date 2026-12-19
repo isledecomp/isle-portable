@@ -13,6 +13,7 @@
 #include "legocameracontroller.h"
 #include "legocharactermanager.h"
 #include "legogamestate.h"
+#include "legoinputdevices.h"
 #include "legoinputmanager.h"
 #include "legolocations.h"
 #include "legomain.h"
@@ -1743,7 +1744,7 @@ MxLong LegoNavController::Notify(MxParam& p_param)
 		//
 		// For those players, we just swap the two and remap
 		// those conflicting debug keys to the arrow keys.
-		if (LegoOmni::GetInstance()->GetInputManager()->GetWasd()) {
+		if (InputDevices()->GetWasd()) {
 			switch (originKey) {
 			case SDLK_W:
 				key = SDLK_UP;

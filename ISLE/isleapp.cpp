@@ -11,6 +11,7 @@
 #include "decomp.h"
 #include "legobuildingmanager.h"
 #include "legogamestate.h"
+#include "legoinputdevices.h"
 #include "legoinputmanager.h"
 #include "legomain.h"
 #include "legomodelpresenter.h"
@@ -260,7 +261,7 @@ IsleApp::IsleApp()
 	m_maxAllowedExtras = m_islandQuality <= 1 ? 10 : 20;
 	m_transitionType = MxTransitionManager::e_mosaic;
 	m_cursorSensitivity = 4;
-	m_touchScheme = LegoInputManager::e_gamepad;
+	m_touchScheme = LegoInputDevices::e_gamepad;
 	m_haptic = TRUE;
 	m_wasd = FALSE;
 #ifdef __DJGPP__
@@ -907,7 +908,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 
 		if (InputManager()) {
 			MxU8 modifier = LegoEventNotificationParam::c_lButtonState;
-			if (InputManager()->HandleTouchEvent(event, g_isle->GetTouchScheme())) {
+			if (InputDevices()->HandleTouchEvent(event, g_isle->GetTouchScheme())) {
 				modifier |= LegoEventNotificationParam::c_motionHandled;
 			}
 
@@ -951,7 +952,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 #endif
 
 		if (InputManager()) {
-			InputManager()->HandleTouchEvent(event, g_isle->GetTouchScheme());
+			InputDevices()->HandleTouchEvent(event, g_isle->GetTouchScheme());
 			if (emulateMouse) {
 				InputManager()
 					->QueueEvent(c_notificationButtonDown, LegoEventNotificationParam::c_lButtonState, x, y, 0);
@@ -996,7 +997,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		g_isle->DetectDoubleTap(event->tfinger);
 
 		if (InputManager()) {
-			InputManager()->HandleTouchEvent(event, g_isle->GetTouchScheme());
+			InputDevices()->HandleTouchEvent(event, g_isle->GetTouchScheme());
 			if (emulateMouse) {
 				InputManager()->QueueEvent(c_notificationButtonUp, 0, x, y, 0);
 			}
@@ -1091,6 +1092,8 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result)
 	if (Lego() && InputManager()) {
 		InputManager()->StopAutoDragTimer();
 	}
+
+	LegoInputDevices::DestroyInstance();
 
 	if (window) {
 #ifdef __EMSCRIPTEN__
@@ -1307,7 +1310,7 @@ MxResult IsleApp::SetupWindow()
 			SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to get D3D device name and description");
 		}
 		if (LegoOmni::GetInstance()->GetInputManager()) {
-			LegoOmni::GetInstance()->GetInputManager()->SetWasd(m_wasd);
+			InputDevices()->SetWasd(m_wasd);
 		}
 	}
 
@@ -1502,7 +1505,7 @@ bool IsleApp::LoadConfig()
 	m_maxAllowedExtras = SDL_clamp(iniparser_getint(dict, "isle:Max Allowed Extras", m_maxAllowedExtras), 0, 40);
 	m_transitionType =
 		(MxTransitionManager::TransitionType) iniparser_getint(dict, "isle:Transition Type", m_transitionType);
-	m_touchScheme = (LegoInputManager::TouchScheme) iniparser_getint(dict, "isle:Touch Scheme", m_touchScheme);
+	m_touchScheme = (LegoInputDevices::TouchScheme) iniparser_getint(dict, "isle:Touch Scheme", m_touchScheme);
 	m_haptic = iniparser_getboolean(dict, "isle:Haptic", m_haptic);
 	m_wasd = iniparser_getboolean(dict, "isle:WASD", m_wasd);
 	m_xRes = iniparser_getint(dict, "isle:Horizontal Resolution", m_xRes);

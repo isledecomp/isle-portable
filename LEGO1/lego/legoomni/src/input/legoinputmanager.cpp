@@ -4,6 +4,7 @@
 #include "extensions/thirdpersoncamera.h"
 #include "legocameracontroller.h"
 #include "legocontrolmanager.h"
+#include "legoinputdevices.h"
 #include "legomain.h"
 #include "legoutils.h"
 #include "legovideomanager.h"
@@ -137,7 +138,7 @@ MxResult LegoInputManager::GetNavigationKeyStates(MxU32& p_keyFlags)
 
 	MxU32 keyFlags = 0;
 
-	if (!m_wasd) {
+	if (!InputDevices()->GetWasd()) {
 		if (m_keyboardState[SDL_SCANCODE_KP_8] || m_keyboardState[SDL_SCANCODE_UP]) {
 			keyFlags |= c_up;
 		}
@@ -187,8 +188,11 @@ MxResult LegoInputManager::GetNavigationKeyStates(MxU32& p_keyFlags)
 // FUNCTION: BETA10 0x100893ae
 MxResult LegoInputManager::GetJoystickState(MxU32* p_joystickX, MxU32* p_joystickY, MxU32* p_povPosition)
 {
+	LegoInputDevices* devices = InputDevices();
+
 	if (!std::holds_alternative<SDL_JoystickID_v>(m_lastInputMethod) &&
-		!(std::holds_alternative<SDL_TouchID_v>(m_lastInputMethod) && m_touchScheme == e_gamepad)) {
+		!(std::holds_alternative<SDL_TouchID_v>(m_lastInputMethod) &&
+		  devices->m_touchScheme == LegoInputDevices::e_gamepad)) {
 		return FAILURE;
 	}
 
@@ -233,8 +237,8 @@ MxResult LegoInputManager::GetJoystickState(MxU32* p_joystickX, MxU32* p_joystic
 #endif
 
 	if (!xPos && !yPos) {
-		xPos = m_touchVirtualThumb.x;
-		yPos = m_touchVirtualThumb.y;
+		xPos = devices->m_touchVirtualThumb.x;
+		yPos = devices->m_touchVirtualThumb.y;
 	}
 
 	*p_joystickX = ((xPos + 32768) * 100) / 65535;
@@ -580,8 +584,10 @@ void LegoInputManager::EnableInputProcessing()
 
 MxResult LegoInputManager::GetNavigationTouchStates(MxU32& p_keyStates)
 {
-	if (m_touchScheme == e_arrowKeys) {
-		for (auto& [fingerID, touchFlags] : m_touchFlags) {
+	LegoInputDevices* devices = InputDevices();
+
+	if (devices->m_touchScheme == LegoInputDevices::e_arrowKeys) {
+		for (auto& [fingerID, touchFlags] : devices->m_touchFlags) {
 			p_keyStates |= touchFlags;
 		}
 	}
@@ -673,85 +679,6 @@ void LegoInputManager::RemoveJoystick(SDL_JoystickID p_joystickID)
 
 	SDL_CloseGamepad(m_joysticks[p_joystickID].first);
 	m_joysticks.erase(p_joystickID);
-}
-
-MxBool LegoInputManager::HandleTouchEvent(SDL_Event* p_event, TouchScheme p_touchScheme)
-{
-	if (Extension<ThirdPersonCameraExt>::Call(TP::HandleTouchInput, p_event).value_or(FALSE)) {
-		return FALSE;
-	}
-
-	const SDL_TouchFingerEvent& event = p_event->tfinger;
-	m_touchScheme = p_touchScheme;
-
-	switch (p_touchScheme) {
-	case e_mouse:
-		// Handled in LegoCameraController
-		return FALSE;
-	case e_arrowKeys:
-		switch (p_event->type) {
-		case SDL_EVENT_FINGER_UP:
-		case SDL_EVENT_FINGER_CANCELED:
-			m_touchFlags.erase(event.fingerID);
-			break;
-		case SDL_EVENT_FINGER_DOWN:
-		case SDL_EVENT_FINGER_MOTION:
-			m_touchFlags[event.fingerID] = 0;
-
-			if (event.y > 3.0 / 4.0) {
-				if (event.x < 1.0 / 3.0) {
-					m_touchFlags[event.fingerID] |= c_left;
-				}
-				else if (event.x > 2.0 / 3.0) {
-					m_touchFlags[event.fingerID] |= c_right;
-				}
-				else {
-					m_touchFlags[event.fingerID] |= c_down;
-				}
-			}
-			else {
-				m_touchFlags[event.fingerID] |= c_up;
-			}
-			break;
-		}
-		break;
-	case e_gamepad: {
-		switch (p_event->type) {
-		case SDL_EVENT_FINGER_DOWN:
-			if (!m_touchFinger) {
-				m_touchFinger = event.fingerID;
-				m_touchVirtualThumb = {0, 0};
-				m_touchVirtualThumbOrigin = {event.x, event.y};
-			}
-			break;
-		case SDL_EVENT_FINGER_UP:
-		case SDL_EVENT_FINGER_CANCELED:
-			if (event.fingerID == m_touchFinger) {
-				m_touchFinger = 0;
-				m_touchVirtualThumb = {0, 0};
-				m_touchVirtualThumbOrigin = {0, 0};
-			}
-			break;
-		case SDL_EVENT_FINGER_MOTION:
-			if (event.fingerID == m_touchFinger) {
-				const float thumbstickRadius = 0.25f;
-				const float deltaX =
-					SDL_clamp(event.x - m_touchVirtualThumbOrigin.x, -thumbstickRadius, thumbstickRadius);
-				const float deltaY =
-					SDL_clamp(event.y - m_touchVirtualThumbOrigin.y, -thumbstickRadius, thumbstickRadius);
-
-				m_touchVirtualThumb = {
-					(int) (deltaX / thumbstickRadius * 32767.0f),
-					(int) (deltaY / thumbstickRadius * 32767.0f),
-				};
-			}
-			break;
-		}
-		break;
-	}
-	}
-
-	return TRUE;
 }
 
 MxBool LegoInputManager::HandleRumbleEvent(

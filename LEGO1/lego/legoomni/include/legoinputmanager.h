@@ -94,13 +94,6 @@ public:
 		c_upOrDown = c_up | c_down
 	};
 
-	enum TouchScheme {
-		e_none = -1,
-		e_mouse = 0,
-		e_arrowKeys,
-		e_gamepad,
-	};
-
 	LegoInputManager();
 	~LegoInputManager() override;
 
@@ -133,9 +126,6 @@ public:
 	void SetButtonDownAsSpace(MxBool p_buttonDownAsSpace) { m_buttonDownAsSpace = p_buttonDownAsSpace; }
 	void SetSpaceKeyEnabled(MxBool p_spaceKeyEnabled) { m_spaceKeyEnabled = p_spaceKeyEnabled; }
 
-	MxBool GetWasd() { return m_wasd; }
-	void SetWasd(MxBool p_wasd) { m_wasd = p_wasd; }
-
 	// FUNCTION: BETA10 0x1002e390
 	void DisableInputProcessing()
 	{
@@ -163,7 +153,6 @@ public:
 	LEGO1_EXPORT void RemoveMouse(SDL_MouseID p_mouseID);
 	LEGO1_EXPORT void AddJoystick(SDL_JoystickID p_joystickID);
 	LEGO1_EXPORT void RemoveJoystick(SDL_JoystickID p_joystickID);
-	LEGO1_EXPORT MxBool HandleTouchEvent(SDL_Event* p_event, TouchScheme p_touchScheme);
 	LEGO1_EXPORT MxBool
 	HandleRumbleEvent(float p_strength, float p_lowFrequencyRumble, float p_highFrequencyRumble, MxU32 p_milliseconds);
 	LEGO1_EXPORT void UpdateLastInputMethod(SDL_Event* p_event);
@@ -205,12 +194,6 @@ private:
 	MxBool m_buttonDownAsSpace; // 0x335
 	MxBool m_spaceKeyEnabled;   // 0x336
 
-	MxBool m_wasd;
-	TouchScheme m_touchScheme = e_none;
-	SDL_Point m_touchVirtualThumb = {0, 0};
-	SDL_FPoint m_touchVirtualThumbOrigin;
-	SDL_FingerID m_touchFinger = 0;
-	std::map<SDL_FingerID, MxU32> m_touchFlags;
 	std::map<SDL_KeyboardID, std::pair<void*, void*>> m_keyboards;
 	std::map<SDL_MouseID, std::pair<void*, SDL_Haptic*>> m_mice;
 	std::map<SDL_JoystickID, std::pair<SDL_Gamepad*, SDL_Haptic*>> m_joysticks;
