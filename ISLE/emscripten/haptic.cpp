@@ -2,7 +2,7 @@
 
 #include "compat.h"
 #include "lego/sources/misc/legoutil.h"
-#include "legoinputmanager.h"
+#include "legoinputdevices.h"
 #include "misc.h"
 
 #include <emscripten/html5.h>
@@ -11,9 +11,9 @@ void Emscripten_HandleRumbleEvent(float p_lowFrequencyRumble, float p_highFreque
 {
 	std::visit(
 		overloaded{
-			[](LegoInputManager::SDL_KeyboardID_v p_id) {},
-			[](LegoInputManager::SDL_MouseID_v p_id) {},
-			[p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds](LegoInputManager::SDL_JoystickID_v p_id) {
+			[](LegoInputDevices::SDL_KeyboardID_v p_id) {},
+			[](LegoInputDevices::SDL_MouseID_v p_id) {},
+			[p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds](LegoInputDevices::SDL_JoystickID_v p_id) {
 				const char* name = SDL_GetJoystickNameForID((SDL_JoystickID) p_id);
 				if (name) {
 					MAIN_THREAD_EM_ASM(
@@ -39,7 +39,7 @@ void Emscripten_HandleRumbleEvent(float p_lowFrequencyRumble, float p_highFreque
 					);
 				}
 			},
-			[p_milliseconds](LegoInputManager::SDL_TouchID_v p_id) {
+			[p_milliseconds](LegoInputDevices::SDL_TouchID_v p_id) {
 				MAIN_THREAD_EM_ASM(
 					{
 						if (navigator.vibrate) {
@@ -50,6 +50,6 @@ void Emscripten_HandleRumbleEvent(float p_lowFrequencyRumble, float p_highFreque
 				);
 			}
 		},
-		InputManager()->GetLastInputMethod()
+		InputDevices()->GetLastInputMethod()
 	);
 }

@@ -601,7 +601,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 	}
 
 	if (InputManager()) {
-		InputManager()->UpdateLastInputMethod(event);
+		InputDevices()->UpdateLastInputMethod(event);
 	}
 
 	switch (event->type) {
@@ -683,34 +683,24 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		}
 		break;
 	}
-	case SDL_EVENT_KEYBOARD_ADDED:
-		if (InputManager()) {
-			InputManager()->AddKeyboard(event->kdevice.which);
-		}
-		break;
-	case SDL_EVENT_KEYBOARD_REMOVED:
-		if (InputManager()) {
-			InputManager()->RemoveKeyboard(event->kdevice.which);
-		}
-		break;
 	case SDL_EVENT_MOUSE_ADDED:
 		if (InputManager()) {
-			InputManager()->AddMouse(event->mdevice.which);
+			InputDevices()->AddMouse(event->mdevice.which);
 		}
 		break;
 	case SDL_EVENT_MOUSE_REMOVED:
 		if (InputManager()) {
-			InputManager()->RemoveMouse(event->mdevice.which);
+			InputDevices()->RemoveMouse(event->mdevice.which);
 		}
 		break;
 	case SDL_EVENT_GAMEPAD_ADDED:
 		if (InputManager()) {
-			InputManager()->AddJoystick(event->jdevice.which);
+			InputDevices()->AddJoystick(event->jdevice.which);
 		}
 		break;
 	case SDL_EVENT_GAMEPAD_REMOVED:
 		if (InputManager()) {
-			InputManager()->RemoveJoystick(event->jdevice.which);
+			InputDevices()->RemoveJoystick(event->jdevice.which);
 		}
 		break;
 	case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
@@ -1046,7 +1036,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		auto rumble = [](float p_strength, float p_lowFrequencyRumble, float p_highFrequencyRumble, MxU32 p_milliseconds
 					  ) {
 			if (g_isle->GetHaptic() &&
-				!InputManager()
+				!InputDevices()
 					 ->HandleRumbleEvent(p_strength, p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds)) {
 // Platform-specific handling
 #ifdef __EMSCRIPTEN__
