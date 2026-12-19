@@ -56,16 +56,6 @@ BOOL SetWindowPos(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int cx, int cy,
 	return TRUE;
 }
 
-HDC WINAPI GetDC(HWND hWnd)
-{
-	return 0;
-}
-
-int WINAPI ReleaseDC(HWND hWnd, HDC hDC)
-{
-	return 0;
-}
-
 int WINAPI GetDeviceCaps(HDC hdc, int index)
 {
 
@@ -150,12 +140,6 @@ LONG SetWindowLong(HWND hWnd, int nIndex, LONG dwNewLong)
 	}
 
 	return 0;
-}
-
-int DeleteObject(void*)
-{
-	MINIWIN_NOT_IMPLEMENTED();
-	return 1;
 }
 
 BOOL AdjustWindowRectEx(LPRECT lpRect, DWORD dwStyle, BOOL bMenu, DWORD dwExStyle)

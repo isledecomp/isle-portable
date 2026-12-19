@@ -2,6 +2,7 @@
 #include "ddpalette_impl.h"
 #include "ddraw_impl.h"
 #include "ddsurface_impl.h"
+#include "gdi_impl.h"
 #include "miniwin.h"
 
 #include <assert.h>
@@ -135,7 +136,7 @@ HRESULT DirectDrawSurfaceImpl::GetAttachedSurface(LPDDSCAPS lpDDSCaps, LPDIRECTD
 
 HRESULT DirectDrawSurfaceImpl::GetDC(HDC* lphDC)
 {
-	MINIWIN_NOT_IMPLEMENTED();
+	*lphDC = CreateSurfaceDC(m_surface);
 	return DD_OK;
 }
 
@@ -200,7 +201,10 @@ HRESULT DirectDrawSurfaceImpl::Lock(
 
 HRESULT DirectDrawSurfaceImpl::ReleaseDC(HDC hDC)
 {
-	MINIWIN_NOT_IMPLEMENTED();
+	DestroySurfaceDC(hDC);
+	if (m_texture) {
+		m_texture->Changed(TRUE, FALSE);
+	}
 	return DD_OK;
 }
 

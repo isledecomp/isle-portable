@@ -19,6 +19,9 @@
 #define WINAPI
 #define HWND_NOTOPMOST ((HWND) (-2))
 #define RGB(r, g, b) (((BYTE) (r) | ((BYTE) (g) << 8) | ((BYTE) (b) << 16)))
+#define GetRValue(rgb) ((BYTE) (rgb))
+#define GetGValue(rgb) ((BYTE) ((rgb) >> 8))
+#define GetBValue(rgb) ((BYTE) ((rgb) >> 16))
 #define S_OK ((HRESULT) 0)
 #define E_NOINTERFACE (0x80004002)
 #define VOID void
@@ -57,6 +60,7 @@
 #define CLIP_DEFAULT_PRECIS 0
 #define DEFAULT_QUALITY 0
 #define ETO_OPAQUE 0x0002
+#define FF_DONTCARE 0
 #define RASTERCAPS 0x00000000
 #define RC_PALETTE 0x0100
 #define SIZEPALETTE 104
@@ -100,6 +104,8 @@ typedef struct HMENU__* HMENU;
 typedef struct HWND__* HWND;
 typedef HINSTANCE HMODULE;
 typedef struct HDC__* HDC;
+typedef void* HGDIOBJ;
+typedef DWORD COLORREF;
 typedef struct HPALETTE__* HPALETTE;
 typedef HICON HCURSOR;
 typedef int HFILE;
@@ -242,7 +248,38 @@ LONG GetWindowLong(HWND hWnd, int nIndex);
 
 LONG SetWindowLong(HWND hWnd, int nIndex, LONG dwNewLong);
 
-int DeleteObject(void*);
+int DeleteObject(void* ho);
+
+HFONT CreateFont(
+	int cHeight,
+	int cWidth,
+	int cEscapement,
+	int cOrientation,
+	int cWeight,
+	DWORD bItalic,
+	DWORD bUnderline,
+	DWORD bStrikeOut,
+	DWORD iCharSet,
+	DWORD iOutPrecision,
+	DWORD iClipPrecision,
+	DWORD iQuality,
+	DWORD iPitchAndFamily,
+	LPCSTR pszFaceName
+);
+
+HGDIOBJ SelectObject(HDC hdc, HGDIOBJ h);
+
+COLORREF SetTextColor(HDC hdc, COLORREF color);
+
+COLORREF SetBkColor(HDC hdc, COLORREF color);
+
+int SetBkMode(HDC hdc, int mode);
+
+BOOL GetTextExtentPoint(HDC hdc, LPCSTR lpString, int c, SIZE* lpsz);
+
+BOOL GetTextExtentPoint32(HDC hdc, LPCSTR lpString, int c, SIZE* psizl);
+
+BOOL ExtTextOut(HDC hdc, int x, int y, UINT options, const RECT* lprect, LPCSTR lpString, UINT c, const INT* lpDx);
 
 BOOL AdjustWindowRectEx(LPRECT lpRect, DWORD dwStyle, BOOL bMenu, DWORD dwExStyle);
 
