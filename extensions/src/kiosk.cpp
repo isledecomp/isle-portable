@@ -2,6 +2,7 @@
 
 #include "actions/copter_actions.h"
 #include "actions/isle_actions.h"
+#include "actions/jetrace_actions.h"
 #include "actions/jetski_actions.h"
 #include "actions/regbook_actions.h"
 #include "helicopter.h"
@@ -10,6 +11,8 @@
 #include "jetskirace.h"
 #include "legoactor.h"
 #include "legoanimationmanager.h"
+#include "legocontrolmanager.h"
+#include "legocarbuild.h"
 #include "legoeventnotificationparam.h"
 #include "legoinputmanager.h"
 #include "legomain.h"
@@ -43,6 +46,8 @@ using namespace Extensions;
 std::map<std::string, std::string> KioskExt::options;
 bool KioskExt::enabled = false;
 
+extern MxS32 g_lapsCount;
+
 namespace
 {
 enum Phase {
@@ -57,6 +62,7 @@ struct Scenario {
 	const char* id;
 	const char* title;
 	MxS32 timeLimit;
+	MxS32 laps;
 	void (*step)(Uint64 p_now);
 	MxBool (*allowsArea)(LegoGameState::Area p_area);
 	LegoGameState::Area goalArea;
@@ -66,6 +72,7 @@ const Uint64 c_settleTime = 750;
 const Uint64 c_setupTimeout = 60000;
 const Uint64 c_finaleTimeout = 40000;
 const Uint64 c_quitDelay = 1500;
+const Uint64 c_assistInterval = 700;
 
 const Scenario* g_scenario = NULL;
 Phase g_phase = e_booting;
@@ -82,6 +89,10 @@ MxBool g_waitForStart = FALSE;
 MxBool g_finale = FALSE;
 MxBool g_finaleAnimDone = FALSE;
 MxBool g_quitSent = FALSE;
+Uint64 g_buildTime = 90000;
+Uint64 g_buildStart = 0;
+Uint64 g_lastAssist = 0;
+MxS32 g_laps = 0;
 MxS32 g_racePlace = 0;
 MxS32 g_fingersDown = 0;
 MxU32 g_gamepadAxes = 0;
@@ -288,6 +299,15 @@ void StartJetskiRace()
 
 void StartJetskiBuild()
 {
+	LegoVehicleBuildState* buildState = (LegoVehicleBuildState*) GameState()->GetState("LegoJetskiBuildState");
+	if (!buildState) {
+		buildState = (LegoVehicleBuildState*) GameState()->CreateState("LegoJetskiBuildState");
+	}
+
+	if (buildState && buildState->m_introductionCounter == 0) {
+		buildState->m_introductionCounter = 2;
+	}
+
 	GetAct1State()->SetState(Act1State::e_none);
 	GetIsle()->SetDestLocation(LegoGameState::e_jetskibuild);
 	AnimationManager()->StopAnimations(FALSE);
@@ -347,6 +367,36 @@ void RaceSteps(Uint64 p_now)
 	}
 }
 
+void AssistBuild(Uint64 p_now)
+{
+	LegoWorld* world = CurrentWorld();
+	if (!g_buildTime || !world || !world->IsA("LegoCarBuild") || !world->GetWorldStarted()) {
+		return;
+	}
+
+	LegoCarBuild* build = (LegoCarBuild*) world;
+	LegoVehicleBuildState* state = build->GetBuildState();
+	if (!state || state->m_animationState != LegoVehicleBuildState::e_none) {
+		return;
+	}
+
+	if (!g_buildStart) {
+		g_buildStart = p_now;
+		return;
+	}
+
+	if (p_now - g_buildStart < g_buildTime || p_now - g_lastAssist < c_assistInterval) {
+		return;
+	}
+
+	if (g_lastAssist == 0) {
+		Playing("buildAssist", p_now);
+	}
+
+	g_lastAssist = p_now;
+	build->PlaceNextPart();
+}
+
 void JetskiBuildRaceStep(Uint64 p_now)
 {
 	switch (g_step) {
@@ -364,10 +414,13 @@ void JetskiBuildRaceStep(Uint64 p_now)
 	case 2:
 		if (Settled(WorldReady("LegoCarBuild"), p_now)) {
 			Playing("build", p_now);
+			g_buildStart = 0;
 			SetStep(3, p_now);
 		}
 		break;
 	case 3:
+		AssistBuild(p_now);
+
 		if (Settled(IsleReady(), p_now)) {
 			if (!HasIsleJetski()) {
 				End("left", "{\"built\":false}");
@@ -555,11 +608,12 @@ const Scenario g_scenarios[] = {
 	{"jetski-build-race",
 	 "Build a jet ski, then race it",
 	 300,
+	 1,
 	 JetskiBuildRaceStep,
 	 JetskiBuildRaceAllows,
 	 LegoGameState::e_undefined},
-	{"jetski-race", "Jet ski race", 180, JetskiRaceStep, JetskiRaceAllows, LegoGameState::e_undefined},
-	{"pizza-brickster", "Pepper's pizza for the Brickster", 240, PizzaStep, PizzaAllows, LegoGameState::e_act2main},
+	{"jetski-race", "Jet ski race", 180, 1, JetskiRaceStep, JetskiRaceAllows, LegoGameState::e_undefined},
+	{"pizza-brickster", "Pepper's pizza for the Brickster", 240, 0, PizzaStep, PizzaAllows, LegoGameState::e_act2main},
 };
 
 const Scenario* FindScenario(const char* p_id)
@@ -651,6 +705,17 @@ void KioskExt::Initialize()
 		g_idleTimeout = (Uint64) SDL_atoi(idleTimeout) * 1000;
 	}
 
+	const char* laps = GetOption("kiosk:laps");
+	g_laps = laps ? SDL_atoi(laps) : g_scenario->laps;
+	if (g_laps > 0) {
+		g_lapsCount = g_laps;
+	}
+
+	const char* buildTime = GetOption("kiosk:build time");
+	if (buildTime) {
+		g_buildTime = (Uint64) SDL_atoi(buildTime) * 1000;
+	}
+
 	const char* waitForStart = GetOption("kiosk:wait for start");
 	g_waitForStart = waitForStart && (!SDL_strcasecmp(waitForStart, "true") || !SDL_strcmp(waitForStart, "1"));
 
@@ -675,10 +740,11 @@ MxBool KioskExt::HandleInfocenterReady()
 	SDL_snprintf(
 		extra,
 		sizeof(extra),
-		"\"title\":\"%s\",\"timeLimit\":%llu,\"idleTimeout\":%llu",
+		"\"title\":\"%s\",\"timeLimit\":%llu,\"idleTimeout\":%llu,\"laps\":%d",
 		g_scenario->title,
 		(unsigned long long) (g_timeLimit / 1000),
-		(unsigned long long) (g_idleTimeout / 1000)
+		(unsigned long long) (g_idleTimeout / 1000),
+		g_laps > 0 ? (int) g_laps : 0
 	);
 	Emit("ready", extra);
 	return TRUE;
@@ -764,7 +830,7 @@ void KioskExt::Tick()
 		g_scenario->step(now);
 		break;
 	case e_playing:
-		if (InputHeld()) {
+		if (InputHeld() || !TransitionIdle() || (InputManager() && InputManager()->IsInputProcessingDisabled())) {
 			g_lastActivity = now;
 		}
 
@@ -897,3 +963,49 @@ extern "C" EMSCRIPTEN_KEEPALIVE void Kiosk_Abort()
 	KioskExt::RequestAbort();
 }
 #endif
+
+MxBool KioskExt::HandleControl(const LegoControlManagerNotificationParam& p_param)
+{
+	const char* atom = p_param.GetClickedAtom();
+	if (!atom) {
+		return FALSE;
+	}
+
+	MxS32 id = p_param.m_clickedObjectId;
+	auto is = [atom](MxAtomId* p_script) { return p_script && !SDL_strcasecmp(atom, p_script->GetInternal()); };
+
+	MxBool block = FALSE;
+	if (is(g_jetraceScript)) {
+		block = id == JetraceScript::c_JetskiArms_Ctl || id == JetraceScript::c_JetskiInfo_Ctl;
+	}
+	else if (is(g_isleScript)) {
+		switch (id) {
+		case IsleScript::c_BikeArms_Ctl:
+		case IsleScript::c_BikeInfo_Ctl:
+		case IsleScript::c_HelicopterArms_Ctl:
+		case IsleScript::c_Helicopter_Info_Ctl:
+		case IsleScript::c_JetskiArms_Ctl:
+		case IsleScript::c_JetskiInfo_Ctl:
+		case IsleScript::c_MotoBikeArms_Ctl:
+		case IsleScript::c_MotoBikeInfo_Ctl:
+		case IsleScript::c_AmbulanceArms_Ctl:
+		case IsleScript::c_AmbulanceInfo_Ctl:
+		case IsleScript::c_TowTrackArms_Ctl:
+		case IsleScript::c_TowInfo_Ctl:
+		case IsleScript::c_DuneCarArms_Ctl:
+		case IsleScript::c_DuneCarInfo_Ctl:
+		case IsleScript::c_SkateArms_Ctl:
+			block = TRUE;
+			break;
+		}
+	}
+	else if (is(g_copterScript) || is(g_dunecarScript) || is(g_jetskiScript) || is(g_racecarScript)) {
+		block = id == JetskiScript::c_Info_Ctl || id == JetskiScript::c_Exit_Ctl;
+	}
+
+	if (block) {
+		SDL_Log("[Kiosk] Blocked control %d (%s)", id, atom);
+	}
+
+	return block;
+}

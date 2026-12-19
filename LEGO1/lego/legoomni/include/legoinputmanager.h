@@ -125,6 +125,8 @@ public:
 		m_spaceKeyEnabled = FALSE;
 	}
 
+	MxBool IsInputProcessingDisabled() { return m_inputProcessingDisabled; }
+
 	// FUNCTION: BETA10 0x10031ba0
 	LegoControlManager* GetControlManager() { return m_controlManager; }
 

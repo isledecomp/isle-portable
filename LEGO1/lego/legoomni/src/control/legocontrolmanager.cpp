@@ -1,5 +1,6 @@
 #include "legocontrolmanager.h"
 
+#include "extensions/kiosk.h"
 #include "legoeventnotificationparam.h"
 #include "legovideomanager.h"
 #include "realtime/matrix4d.inl.h"
@@ -121,6 +122,10 @@ MxBool LegoControlManager::HandleButtonDown(LegoEventNotificationParam& p_param,
 // FUNCTION: BETA10 0x1007c772
 void LegoControlManager::Notify()
 {
+	if (Extensions::Extension<Extensions::KioskExt>::Call(Extensions::Kiosk::HandleControl, m_event).value_or(FALSE)) {
+		return;
+	}
+
 	LegoNotifyListCursor cursor(&m_notifyList);
 	MxCore* target;
 

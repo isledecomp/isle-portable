@@ -76,6 +76,8 @@ static void DisplayArgumentHelp(const char* p_execName)
 	SDL_Log("	--scenario <id>		Run a bounded kiosk scenario (see --list-scenarios)");
 	SDL_Log("	--time-limit <s>	Kiosk play time limit in seconds (0 = none)");
 	SDL_Log("	--idle-timeout <s>	End the kiosk scenario after this many idle seconds (0 = none)");
+	SDL_Log("	--laps <n>		Race laps in kiosk race scenarios");
+	SDL_Log("	--build-time <s>	Seconds of building before the kiosk places the remaining parts (0 = never)");
 	SDL_Log("	--wait-for-start	Hold the kiosk scenario until Kiosk_Start() is called");
 	SDL_Log("	--list-scenarios	List kiosk scenarios");
 #endif
@@ -112,6 +114,14 @@ static SDL_AppResult ParseArguments(int argc, char** argv)
 		}
 		else if (strcmp(argv[i], "--idle-timeout") == 0 && i + 1 < argc) {
 			g_kioskOptions["kiosk:idle timeout"] = argv[i + 1];
+			consumed = 2;
+		}
+		else if (strcmp(argv[i], "--laps") == 0 && i + 1 < argc) {
+			g_kioskOptions["kiosk:laps"] = argv[i + 1];
+			consumed = 2;
+		}
+		else if (strcmp(argv[i], "--build-time") == 0 && i + 1 < argc) {
+			g_kioskOptions["kiosk:build time"] = argv[i + 1];
 			consumed = 2;
 		}
 		else if (strcmp(argv[i], "--wait-for-start") == 0) {

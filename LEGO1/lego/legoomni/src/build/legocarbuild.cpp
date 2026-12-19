@@ -1750,3 +1750,26 @@ MxResult LegoVehicleBuildState::Serialize(LegoStorage* p_storage)
 
 	return SUCCESS;
 }
+
+MxBool LegoCarBuild::PlaceNextPart()
+{
+	if (!m_animPresenter || !m_buildState || m_animPresenter->AllPartsPlaced() ||
+		m_buildState->m_animationState != LegoVehicleBuildState::e_none) {
+		return FALSE;
+	}
+
+	const LegoChar* name = m_animPresenter->GetNextPartName();
+	MxU32 roiMapSize = 0;
+	LegoROI** roiMap = m_animPresenter->GetROIMap(roiMapSize);
+
+	for (MxU32 i = 0; roiMap && i <= roiMapSize; i++) {
+		if (roiMap[i] && roiMap[i]->GetName() && !SDL_strcasecmp(roiMap[i]->GetName(), name)) {
+			ResetSelectedPart();
+			m_selectedPart = roiMap[i];
+			AddSelectedPartToBuild();
+			return TRUE;
+		}
+	}
+
+	return FALSE;
+}

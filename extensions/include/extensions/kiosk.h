@@ -8,6 +8,7 @@
 #include <map>
 #include <string>
 
+class LegoControlManagerNotificationParam;
 class LegoWorld;
 class MxNotificationParam;
 
@@ -21,6 +22,7 @@ public:
 	static MxBool HandleSwitchArea(LegoGameState::Area p_area);
 	static MxBool HandleSaveLoad();
 	static void HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param);
+	static MxBool HandleControl(const LegoControlManagerNotificationParam& p_param);
 
 	LEGO1_EXPORT static bool IsEnabled();
 	LEGO1_EXPORT static void Tick();
@@ -28,8 +30,8 @@ public:
 	LEGO1_EXPORT static bool IsKnownScenario(const char* p_id);
 	LEGO1_EXPORT static void ListScenarios();
 
-	static void RequestStart();
-	static void RequestAbort();
+	LEGO1_EXPORT static void RequestStart();
+	LEGO1_EXPORT static void RequestAbort();
 
 	static std::map<std::string, std::string> options;
 	static bool enabled;
@@ -42,6 +44,7 @@ constexpr auto HandleInfocenterReady = &KioskExt::HandleInfocenterReady;
 constexpr auto HandleSwitchArea = &KioskExt::HandleSwitchArea;
 constexpr auto HandleSaveLoad = &KioskExt::HandleSaveLoad;
 constexpr auto HandleNotifyCurrentEntity = &KioskExt::HandleNotifyCurrentEntity;
+constexpr auto HandleControl = &KioskExt::HandleControl;
 constexpr auto Tick = &KioskExt::Tick;
 constexpr auto FilterSDLEvent = &KioskExt::FilterSDLEvent;
 #else
@@ -49,6 +52,7 @@ constexpr decltype(&KioskExt::HandleInfocenterReady) HandleInfocenterReady = nul
 constexpr decltype(&KioskExt::HandleSwitchArea) HandleSwitchArea = nullptr;
 constexpr decltype(&KioskExt::HandleSaveLoad) HandleSaveLoad = nullptr;
 constexpr decltype(&KioskExt::HandleNotifyCurrentEntity) HandleNotifyCurrentEntity = nullptr;
+constexpr decltype(&KioskExt::HandleControl) HandleControl = nullptr;
 constexpr decltype(&KioskExt::Tick) Tick = nullptr;
 constexpr decltype(&KioskExt::FilterSDLEvent) FilterSDLEvent = nullptr;
 #endif

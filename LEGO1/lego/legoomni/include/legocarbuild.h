@@ -146,6 +146,8 @@ public:
 	void ResetSelectedPart();
 	void CalculateSelectedPartMatrix(MxLong p_x, MxLong p_y);
 	void AddSelectedPartToBuild();
+	MxBool PlaceNextPart();
+	LegoVehicleBuildState* GetBuildState() { return m_buildState; }
 	MxLong HandleKeyPress(LegoEventNotificationParam* p_param);
 	void InitExiting();
 	MxLong HandleEndAction(MxActionNotificationParam* p_param);
