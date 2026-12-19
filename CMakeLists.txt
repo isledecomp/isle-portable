@@ -748,6 +748,7 @@ if (ISLE_BUILD_APP)
     ISLE/isleconfig.cpp
     ISLE/islefiles.cpp
     ISLE/isleinput.cpp
+    ISLE/platform/platform.cpp
     ${CMAKE_SOURCE_DIR}/ISLE/res/arrow_bmp.h
     ${CMAKE_SOURCE_DIR}/ISLE/res/busy_bmp.h
     ${CMAKE_SOURCE_DIR}/ISLE/res/no_bmp.h
@@ -821,6 +822,10 @@ if (ISLE_BUILD_APP)
     target_sources(isle PRIVATE ISLE/platform/switch.cpp)
   elseif(WINDOWS_STORE)
     target_sources(isle PRIVATE ISLE/platform/xboxone.cpp)
+  elseif(IOS)
+    target_sources(isle PRIVATE ISLE/platform/ios.cpp)
+  elseif(ANDROID)
+    target_sources(isle PRIVATE ISLE/platform/android.cpp)
   else()
     target_sources(isle PRIVATE ISLE/platform/desktop.cpp)
   endif()

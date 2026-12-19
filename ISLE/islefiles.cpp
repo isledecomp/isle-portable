@@ -3,20 +3,13 @@
 #include "misc.h"
 #include "mxmain.h"
 #include "mxstring.h"
+#include "platform/platform.h"
 
 #include <SDL3/SDL.h>
 #include <assert.h>
 
 #ifdef __EMSCRIPTEN__
 #include "emscripten/filesystem.h"
-#endif
-
-#ifdef IOS
-#include "ios/filepicker.h"
-#endif
-
-#ifdef ANDROID
-#include "android/filepicker.h"
 #endif
 
 const char* g_files[46] = {
@@ -117,20 +110,11 @@ MxResult IsleApp::VerifyFilesystem()
 		}
 
 		if (!found) {
-#ifdef ANDROID
-			if (Android_TryImportGameFiles(reinterpret_cast<SDL_Window*>(m_windowHandle), m_iniPath, &m_hdPath)) {
+			if (Platform()->TryImportGameFiles(reinterpret_cast<SDL_Window*>(m_windowHandle), m_iniPath, &m_hdPath)) {
 				MxOmni::SetHD(m_hdPath);
 				MxOmni::SetCD(m_cdPath);
 				return VerifyFilesystem();
 			}
-#endif
-#ifdef IOS
-			if (IOS_TryImportGameFiles(reinterpret_cast<SDL_Window*>(m_windowHandle), m_hdPath)) {
-				MxOmni::SetHD(m_hdPath);
-				MxOmni::SetCD(m_cdPath);
-				return VerifyFilesystem();
-			}
-#endif
 
 			char buffer[1024];
 			SDL_snprintf(

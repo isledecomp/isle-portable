@@ -9,20 +9,11 @@
 #include <iniparser.h>
 #include <map>
 #include <string>
-#include <type_traits>
 #include <vector>
 
 #ifdef __EMSCRIPTEN__
 #include "emscripten/config.h"
 #include "emscripten/filesystem.h"
-#endif
-
-#ifdef IOS
-#include "ios/config.h"
-#endif
-
-#ifdef ANDROID
-#include "android/config.h"
 #endif
 
 #ifdef __vita__
@@ -243,19 +234,12 @@ void IsleApp::Config::Read(IsleApp& p_app, dictionary* p_dictionary, const char*
 // FUNCTION: ISLE 0x4028d0
 bool IsleApp::LoadConfig()
 {
-#ifdef IOS
-	const char* prefPath = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS);
-#elif defined(ANDROID)
-	MxString androidPath = MxString(SDL_GetAndroidExternalStoragePath()) + "/";
-	const char* prefPath = androidPath.GetData();
-#elif defined(EMSCRIPTEN)
+#ifdef __EMSCRIPTEN__
 	if (m_iniPath && !Emscripten_SetupConfig(m_iniPath)) {
 		m_iniPath = NULL;
 	}
-	char* prefPath = SDL_GetPrefPath("isledecomp", "isle");
-#else
-	char* prefPath = SDL_GetPrefPath("isledecomp", "isle");
 #endif
+	char* prefPath = Platform()->GetPrefPath();
 
 	MxString iniConfig;
 	if (m_iniPath) {
@@ -291,6 +275,7 @@ bool IsleApp::LoadConfig()
 			}
 #else
 			SDL_Log("Invalid config path '%s'", m_iniPath);
+			SDL_free(prefPath);
 			return false;
 #endif
 		}
@@ -305,19 +290,13 @@ bool IsleApp::LoadConfig()
 				iniConfig.GetData(),
 				strerror(errno)
 			);
+			SDL_free(prefPath);
 			return false;
 		}
 
 		dict = dictionary_new(0);
 		Config::WriteDefaults(*this, dict, prefPath);
 		Platform()->WriteDefaultConfig(dict);
-
-#ifdef IOS
-		IOS_SetupDefaultConfigOverrides(dict);
-#endif
-#ifdef ANDROID
-		Android_SetupDefaultConfigOverrides(dict);
-#endif
 
 #ifdef __vita__
 		VITA_SetupDefaultConfigOverrides(dict);
@@ -330,21 +309,10 @@ bool IsleApp::LoadConfig()
 #ifdef __EMSCRIPTEN__
 	Emscripten_SetupDefaultConfigOverrides(dict);
 #endif
-#ifdef IOS
-	// [library:config]
-	// iOS relocates both the app bundle and the data container on every app update,
-	// so absolute paths stored in the config go stale. Re-derive them on every launch.
-	IOS_SetupDefaultConfigOverrides(dict);
-#endif
 	Platform()->ApplyConfig(dict);
 	Config::Read(*this, dict, prefPath);
 
 	iniparser_freedict(dict);
-
-	[](auto path) {
-		if constexpr (std::is_same_v<decltype(path), char*>) {
-			SDL_free(path);
-		}
-	}(prefPath);
+	SDL_free(prefPath);
 	return true;
 }
