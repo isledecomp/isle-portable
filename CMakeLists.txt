@@ -678,6 +678,12 @@ if (ISLE_EXTENSIONS)
     extensions/src/siloader.cpp
     extensions/src/textureloader.cpp
     extensions/src/kiosk.cpp
+    extensions/src/kiosk/ambulance.cpp
+    extensions/src/kiosk/common.cpp
+    extensions/src/kiosk/jetski.cpp
+    extensions/src/kiosk/pizza.cpp
+    extensions/src/kiosk/scenarios.cpp
+    extensions/src/kiosk/towtrack.cpp
 
     # Common shared code
     extensions/src/common/charactertables.cpp

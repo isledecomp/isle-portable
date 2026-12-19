@@ -188,6 +188,11 @@ public:
 	void StopActions();
 	void Reset();
 
+	MxS16 GetAtPoliceTask() { return m_atPoliceTask; }
+	MxS16 GetAtBeachTask() { return m_atBeachTask; }
+	MxBool IsWaitingAtTask() { return m_taskState == e_waiting; }
+	void FinishTask() { m_taskState = e_finished; }
+
 	// SYNTHETIC: LEGO1 0x10036130
 	// Ambulance::`scalar deleting destructor'
 
