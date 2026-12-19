@@ -186,24 +186,7 @@ void HistoryBook::ReadyWorld()
 		for (MxS16 j = 0; j < (MxS16) sizeOfArray(m_name[0]) && score->m_name.m_letters[j] != -1; j++, scoreX += 0x17)
 #endif
 		{
-			MxStillPresenter** intoAlphabet = [this,
-											   index = score->m_name.m_letters[j]]() mutable -> MxStillPresenter** {
-				if (index < sizeOfArray(m_alphabet)) {
-					return &m_alphabet[index];
-				}
-
-				index -= sizeOfArray(m_alphabet);
-				index += m_intAlphabetOffset;
-
-				if (index >= sizeOfArray(m_intAlphabet) || !m_intAlphabet[index]) {
-					SDL_Log("Warning: international character not present in current game. Falling back to X");
-					return &m_alphabet[SDLK_X - SDLK_A];
-				}
-
-				return &m_intAlphabet[index];
-			}();
-
-			m_name[i][j] = (*intoAlphabet)->Clone();
+			m_name[i][j] = GetLetterPresenter(score->m_name.m_letters[j])->Clone();
 
 			assert(m_name[i][j]);
 			m_name[i][j]->Enable(TRUE);
@@ -222,4 +205,22 @@ MxBool HistoryBook::Escape()
 {
 	m_destLocation = LegoGameState::Area::e_infomain;
 	return TRUE;
+}
+
+MxStillPresenter* HistoryBook::GetLetterPresenter(MxS16 p_letter)
+{
+	size_t index = p_letter;
+	if (index < sizeOfArray(m_alphabet)) {
+		return m_alphabet[index];
+	}
+
+	index -= sizeOfArray(m_alphabet);
+	index += m_intAlphabetOffset;
+
+	if (index >= sizeOfArray(m_intAlphabet) || !m_intAlphabet[index]) {
+		SDL_Log("Warning: international character not present in current game. Falling back to X");
+		return m_alphabet['X' - 'A'];
+	}
+
+	return m_intAlphabet[index];
 }

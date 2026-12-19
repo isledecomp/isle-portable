@@ -74,6 +74,9 @@ private:
 	void WriteInfocenterLetters(MxS16);
 	void LoadVehicles();
 	MxBool CreateSurface();
+	MxS16 GetLetterIndex(SDL_Keycode p_key);
+	MxStillPresenter* GetLetterPresenter(MxS16 p_letter);
+	const InternationalCharacter* GetInternationalCharacter(MxS16 p_buttonId);
 };
 
 #endif // REGISTRATIONBOOK_H
