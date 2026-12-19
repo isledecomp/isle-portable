@@ -109,6 +109,7 @@ public:
 	const LegoChar* GetWiredNameOfLastPlacedPart() { return m_parts[m_placedPartCount].m_wiredName; }
 
 	MxS16 GetNumberOfParts() { return m_numberOfParts; }
+	const LegoChar* GetNextPartName() { return m_parts[m_placedPartCount].m_name; }
 	MxS16 GetPlacedPartCount() { return m_placedPartCount; }
 
 	// FUNCTION: BETA10 0x10070270
