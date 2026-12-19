@@ -300,10 +300,14 @@ MxResult IsleApp::SetupWindow()
 
 	srand(time(NULL));
 
-	// [library:window] Use original game cursors in the resources instead?
-	m_cursorCurrent = m_cursorArrow = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_DEFAULT);
-	m_cursorBusy = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_WAIT);
-	m_cursorNo = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_NOT_ALLOWED);
+#ifdef SDL_HINT_MOUSE_DPI_SCALE_CURSORS
+	if (!m_systemCursors) {
+		SDL_SetHint(SDL_HINT_MOUSE_DPI_SCALE_CURSORS, "1");
+	}
+#endif
+	m_cursorCurrent = m_cursorArrow = CreateGameCursor(&arrow_cursor, 1, 1, SDL_SYSTEM_CURSOR_DEFAULT, 1.0f);
+	m_cursorBusy = CreateGameCursor(&busy_cursor, 16, 16, SDL_SYSTEM_CURSOR_WAIT, 1.0f);
+	m_cursorNo = CreateGameCursor(&no_cursor, 16, 16, SDL_SYSTEM_CURSOR_NOT_ALLOWED, 1.0f);
 	SDL_SetCursor(m_cursorCurrent);
 	m_cursorCurrentBitmap = m_cursorArrowBitmap = &arrow_cursor;
 	m_cursorBusyBitmap = &busy_cursor;
@@ -355,6 +359,8 @@ MxResult IsleApp::SetupWindow()
 	if (!m_windowHandle) {
 		return FAILURE;
 	}
+
+	UpdateCursorScale(SDL_GetWindowDisplayScale(window));
 
 	SDL_IOStream* icon_stream = SDL_IOFromMem(isle_bmp, isle_bmp_len);
 
@@ -572,4 +578,141 @@ void IsleApp::SetupCursor(WPARAM wParam)
 			SDL_HideCursor();
 		}
 	}
+}
+
+static int ScaleCursorSource(int p_coordinate, int p_size, int p_scaledSize)
+{
+	Uint64 step = ((Uint64) p_size << 16) / p_scaledSize;
+	return (int) ((step / 2 + p_coordinate * step) >> 16);
+}
+
+static int ScaleCursorCoordinate(int p_coordinate, int p_size, int p_scaledSize)
+{
+	for (int i = 0; i < p_scaledSize; i++) {
+		if (ScaleCursorSource(i, p_size, p_scaledSize) == p_coordinate) {
+			return i;
+		}
+	}
+
+	return p_coordinate * p_scaledSize / p_size;
+}
+
+static SDL_Surface* RenderCursor(const CursorBitmap* p_bitmap, int p_width, int p_height)
+{
+	SDL_Surface* surface = SDL_CreateSurface(p_width, p_height, SDL_PIXELFORMAT_ARGB8888);
+	if (!surface) {
+		return NULL;
+	}
+
+	for (int y = 0; y < p_height; y++) {
+		Uint32* row = (Uint32*) ((Uint8*) surface->pixels + y * surface->pitch);
+		int sourceY = ScaleCursorSource(y, p_bitmap->height, p_height);
+
+		for (int x = 0; x < p_width; x++) {
+			int bit = sourceY * p_bitmap->width + ScaleCursorSource(x, p_bitmap->width, p_width);
+			Uint8 mask = 0x80 >> (bit % 8);
+
+			if (p_bitmap->mask[bit / 8] & mask) {
+				row[x] = (p_bitmap->data[bit / 8] & mask) ? 0xff000000 : 0xffffffff;
+			}
+		}
+	}
+
+	return surface;
+}
+
+SDL_Cursor* IsleApp::CreateGameCursor(
+	const CursorBitmap* p_bitmap,
+	int p_hotX,
+	int p_hotY,
+	SDL_SystemCursor p_systemCursor,
+	float p_scale
+)
+{
+	SDL_Cursor* systemCursor = SDL_CreateSystemCursor(p_systemCursor);
+	if (!systemCursor || m_systemCursors) {
+		return systemCursor;
+	}
+
+	SDL_Surface* surface = RenderCursor(p_bitmap, p_bitmap->width, p_bitmap->height);
+	if (!surface) {
+		return systemCursor;
+	}
+
+	SDL_Cursor* cursor = NULL;
+	int width = (int) SDL_roundf(surface->w * p_scale);
+	int height = (int) SDL_roundf(surface->h * p_scale);
+
+	if (width > surface->w && height > surface->h) {
+		SDL_Surface* scaled = RenderCursor(p_bitmap, width, height);
+		if (scaled) {
+			int hotX = ScaleCursorCoordinate(p_hotX, surface->w, width);
+			int hotY = ScaleCursorCoordinate(p_hotY, surface->h, height);
+#ifdef SDL_PROP_SURFACE_HOTSPOT_X_NUMBER
+			SDL_PropertiesID props = SDL_GetSurfaceProperties(scaled);
+			SDL_SetNumberProperty(props, SDL_PROP_SURFACE_HOTSPOT_X_NUMBER, hotX);
+			SDL_SetNumberProperty(props, SDL_PROP_SURFACE_HOTSPOT_Y_NUMBER, hotY);
+#endif
+			const char* driver = SDL_GetCurrentVideoDriver();
+			if (driver && (!SDL_strcmp(driver, "x11") || !SDL_strcmp(driver, "android"))) {
+				cursor = SDL_CreateColorCursor(scaled, hotX, hotY);
+			}
+
+			if (!cursor) {
+				SDL_AddSurfaceAlternateImage(surface, scaled);
+			}
+
+			SDL_DestroySurface(scaled);
+		}
+	}
+
+	if (!cursor) {
+		cursor = SDL_CreateColorCursor(surface, p_hotX, p_hotY);
+	}
+
+	SDL_DestroySurface(surface);
+
+	if (!cursor) {
+		return systemCursor;
+	}
+
+	SDL_DestroyCursor(systemCursor);
+	return cursor;
+}
+
+void IsleApp::UpdateCursorScale(float p_scale)
+{
+	static float g_cursorScale = 1.0f;
+
+	if (m_systemCursors || p_scale <= 0.0f || p_scale == g_cursorScale) {
+		return;
+	}
+
+	g_cursorScale = p_scale;
+
+	SDL_Cursor* oldArrow = m_cursorArrow;
+	SDL_Cursor* oldBusy = m_cursorBusy;
+	SDL_Cursor* oldNo = m_cursorNo;
+
+	m_cursorArrow = CreateGameCursor(&arrow_cursor, 1, 1, SDL_SYSTEM_CURSOR_DEFAULT, p_scale);
+	m_cursorBusy = CreateGameCursor(&busy_cursor, 16, 16, SDL_SYSTEM_CURSOR_WAIT, p_scale);
+	m_cursorNo = CreateGameCursor(&no_cursor, 16, 16, SDL_SYSTEM_CURSOR_NOT_ALLOWED, p_scale);
+
+	if (m_cursorCurrent == oldArrow) {
+		m_cursorCurrent = m_cursorArrow;
+	}
+	else if (m_cursorCurrent == oldBusy) {
+		m_cursorCurrent = m_cursorBusy;
+	}
+	else if (m_cursorCurrent == oldNo) {
+		m_cursorCurrent = m_cursorNo;
+	}
+
+	if (m_cursorCurrent) {
+		SDL_SetCursor(m_cursorCurrent);
+	}
+
+	SDL_DestroyCursor(oldArrow);
+	SDL_DestroyCursor(oldBusy);
+	SDL_DestroyCursor(oldNo);
 }

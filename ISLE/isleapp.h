@@ -64,6 +64,14 @@ public:
 
 	MxResult VerifyFilesystem();
 	void DetectGameVersion();
+	SDL_Cursor* CreateGameCursor(
+		const CursorBitmap* p_bitmap,
+		int p_hotX,
+		int p_hotY,
+		SDL_SystemCursor p_systemCursor,
+		float p_scale
+	);
+	void UpdateCursorScale(float p_scale);
 
 private:
 	struct Config;
@@ -121,6 +129,7 @@ private:
 	MxU32 m_lightingModel = 0;
 	MxU32 m_renderStyle = 0;
 	MxBool m_activeInBackground = FALSE;
+	MxBool m_systemCursors = FALSE;
 };
 
 extern IsleApp* g_isle;
