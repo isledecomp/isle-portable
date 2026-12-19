@@ -162,19 +162,11 @@ IsleApp::IsleApp()
 	m_using8bit = FALSE;
 	m_using16bit = TRUE;
 	m_hasLightSupport = FALSE;
-#ifdef __DJGPP__
-	m_drawCursor = TRUE;
-#else
 	m_drawCursor = FALSE;
-#endif
 	m_use3dSound = TRUE;
 	m_useMusic = TRUE;
 	m_wideViewAngle = TRUE;
-#ifdef __DJGPP__
-	m_islandQuality = 1;
-#else
 	m_islandQuality = 2;
-#endif
 	m_islandTexture = 1;
 	m_gameStarted = FALSE;
 	m_frameDelta = c_frameDelta;
@@ -205,25 +197,19 @@ IsleApp::IsleApp()
 
 	m_mediaPath = NULL;
 	m_iniPath = NULL;
-	m_maxLod = RealtimeView::GetUserMaxLOD();
-#ifdef __DJGPP__
-	m_maxLod = 1.0f;
-#endif
+	IslePlatform::Defaults defaults = {m_drawCursor, m_islandQuality, RealtimeView::GetUserMaxLOD(), 640, 480};
+	Platform()->SetDefaults(defaults);
+	m_drawCursor = defaults.m_drawCursor;
+	m_islandQuality = defaults.m_islandQuality;
+	m_maxLod = defaults.m_maxLod;
 	m_maxAllowedExtras = m_islandQuality <= 1 ? 10 : 20;
 	m_transitionType = MxTransitionManager::e_mosaic;
 	m_cursorSensitivity = 4;
 	m_touchScheme = LegoInputDevices::e_gamepad;
 	m_haptic = TRUE;
 	m_wasd = FALSE;
-#ifdef __DJGPP__
-	m_xRes = 320;
-	m_yRes = 200;
-#else
-	m_xRes = 640;
-	m_yRes = 480;
-#endif
-	m_exclusiveXRes = m_xRes;
-	m_exclusiveYRes = m_yRes;
+	m_exclusiveXRes = m_xRes = defaults.m_xRes;
+	m_exclusiveYRes = m_yRes = defaults.m_yRes;
 	m_exclusiveFrameRate = 60.00f;
 	m_frameRate = 100.0f;
 	m_exclusiveFullScreen = FALSE;
@@ -434,14 +420,9 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 
 	SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
 	SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
-#ifdef __DJGPP__
-	SDL_SetHint("SDL_DOS_ALLOW_DIRECT_FRAMEBUFFER", "1");
-#endif
 
-	Uint32 initFlags = SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD;
-#ifndef __DJGPP__
-	initFlags |= SDL_INIT_HAPTIC;
-#endif
+	SDL_InitFlags initFlags = SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC;
+	Platform()->PreInit(initFlags);
 
 	if (!SDL_Init(initFlags)) {
 		char buffer[256];
@@ -815,6 +796,7 @@ MxResult IsleApp::SetupWindow()
 #endif
 
 	window = SDL_CreateWindowWithProperties(props);
+	bool displayModeSet = Platform()->OnWindowCreated(window);
 
 #ifdef __EMSCRIPTEN__
 	// Force correct window size since SDL3 may have picked up CSS dimensions
@@ -827,18 +809,7 @@ MxResult IsleApp::SetupWindow()
 	SDL_SetNumberProperty(windowProps, MINIWIN_PROP_WINDOW_LIGHTING_MODEL_NUMBER, m_lightingModel);
 	SDL_SetNumberProperty(windowProps, MINIWIN_PROP_WINDOW_RENDER_STYLE_NUMBER, m_renderStyle);
 
-#ifdef __DJGPP__
-	// DOS: request an 8-bit (INDEX8) fullscreen mode so the VESA
-	// framebuffer is paletted and we can blit INDEX8 surfaces directly.
-	{
-		SDL_DisplayMode mode = {};
-		mode.w = g_targetWidth;
-		mode.h = g_targetHeight;
-		mode.format = SDL_PIXELFORMAT_INDEX8;
-		SDL_SetWindowFullscreenMode(window, &mode);
-	}
-#else
-	if (m_exclusiveFullScreen && m_fullScreen) {
+	if (!displayModeSet && m_exclusiveFullScreen && m_fullScreen) {
 		SDL_DisplayMode closestMode;
 		SDL_DisplayID displayID = SDL_GetDisplayForWindow(window);
 		if (SDL_GetClosestFullscreenDisplayMode(
@@ -852,7 +823,6 @@ MxResult IsleApp::SetupWindow()
 			SDL_SetWindowFullscreenMode(window, &closestMode);
 		}
 	}
-#endif
 
 #ifdef MINIWIN
 	m_windowHandle = reinterpret_cast<HWND>(window);

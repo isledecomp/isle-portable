@@ -425,13 +425,14 @@ void IsleInput::HandleMouseMotion(const SDL_MouseMotionEvent& p_event)
 	g_lastMouseX = p_event.x;
 	g_lastMouseY = p_event.y;
 
-#ifdef __DJGPP__
-	if (VideoManager()) {
-		VideoManager()->MoveCursor(Min((MxS32) g_lastMouseX, 639), Min((MxS32) g_lastMouseY, 479));
+	if (Platform()->GetInputProfile().m_drawCursorOnly) {
+		if (VideoManager()) {
+			VideoManager()->MoveCursor(Min((MxS32) g_lastMouseX, 639), Min((MxS32) g_lastMouseY, 479));
+		}
 	}
-#else
-	ShowSystemCursor();
-#endif
+	else {
+		ShowSystemCursor();
+	}
 }
 
 void IsleInput::HandleMouseButtonDown(const SDL_MouseButtonEvent& p_event)
