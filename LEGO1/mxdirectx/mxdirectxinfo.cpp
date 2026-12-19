@@ -1,9 +1,6 @@
 #include "mxdirectxinfo.h"
 
-#include "omni/include/mxvideoparam.h"
-
 #include <assert.h>
-#include <miniwin/miniwind3d.h>
 #include <stdio.h> // for vsprintf
 
 DECOMP_SIZE_ASSERT(MxAssignedDevice, 0xe4)
@@ -225,7 +222,6 @@ BOOL MxDeviceEnumerate::EnumDirectDrawCallback(LPGUID p_guid, LPSTR p_driverDesc
 #endif
 	MxDriver& newDevice = m_ddInfo.back();
 	HRESULT result = DirectDrawCreate(newDevice.m_guid, &lpDD, NULL);
-	IDirect3DMiniwin* miniwind3d = nullptr;
 
 	if (result != DD_OK) {
 		BuildErrorString("DirectDraw Create failed: %s\n", EnumerateErrorToString(result));
@@ -233,24 +229,6 @@ BOOL MxDeviceEnumerate::EnumDirectDrawCallback(LPGUID p_guid, LPSTR p_driverDesc
 	}
 
 	lpDD->EnumDisplayModes(0, NULL, this, DisplayModesEnumerateCallback);
-
-	result = lpDD->QueryInterface(IID_IDirect3DMiniwin, (void**) &miniwind3d);
-	if (result == DD_OK) {
-		MxVideoParam* videoParam = (MxVideoParam*) SDL_GetPointerProperty(
-			SDL_GetWindowProperties(reinterpret_cast<SDL_Window*>(m_hWnd)),
-			ISLE_PROP_WINDOW_CREATE_VIDEO_PARAM,
-			nullptr
-		);
-#ifndef MXDIRECTX_FOR_CONFIG
-		assert(videoParam);
-#endif
-		if (videoParam) {
-			miniwind3d->RequestMSAA(videoParam->GetMSAASamples());
-			miniwind3d->RequestAnisotropic(videoParam->GetAnisotropic());
-			miniwind3d->RequestLightingModel(static_cast<D3DLightingModel>(videoParam->GetLightingModel()));
-			miniwind3d->RequestRenderStyle(static_cast<D3DRenderStyle>(videoParam->GetRenderStyle()));
-		}
-	}
 
 	result = lpDD->SetCooperativeLevel(m_hWnd, DDSCL_NORMAL);
 	if (result != DD_OK) {
@@ -285,10 +263,6 @@ BOOL MxDeviceEnumerate::EnumDirectDrawCallback(LPGUID p_guid, LPSTR p_driverDesc
 	}
 
 done:
-	if (miniwind3d) {
-		miniwind3d->Release();
-	}
-
 	if (lpDirect3d2) {
 		lpDirect3d2->Release();
 	}

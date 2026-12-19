@@ -13,6 +13,9 @@
 #include "mxvideopresenter.h"
 
 #include <SDL3/SDL_stdinc.h>
+#ifndef MINIWIN
+#include <initguid.h>
+#endif
 #include <miniwin/miniwind3d.h>
 #include <vector>
 

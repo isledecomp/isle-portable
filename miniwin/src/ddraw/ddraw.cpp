@@ -6,6 +6,7 @@
 #include "dummysurface_impl.h"
 #include "miniwin.h"
 #include "miniwin/d3d.h"
+#include "miniwin/miniwindevice.h"
 
 #include <SDL3/SDL.h>
 #include <assert.h>
@@ -291,6 +292,12 @@ HRESULT DirectDrawImpl::SetCooperativeLevel(HWND hWnd, DDSCLFlags dwFlags)
 		}
 #endif
 		DDWindow = sdlWindow;
+
+		SDL_PropertiesID props = SDL_GetWindowProperties(sdlWindow);
+		m_msaaSamples = (DWORD) SDL_GetNumberProperty(props, MINIWIN_PROP_WINDOW_MSAA_SAMPLES_NUMBER, 0);
+		m_anisotropic = SDL_GetFloatProperty(props, MINIWIN_PROP_WINDOW_ANISOTROPIC_FLOAT, 0.0f);
+		m_lightingModel = (D3DLightingModel) SDL_GetNumberProperty(props, MINIWIN_PROP_WINDOW_LIGHTING_MODEL_NUMBER, 0);
+		m_renderStyle = (D3DRenderStyle) SDL_GetNumberProperty(props, MINIWIN_PROP_WINDOW_RENDER_STYLE_NUMBER, 0);
 	}
 	return DD_OK;
 }

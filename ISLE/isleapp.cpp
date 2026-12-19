@@ -1190,7 +1190,11 @@ MxResult IsleApp::SetupWindow()
 	SDL_SetWindowSize(window, g_targetWidth, g_targetHeight);
 #endif
 
-	SDL_SetPointerProperty(SDL_GetWindowProperties(window), ISLE_PROP_WINDOW_CREATE_VIDEO_PARAM, &m_videoParam);
+	SDL_PropertiesID windowProps = SDL_GetWindowProperties(window);
+	SDL_SetNumberProperty(windowProps, MINIWIN_PROP_WINDOW_MSAA_SAMPLES_NUMBER, m_msaaSamples);
+	SDL_SetFloatProperty(windowProps, MINIWIN_PROP_WINDOW_ANISOTROPIC_FLOAT, m_anisotropic);
+	SDL_SetNumberProperty(windowProps, MINIWIN_PROP_WINDOW_LIGHTING_MODEL_NUMBER, m_lightingModel);
+	SDL_SetNumberProperty(windowProps, MINIWIN_PROP_WINDOW_RENDER_STYLE_NUMBER, m_renderStyle);
 
 #ifdef __DJGPP__
 	// DOS: request an 8-bit (INDEX8) fullscreen mode so the VESA
@@ -1511,10 +1515,10 @@ bool IsleApp::LoadConfig()
 	}
 	m_frameRate = (1000.0f / iniparser_getdouble(dict, "isle:Frame Delta", m_frameDelta));
 	m_frameDelta = static_cast<int>(iniparser_getdouble(dict, "isle:Frame Delta", m_frameDelta));
-	m_videoParam.SetMSAASamples((m_msaaSamples = iniparser_getint(dict, "isle:MSAA", m_msaaSamples)));
-	m_videoParam.SetAnisotropic((m_anisotropic = iniparser_getdouble(dict, "isle:Anisotropic", m_anisotropic)));
-	m_videoParam.SetLightingModel((m_lightingModel = iniparser_getint(dict, "isle:Lighting Model", m_lightingModel)));
-	m_videoParam.SetRenderStyle((m_renderStyle = iniparser_getint(dict, "isle:Render Style", m_renderStyle)));
+	m_msaaSamples = iniparser_getint(dict, "isle:MSAA", m_msaaSamples);
+	m_anisotropic = iniparser_getdouble(dict, "isle:Anisotropic", m_anisotropic);
+	m_lightingModel = iniparser_getint(dict, "isle:Lighting Model", m_lightingModel);
+	m_renderStyle = iniparser_getint(dict, "isle:Render Style", m_renderStyle);
 	m_activeInBackground = iniparser_getboolean(dict, "isle:Active in Background", m_activeInBackground);
 
 	const char* deviceId = iniparser_getstring(dict, "isle:3D Device ID", NULL);

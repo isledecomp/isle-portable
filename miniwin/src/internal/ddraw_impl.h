@@ -47,29 +47,9 @@ struct DirectDrawImpl : public IDirectDraw2, public IDirect3D2, public IDirect3D
 		override;
 	HRESULT EnumDevices(LPD3DENUMDEVICESCALLBACK cb, void* ctx) override;
 	// IDirect3DMiniwin interface
-	HRESULT RequestMSAA(DWORD msaaSamples) override
-	{
-		m_msaaSamples = msaaSamples;
-		return DD_OK;
-	}
 	DWORD GetMSAASamples() const override { return m_msaaSamples; }
-	HRESULT RequestAnisotropic(float anisotropic) override
-	{
-		m_anisotropic = anisotropic;
-		return DD_OK;
-	}
 	float GetAnisotropic() const override { return m_anisotropic; }
-	HRESULT RequestLightingModel(D3DLightingModel lightingModel) override
-	{
-		m_lightingModel = lightingModel;
-		return DD_OK;
-	}
 	D3DLightingModel GetLightingModel() const override { return m_lightingModel; }
-	HRESULT RequestRenderStyle(D3DRenderStyle renderStyle) override
-	{
-		m_renderStyle = renderStyle;
-		return DD_OK;
-	}
 	D3DRenderStyle GetRenderStyle() const override { return m_renderStyle; }
 	HRESULT GetFrameRect(LPRECT lpRect) const override;
 

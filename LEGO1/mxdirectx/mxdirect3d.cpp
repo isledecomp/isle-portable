@@ -1,13 +1,6 @@
-#ifndef MINIWIN
-#include <initguid.h>
-#endif
-
 #include "mxdirect3d.h"
-#include "mxvideoparam.h"
 
-#include <SDL3/SDL.h> // for SDL_Log
 #include <assert.h>
-#include <miniwin/miniwind3d.h>
 
 DECOMP_SIZE_ASSERT(MxDirect3D, 0x894)
 
@@ -50,7 +43,6 @@ BOOL MxDirect3D::Create(
 )
 {
 	BOOL success = FALSE;
-	IDirect3DMiniwin* miniwind3d = nullptr;
 	assert(m_currentDeviceInfo);
 
 	if (!MxDirectDraw::Create(
@@ -69,23 +61,6 @@ BOOL MxDirect3D::Create(
 
 	if (!D3DCreate()) {
 		goto done;
-	}
-
-	if (m_pDirect3d->QueryInterface(IID_IDirect3DMiniwin, (void**) &miniwind3d) == DD_OK) {
-		MxVideoParam* videoParam = (MxVideoParam*) SDL_GetPointerProperty(
-			SDL_GetWindowProperties(reinterpret_cast<SDL_Window*>(hWnd)),
-			ISLE_PROP_WINDOW_CREATE_VIDEO_PARAM,
-			nullptr
-		);
-#ifndef MXDIRECTX_FOR_CONFIG
-		assert(videoParam);
-#endif
-		if (videoParam) {
-			miniwind3d->RequestMSAA(videoParam->GetMSAASamples());
-			miniwind3d->RequestAnisotropic(videoParam->GetAnisotropic());
-			miniwind3d->RequestLightingModel(static_cast<D3DLightingModel>(videoParam->GetLightingModel()));
-			miniwind3d->RequestRenderStyle(static_cast<D3DRenderStyle>(videoParam->GetRenderStyle()));
-		}
 	}
 
 	if (!D3DSetMode()) {
@@ -141,7 +116,6 @@ BOOL MxDirect3D::D3DCreate()
 		Error("Creation of IDirect3D failed", result);
 		return FALSE;
 	}
-	m_pDirect3d->Release();
 	return TRUE;
 }
 
