@@ -122,9 +122,9 @@ LegoTextureInfo* LegoTextureInfo::Create(const char* p_name, LegoTexture* p_text
 	for (i = 0; i < sizeOfArray(entries); i++) {
 		if (i < image->GetCount()) {
 			entries[i].peFlags = PC_NONE;
-			entries[i].peRed = image->GetPalette()->colors[i].r;
-			entries[i].peGreen = image->GetPalette()->colors[i].g;
-			entries[i].peBlue = image->GetPalette()->colors[i].b;
+			entries[i].peRed = image->GetPaletteEntry(i).GetRed();
+			entries[i].peGreen = image->GetPaletteEntry(i).GetGreen();
+			entries[i].peBlue = image->GetPaletteEntry(i).GetBlue();
 		}
 		else {
 			entries[i].peFlags = D3DPAL_RESERVED;
