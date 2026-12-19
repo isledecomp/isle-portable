@@ -1,6 +1,7 @@
 #include "extensions/kiosk.h"
 
 #include "actions/copter_actions.h"
+#include "actions/infomain_actions.h"
 #include "actions/isle_actions.h"
 #include "actions/jetrace_actions.h"
 #include "actions/jetski_actions.h"
@@ -63,6 +64,7 @@ Uint64 g_timeLimit = 0;
 Uint64 g_idleTimeout = 60000;
 MxBool g_waitForStart = FALSE;
 MxBool g_finale = FALSE;
+MxBool g_holdScenes = FALSE;
 MxBool g_finaleDone = FALSE;
 Uint64 g_finaleStart = 0;
 Uint64 g_finaleTimeout = 0;
@@ -248,6 +250,11 @@ void Playing(const char* p_phase, Uint64 p_now)
 	}
 }
 
+void HoldScenes(MxBool p_hold)
+{
+	g_holdScenes = p_hold;
+}
+
 void BeginFinale(const char* p_phase, Uint64 p_now, Uint64 p_timeout)
 {
 	g_finale = TRUE;
@@ -399,7 +406,7 @@ MxBool KioskExt::HandleSaveLoad()
 
 MxBool KioskExt::HandleCameraTrigger()
 {
-	return g_phase != e_playing;
+	return g_phase != e_playing || g_finale || g_holdScenes;
 }
 
 void KioskExt::HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param)
@@ -602,33 +609,39 @@ MxBool KioskExt::HandleControl(const LegoControlManagerNotificationParam& p_para
 	MxS32 id = p_param.m_clickedObjectId;
 	auto is = [atom](MxAtomId* p_script) { return p_script && !SDL_strcasecmp(atom, p_script->GetInternal()); };
 
+	MxBool lockExits = !g_scenario->allowsExits;
 	MxBool block = FALSE;
 	if (is(g_jetraceScript)) {
 		block = id == JetraceScript::c_JetskiArms_Ctl || id == JetraceScript::c_JetskiInfo_Ctl;
 	}
 	else if (is(g_isleScript)) {
 		switch (id) {
-		case IsleScript::c_BikeArms_Ctl:
 		case IsleScript::c_BikeInfo_Ctl:
-		case IsleScript::c_HelicopterArms_Ctl:
 		case IsleScript::c_Helicopter_Info_Ctl:
-		case IsleScript::c_JetskiArms_Ctl:
 		case IsleScript::c_JetskiInfo_Ctl:
-		case IsleScript::c_MotoBikeArms_Ctl:
 		case IsleScript::c_MotoBikeInfo_Ctl:
-		case IsleScript::c_AmbulanceArms_Ctl:
 		case IsleScript::c_AmbulanceInfo_Ctl:
-		case IsleScript::c_TowTrackArms_Ctl:
 		case IsleScript::c_TowInfo_Ctl:
-		case IsleScript::c_DuneCarArms_Ctl:
 		case IsleScript::c_DuneCarInfo_Ctl:
-		case IsleScript::c_SkateArms_Ctl:
 			block = TRUE;
+			break;
+		case IsleScript::c_BikeArms_Ctl:
+		case IsleScript::c_HelicopterArms_Ctl:
+		case IsleScript::c_JetskiArms_Ctl:
+		case IsleScript::c_MotoBikeArms_Ctl:
+		case IsleScript::c_AmbulanceArms_Ctl:
+		case IsleScript::c_TowTrackArms_Ctl:
+		case IsleScript::c_DuneCarArms_Ctl:
+		case IsleScript::c_SkateArms_Ctl:
+			block = lockExits;
 			break;
 		}
 	}
 	else if (is(g_copterScript) || is(g_dunecarScript) || is(g_jetskiScript) || is(g_racecarScript)) {
-		block = id == JetskiScript::c_Info_Ctl || id == JetskiScript::c_Exit_Ctl;
+		block = id == JetskiScript::c_Info_Ctl || (lockExits && id == JetskiScript::c_Exit_Ctl);
+	}
+	else if (is(g_infomainScript)) {
+		block = id == InfomainScript::c_Book_Ctl;
 	}
 
 	if (block) {

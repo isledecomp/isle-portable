@@ -27,6 +27,7 @@ struct Scenario {
 	const char* goalResult;
 	MxBool (*isBusy)();
 	MxBool (*isFinaleAction)(MxS32 p_isleObjectId);
+	MxBool allowsExits;
 };
 
 extern const Scenario g_jetskiBuildRace;
@@ -34,6 +35,7 @@ extern const Scenario g_jetskiRace;
 extern const Scenario g_pizzaBrickster;
 extern const Scenario g_ambulance;
 extern const Scenario g_towTrack;
+extern const Scenario g_freeRoam;
 
 extern const Scenario* const g_scenarios[];
 extern const size_t g_scenarioCount;

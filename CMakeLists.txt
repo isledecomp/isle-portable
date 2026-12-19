@@ -680,6 +680,7 @@ if (ISLE_EXTENSIONS)
     extensions/src/kiosk.cpp
     extensions/src/kiosk/ambulance.cpp
     extensions/src/kiosk/common.cpp
+    extensions/src/kiosk/freeroam.cpp
     extensions/src/kiosk/jetski.cpp
     extensions/src/kiosk/pizza.cpp
     extensions/src/kiosk/scenarios.cpp
