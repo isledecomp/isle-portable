@@ -12,7 +12,7 @@
 #include "mxticklemanager.h"
 #include "mxvideopresenter.h"
 
-#include <SDL3/SDL_timer.h>
+#include <SDL3/SDL_stdinc.h>
 #include <miniwin/miniwind3d.h>
 #include <vector>
 
@@ -64,12 +64,11 @@ MxResult MxTransitionManager::GetDDrawSurfaceFromVideoManager() // vtable+0x14
 // FUNCTION: BETA10 0x100ec402
 MxResult MxTransitionManager::Tickle()
 {
-	Uint64 time = m_animationSpeed + m_systemTime;
-	if (time > SDL_GetTicks()) {
+	if (m_animationSpeed + m_systemTime > timeGetTime()) {
 		return SUCCESS;
 	}
 
-	m_systemTime = SDL_GetTicks();
+	m_systemTime = timeGetTime();
 
 	switch (m_mode) {
 	case e_noAnimation:
@@ -125,7 +124,7 @@ MxResult MxTransitionManager::StartTransition(
 			action->SetFlags(action->GetFlags() | MxDSAction::c_bit10);
 		}
 
-		Uint64 time = SDL_GetTicks();
+		MxU32 time = timeGetTime();
 		m_systemTime = time;
 
 		m_animationSpeed = p_speed;

@@ -201,12 +201,12 @@ BOOL MxDirect3D::D3DSetMode()
 	ddBltFx.dwFillColor = 0xFF000000;
 
 	if (backBuffer->Blt(NULL, NULL, NULL, DDBLT_WAIT | DDBLT_COLORFILL, &ddBltFx) != DD_OK) {
-		SDL_Log("MxDirect3D::D3DSetMode() color fill failed\n");
+		OutputDebugString("MxDirect3D::D3DSetMode() back lock failed\n");
 	}
 
 	if (IsFullScreen()) {
 		if (frontBuffer->Blt(NULL, NULL, NULL, DDBLT_WAIT | DDBLT_COLORFILL, &ddBltFx) != DD_OK) {
-			SDL_Log("MxDirect3D::D3DSetMode() front lock failed\n");
+			OutputDebugString("MxDirect3D::D3DSetMode() front lock failed\n");
 		}
 	}
 

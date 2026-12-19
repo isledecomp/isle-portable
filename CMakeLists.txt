@@ -553,7 +553,7 @@ target_sources(lego1 PRIVATE
 )
 target_include_directories(lego1 PRIVATE "${CMAKE_SOURCE_DIR}/LEGO1/omni/include" "${CMAKE_SOURCE_DIR}/LEGO1")
 if (WIN32)
-  target_link_libraries(lego1 INTERFACE winmm)
+  target_link_libraries(lego1 PUBLIC winmm)
 endif()
 target_link_libraries(lego1 PRIVATE libsmacker miniaudio)
 target_include_directories(lego1 PUBLIC $<BUILD_INTERFACE:$<TARGET_PROPERTY:miniaudio,INTERFACE_INCLUDE_DIRECTORIES>>)

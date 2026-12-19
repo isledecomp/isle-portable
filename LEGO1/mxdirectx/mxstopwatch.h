@@ -3,8 +3,6 @@
 
 #include "assert.h"
 
-#include <SDL3/SDL_stdinc.h>
-#include <SDL3/SDL_timer.h>
 #include <limits.h> // ULONG_MAX
 #include <math.h>
 #ifdef MINIWIN
@@ -35,55 +33,73 @@ public:
 	double ElapsedSeconds() const;
 
 protected:
-	Uint64 TicksPerSeconds() const;
+	unsigned long TicksPerSeconds() const;
 
 private:
-	Uint64 m_startTick; // 0x00
+	LARGE_INTEGER m_startTick; // 0x00
 	// ??? when we provide LARGE_INTEGER arithmetic, use a
 	//     LARGE_INTEGER m_elapsedTicks rather than m_elapsedSeconds
-	double m_elapsedSeconds;  // 0x0c
-	Uint64 m_ticksPerSeconds; // 0x14
+	double m_elapsedSeconds;         // 0x0c
+	unsigned long m_ticksPerSeconds; // 0x14
 };
 
 // FUNCTION: BETA10 0x100d8ba0
 inline MxStopWatch::MxStopWatch()
 {
 	Reset();
-	m_ticksPerSeconds = SDL_GetPerformanceFrequency();
+	m_ticksPerSeconds = TicksPerSeconds();
 }
 
 // FUNCTION: BETA10 0x100d8be0
 inline void MxStopWatch::Start()
 {
-	m_startTick = SDL_GetPerformanceCounter();
+	QueryPerformanceCounter(&m_startTick);
 }
 
 // FUNCTION: BETA10 0x100d8f50
 inline void MxStopWatch::Stop()
 {
-	Uint64 endTick;
+	LARGE_INTEGER endTick;
+	BOOL result;
 
-	endTick = SDL_GetPerformanceCounter();
+	result = QueryPerformanceCounter(&endTick);
+	assert(result);
 
-	m_elapsedSeconds = (double) (endTick - m_startTick) / (double) m_ticksPerSeconds;
+	if (endTick.HighPart != m_startTick.HighPart) {
+		// LARGE_INTEGER arithmetic not yet provided
+		m_elapsedSeconds = HUGE_VAL_IMMEDIATE;
+	}
+	else {
+		m_elapsedSeconds += ((endTick.LowPart - m_startTick.LowPart) / (double) m_ticksPerSeconds);
+	}
 }
 
 // FUNCTION: BETA10 0x100d8c10
 inline void MxStopWatch::Reset()
 {
-	m_startTick = 0;
-	m_elapsedSeconds = 0.;
+	m_startTick.LowPart = 0;
+	m_startTick.HighPart = 0;
+	m_elapsedSeconds = 0;
 }
 
 // FUNCTION: BETA10 0x100d8c60
-inline Uint64 MxStopWatch::TicksPerSeconds() const
+inline unsigned long MxStopWatch::TicksPerSeconds() const
 {
-	Uint64 ticksPerSeconds;
+	LARGE_INTEGER ticksPerSeconds;
+	BOOL result;
 
-	ticksPerSeconds = SDL_GetPerformanceFrequency();
-	assert(ticksPerSeconds);
+	result = QueryPerformanceFrequency(&ticksPerSeconds);
+	assert(result);
 
-	return ticksPerSeconds;
+	if (ticksPerSeconds.HighPart) {
+		// LARGE_INTEGER arithmetic not yet provided
+
+		// timer is too fast (faster than 32bits/s, i.e. faster than 4GHz)
+		return ULONG_MAX;
+	}
+	else {
+		return ticksPerSeconds.LowPart;
+	}
 }
 
 // FUNCTION: BETA10 0x100d9020
@@ -111,14 +127,14 @@ public:
 	double Frequency() const;
 	void Reset();
 
-	unsigned int OperationCount() const;
+	unsigned long OperationCount() const;
 	double ElapsedSeconds() const;
 
-	void IncreaseOperationCount(unsigned int);
+	void IncreaseOperationCount(unsigned long);
 
 private:
-	unsigned int m_operationCount; // 0x00
-	MxStopWatch m_stopWatch;       // 0x08
+	unsigned long m_operationCount; // 0x00
+	MxStopWatch m_stopWatch;        // 0x08
 };
 
 //////////////////////////////////////////////////////////////////////////////
@@ -170,13 +186,13 @@ inline void MxFrequencyMeter::Reset()
 	m_operationCount = 0;
 }
 
-inline unsigned int MxFrequencyMeter::OperationCount() const
+inline unsigned long MxFrequencyMeter::OperationCount() const
 {
 	return m_operationCount;
 }
 
 // FUNCTION: BETA10 0x1017df40
-inline void MxFrequencyMeter::IncreaseOperationCount(unsigned int delta)
+inline void MxFrequencyMeter::IncreaseOperationCount(unsigned long delta)
 {
 	m_operationCount += delta;
 }

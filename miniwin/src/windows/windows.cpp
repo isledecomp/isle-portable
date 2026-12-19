@@ -232,3 +232,32 @@ int RealizePalette(HDC hdc)
 	MINIWIN_NOT_IMPLEMENTED();
 	return 0;
 }
+
+VOID WINAPI OutputDebugString(LPCSTR lpOutputString)
+{
+	size_t length = SDL_strlen(lpOutputString);
+	if (length && lpOutputString[length - 1] == '\n') {
+		length--;
+	}
+	SDL_Log("%.*s", (int) length, lpOutputString);
+}
+
+DWORD WINAPI timeGetTime()
+{
+	return (DWORD) SDL_GetTicks();
+}
+
+BOOL WINAPI QueryPerformanceCounter(LARGE_INTEGER* lpPerformanceCount)
+{
+	Uint64 counter = SDL_GetPerformanceCounter();
+	Uint64 frequency = SDL_GetPerformanceFrequency();
+	lpPerformanceCount->QuadPart =
+		(LONGLONG) ((counter / frequency) * 10000000 + (counter % frequency) * 10000000 / frequency);
+	return TRUE;
+}
+
+BOOL WINAPI QueryPerformanceFrequency(LARGE_INTEGER* lpFrequency)
+{
+	lpFrequency->QuadPart = 10000000;
+	return TRUE;
+}

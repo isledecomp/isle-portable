@@ -2,6 +2,7 @@
 
 #ifndef _WIN32
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,6 +14,7 @@
 #define _strlwr Compat_strlwr
 #define strupr Compat_strupr
 #define itoa Compat_itoa
+#define _vsnprintf vsnprintf
 
 inline int Compat_strcmpi(const char* p_a, const char* p_b)
 {

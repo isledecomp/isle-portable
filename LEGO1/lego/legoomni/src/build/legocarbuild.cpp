@@ -31,8 +31,6 @@
 #include "racecar_actions.h"
 #include "scripts.h"
 
-#include <SDL3/SDL_stdinc.h>
-#include <SDL3/SDL_timer.h>
 #include <isle.h>
 #include <stdio.h>
 #include <vec.h>
@@ -570,7 +568,7 @@ MxResult LegoCarBuild::Tickle()
 	}
 
 	if (m_lastActorScript) {
-		MxULong time = SDL_GetTicks();
+		MxULong time = timeGetTime();
 		MxULong dTime = (time - m_lastActorScriptStartTime) / 100;
 
 		if (m_carId == RaceCar_Actor) {
@@ -1621,7 +1619,7 @@ void LegoCarBuild::StartActorScriptByType(MxS32 p_actionType)
 #endif
 
 	if (m_lastActorScript != 0) {
-		m_lastActorScriptStartTime = SDL_GetTicks();
+		m_lastActorScriptStartTime = timeGetTime();
 	}
 }
 
