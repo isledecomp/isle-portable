@@ -369,6 +369,24 @@ void RaceSteps(Uint64 p_now)
 	}
 }
 
+MxBool ScenarioBusy()
+{
+	if (!TransitionIdle() || (InputManager() && InputManager()->IsInputProcessingDisabled())) {
+		return TRUE;
+	}
+
+	LegoWorld* world = CurrentWorld();
+	if (world && world->IsA("LegoCarBuild")) {
+		LegoVehicleBuildState* state = ((LegoCarBuild*) world)->GetBuildState();
+		return state && state->m_animationState != LegoVehicleBuildState::e_none;
+	}
+
+	PizzaMissionState* mission = (PizzaMissionState*) GameState()->GetState("PizzaMissionState");
+	return mission && (mission->m_state == PizzaMissionState::e_introduction ||
+					   mission->m_state == PizzaMissionState::e_waitAcceptingQuest ||
+					   mission->m_state == PizzaMissionState::e_started);
+}
+
 void AssistBuild(Uint64 p_now)
 {
 	LegoWorld* world = CurrentWorld();
@@ -837,7 +855,7 @@ void KioskExt::Tick()
 		g_scenario->step(now);
 		break;
 	case e_playing:
-		if (InputHeld() || !TransitionIdle() || (InputManager() && InputManager()->IsInputProcessingDisabled())) {
+		if (InputHeld() || ScenarioBusy()) {
 			g_lastActivity = now;
 		}
 
