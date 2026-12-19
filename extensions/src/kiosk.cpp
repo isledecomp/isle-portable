@@ -397,6 +397,11 @@ MxBool KioskExt::HandleSaveLoad()
 	return TRUE;
 }
 
+MxBool KioskExt::HandleCameraTrigger()
+{
+	return g_phase != e_playing;
+}
+
 void KioskExt::HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param)
 {
 	if (!g_finale || !g_scenario->isFinaleAction ||
