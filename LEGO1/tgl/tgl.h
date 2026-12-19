@@ -140,10 +140,10 @@ public:
 	virtual View* CreateView(
 		const Device*,
 		const Camera*,
-		unsigned int x,
-		unsigned int y,
-		unsigned int width,
-		unsigned int height
+		unsigned long x,
+		unsigned long y,
+		unsigned long width,
+		unsigned long height
 	) = 0;
 	virtual Camera* CreateCamera() = 0;
 	virtual Light* CreateLight(LightType, float r, float g, float b) = 0;
@@ -161,10 +161,10 @@ public:
 		const PaletteEntry* pEntries
 	) = 0;
 	virtual Texture* CreateTexture() = 0;
-	virtual Result SetTextureDefaultShadeCount(unsigned int) = 0;
+	virtual Result SetTextureDefaultShadeCount(unsigned long) = 0;
 
 	// vtable+0x30
-	virtual Result SetTextureDefaultColorCount(unsigned int) = 0;
+	virtual Result SetTextureDefaultColorCount(unsigned long) = 0;
 
 	// SYNTHETIC: BETA10 0x10169ae0
 	// Tgl::Renderer::Renderer
@@ -185,13 +185,13 @@ Renderer* CreateRenderer();
 class Device : public Object {
 public:
 	// vtable+0x08
-	virtual unsigned int GetWidth() = 0;
-	virtual unsigned int GetHeight() = 0;
+	virtual unsigned long GetWidth() = 0;
+	virtual unsigned long GetHeight() = 0;
 
 	// vtable+0x10
 	virtual Result SetColorModel(ColorModel) = 0;
 	virtual Result SetShadingModel(ShadingModel) = 0;
-	virtual Result SetShadeCount(unsigned int) = 0;
+	virtual Result SetShadeCount(unsigned long) = 0;
 	virtual Result SetDither(int) = 0;
 
 	// vtable+0x20
@@ -228,7 +228,7 @@ public:
 	virtual Result GetBackgroundColor(float* r, float* g, float* b) = 0;
 	virtual Result Clear() = 0;
 	virtual Result Render(const Group*) = 0;
-	virtual Result ForceUpdate(unsigned int x, unsigned int y, unsigned int width, unsigned int height) = 0;
+	virtual Result ForceUpdate(unsigned long x, unsigned long y, unsigned long width, unsigned long height) = 0;
 
 	// vtable+0x30
 	virtual Result TransformWorldToScreen(const float world[3], float screen[4]) = 0;
@@ -382,8 +382,8 @@ public:
 class MeshBuilder : public Object {
 public:
 	virtual Mesh* CreateMesh(
-		unsigned int faceCount,
-		unsigned int vertexCount,
+		unsigned long faceCount,
+		unsigned long vertexCount,
 		float (*pPositions)[3],
 		float (*pNormals)[3],
 		float (*pTextureCoordinates)[2],
