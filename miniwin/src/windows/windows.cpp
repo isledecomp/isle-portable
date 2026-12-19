@@ -119,7 +119,7 @@ LONG GetWindowLong(HWND hWnd, int nIndex)
 		}
 		return style;
 	}
-	else if (nIndex == GWL_EXSTYLE) {
+	else if (nIndex == GWL_EXSTYLE || nIndex == GWL_HINSTANCE) {
 		return 0;
 	}
 

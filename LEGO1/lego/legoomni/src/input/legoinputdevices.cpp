@@ -4,6 +4,10 @@
 #include "legoinputmanager.h"
 #include "misc/legoutil.h"
 
+#ifdef MINIWIN
+#include "miniwin/dinput.h"
+#endif
+
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_stdinc.h>
 #include <algorithm>
@@ -14,14 +18,58 @@ using namespace Extensions;
 
 static LegoInputDevices* g_inputDevices = NULL;
 
+#ifdef MINIWIN
+struct LegoInputDevicesCallbacks {
+	static void FilterKeyboardState(BYTE* p_state, DWORD p_size, void* p_userdata)
+	{
+		LegoInputDevices* devices = (LegoInputDevices*) p_userdata;
+
+		if (devices->m_wasd) {
+			p_state[DIK_UP] = p_state[DIK_W];
+			p_state[DIK_DOWN] = p_state[DIK_S];
+			p_state[DIK_LEFT] = p_state[DIK_A];
+			p_state[DIK_RIGHT] = p_state[DIK_D];
+			p_state[DIK_NUMPAD8] = 0;
+			p_state[DIK_NUMPAD2] = 0;
+			p_state[DIK_NUMPAD4] = 0;
+			p_state[DIK_NUMPAD6] = 0;
+		}
+
+		if (devices->m_touchScheme == LegoInputDevices::e_arrowKeys) {
+			for (auto& [fingerID, touchFlags] : devices->m_touchFlags) {
+				if (touchFlags & LegoInputManager::c_up) {
+					p_state[DIK_UP] = 0x80;
+				}
+				if (touchFlags & LegoInputManager::c_down) {
+					p_state[DIK_DOWN] = 0x80;
+				}
+				if (touchFlags & LegoInputManager::c_left) {
+					p_state[DIK_LEFT] = 0x80;
+				}
+				if (touchFlags & LegoInputManager::c_right) {
+					p_state[DIK_RIGHT] = 0x80;
+				}
+			}
+		}
+	}
+};
+#endif
+
 LegoInputDevices::LegoInputDevices()
 	: m_wasd(FALSE), m_touchScheme(e_none), m_touchVirtualThumb{0, 0}, m_touchVirtualThumbOrigin{0, 0},
 	  m_touchFinger(0), m_hapticsInitialized(FALSE)
 {
+#ifdef MINIWIN
+	Miniwin_SetKeyboardFilter(LegoInputDevicesCallbacks::FilterKeyboardState, this);
+#endif
 }
 
 LegoInputDevices::~LegoInputDevices()
 {
+#ifdef MINIWIN
+	Miniwin_SetKeyboardFilter(NULL, NULL);
+#endif
+
 	for (const auto& [id, joystick] : m_joysticks) {
 		if (joystick.second) {
 			SDL_CloseHaptic(joystick.second);

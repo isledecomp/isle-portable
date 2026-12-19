@@ -9,12 +9,7 @@
 #include "mxpresenter.h"
 #include "mxqueue.h"
 
-#include <SDL3/SDL_keyboard.h>
-#ifdef MINIWIN
-#include "miniwin/windows.h"
-#else
-#include <windows.h>
-#endif
+#include <dinput.h>
 
 class LegoCameraController;
 class LegoControlManager;
@@ -106,6 +101,8 @@ public:
 
 	MxResult Create(HWND p_hwnd);
 	void Destroy() override;
+	void CreateAndAcquireKeyboard(HWND p_hwnd);
+	void ReleaseDX();
 	LEGO1_EXPORT MxResult GetJoystick();
 	MxResult GetJoystickState(MxU32* p_joystickX, MxU32* p_joystickY, MxU32* p_povPosition);
 	void StartAutoDragTimer();
@@ -139,7 +136,6 @@ public:
 	MxBool HandleInputEvent(LegoEventNotificationParam& p_param);
 	void GetKeyboardState();
 	MxResult GetNavigationKeyStates(MxU32& p_keyFlags);
-	MxResult GetNavigationTouchStates(MxU32& p_keyFlags);
 
 	// SYNTHETIC: LEGO1 0x1005b8d0
 	// LegoInputManager::`scalar deleting destructor'
@@ -148,24 +144,27 @@ private:
 	friend class Extensions::ThirdPersonCameraExt;
 	friend class Extensions::ThirdPersonCamera::Controller;
 
-	MxCriticalSection m_criticalSection;  // 0x58
-	LegoNotifyList* m_keyboardNotifyList; // 0x5c
-	LegoCameraController* m_camera;       // 0x60
-	LegoWorld* m_world;                   // 0x64
-	LegoEventQueue* m_eventQueue;         // 0x68
-	MxS32 m_x;                            // 0x6c
-	MxS32 m_y;                            // 0x70
-	MxS32 m_dragThreshold;                // 0x74
-	UINT m_autoDragTimerID;               // 0x78
-	UINT m_autoDragTime;                  // 0x7c
-	MxBool m_dragging;                    // 0x80
-	MxBool m_leftButtonDown;              // 0x81
-	LegoControlManager* m_controlManager; // 0x84
-	MxBool m_inputProcessingDisabled;     // 0x88
-	const bool* m_keyboardState;
-	MxBool m_shiftDrag;         // 0x195
-	MxBool m_buttonDownAsSpace; // 0x335
-	MxBool m_spaceKeyEnabled;   // 0x336
+	MxCriticalSection m_criticalSection;     // 0x58
+	LegoNotifyList* m_keyboardNotifyList;    // 0x5c
+	LegoCameraController* m_camera;          // 0x60
+	LegoWorld* m_world;                      // 0x64
+	LegoEventQueue* m_eventQueue;            // 0x68
+	MxS32 m_x;                               // 0x6c
+	MxS32 m_y;                               // 0x70
+	MxS32 m_dragThreshold;                   // 0x74
+	UINT m_autoDragTimerID;                  // 0x78
+	UINT m_autoDragTime;                     // 0x7c
+	MxBool m_dragging;                       // 0x80
+	MxBool m_leftButtonDown;                 // 0x81
+	LegoControlManager* m_controlManager;    // 0x84
+	MxBool m_inputProcessingDisabled;        // 0x88
+	IDirectInput* m_directInput;             // 0x8c
+	IDirectInputDevice* m_directInputDevice; // 0x90
+	MxBool m_kbStateSuccess;                 // 0x94
+	MxU8 m_keyboardState[256];               // 0x95
+	MxBool m_shiftDrag;                      // 0x195
+	MxBool m_buttonDownAsSpace;              // 0x335
+	MxBool m_spaceKeyEnabled;                // 0x336
 };
 
 // TEMPLATE: LEGO1 0x10028850

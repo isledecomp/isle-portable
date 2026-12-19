@@ -39,6 +39,9 @@ LegoInputManager::LegoInputManager()
 	m_controlManager = NULL;
 	m_leftButtonDown = FALSE;
 	m_inputProcessingDisabled = FALSE;
+	m_directInput = NULL;
+	m_directInputDevice = NULL;
+	m_kbStateSuccess = FALSE;
 	m_shiftDrag = 0;
 	m_buttonDownAsSpace = FALSE;
 	m_spaceKeyEnabled = FALSE;
@@ -69,7 +72,9 @@ MxResult LegoInputManager::Create(HWND p_hwnd)
 		m_eventQueue = new LegoEventQueue;
 	}
 
-	if (!m_keyboardNotifyList || !m_eventQueue) {
+	CreateAndAcquireKeyboard(p_hwnd);
+
+	if (!m_keyboardNotifyList || !m_eventQueue || !m_directInputDevice) {
 		Destroy();
 		result = FAILURE;
 	}
@@ -81,7 +86,7 @@ MxResult LegoInputManager::Create(HWND p_hwnd)
 // FUNCTION: BETA10 0x10088e8f
 void LegoInputManager::Destroy()
 {
-	StopAutoDragTimer();
+	ReleaseDX();
 
 	if (m_keyboardNotifyList) {
 		delete m_keyboardNotifyList;
@@ -96,13 +101,62 @@ void LegoInputManager::Destroy()
 	if (m_controlManager) {
 		delete m_controlManager;
 	}
+	m_controlManager = NULL;
+}
+
+// FUNCTION: LEGO1 0x1005c030
+// FUNCTION: BETA10 0x10088f6e
+void LegoInputManager::CreateAndAcquireKeyboard(HWND p_hwnd)
+{
+	HINSTANCE hinstance = (HINSTANCE) GetWindowLong(p_hwnd, GWL_HINSTANCE);
+
+	// 0x500 for DX5
+	if (DirectInputCreate(hinstance, 0x500, &m_directInput, NULL) == DI_OK) {
+		if (m_directInput->CreateDevice(GUID_SysKeyboard, &m_directInputDevice, NULL) == DI_OK) {
+			m_directInputDevice->SetCooperativeLevel(p_hwnd, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
+			m_directInputDevice->SetDataFormat(&c_dfDIKeyboard);
+			if (m_directInputDevice->Acquire()) {
+				MxTrace("Can't acquire the keyboard!\n");
+			}
+		}
+	}
+}
+
+// FUNCTION: LEGO1 0x1005c0a0
+// FUNCTION: BETA10 0x1008904e
+void LegoInputManager::ReleaseDX()
+{
+	if (m_directInputDevice != NULL) {
+		m_directInputDevice->Unacquire();
+		m_directInputDevice->Release();
+		m_directInputDevice = NULL;
+	}
+
+	if (m_directInput != NULL) {
+		m_directInput->Release();
+		m_directInput = NULL;
+	}
 }
 
 // FUNCTION: LEGO1 0x1005c0f0
 // FUNCTION: BETA10 0x100890e6
 void LegoInputManager::GetKeyboardState()
 {
-	m_keyboardState = SDL_GetKeyboardState(NULL);
+	m_kbStateSuccess = FALSE;
+
+	if (m_directInputDevice) {
+		HRESULT hr = m_directInputDevice->GetDeviceState(sizeOfArray(m_keyboardState), &m_keyboardState);
+
+		if (hr == DIERR_INPUTLOST || hr == DIERR_NOTACQUIRED) {
+			if (m_directInputDevice->Acquire() == S_OK) {
+				hr = m_directInputDevice->GetDeviceState(sizeOfArray(m_keyboardState), &m_keyboardState);
+			}
+		}
+
+		if (hr == S_OK) {
+			m_kbStateSuccess = TRUE;
+		}
+	}
 }
 
 // FUNCTION: LEGO1 0x1005c160
@@ -111,52 +165,41 @@ MxResult LegoInputManager::GetNavigationKeyStates(MxU32& p_keyFlags)
 {
 	GetKeyboardState();
 
+	if (!m_kbStateSuccess) {
+		return FAILURE;
+	}
+
 	if (g_unk0x100f67b8) {
-		// [library:input] Figure out if we still need the logic that was here.
+		if (m_keyboardState[DIK_LEFT] & 0x80 && GetAsyncKeyState(VK_LEFT) == 0) {
+			m_keyboardState[DIK_LEFT] = 0;
+		}
+
+		if (m_keyboardState[DIK_RIGHT] & 0x80 && GetAsyncKeyState(VK_RIGHT) == 0) {
+			m_keyboardState[DIK_RIGHT] = 0;
+		}
 	}
 
 	MxU32 keyFlags = 0;
 
-	if (!InputDevices()->GetWasd()) {
-		if (m_keyboardState[SDL_SCANCODE_KP_8] || m_keyboardState[SDL_SCANCODE_UP]) {
-			keyFlags |= c_up;
-		}
-
-		if ((m_keyboardState[SDL_SCANCODE_KP_2] || m_keyboardState[SDL_SCANCODE_DOWN])) {
-			keyFlags |= c_down;
-		}
-
-		if ((m_keyboardState[SDL_SCANCODE_KP_4] || m_keyboardState[SDL_SCANCODE_LEFT])) {
-			keyFlags |= c_left;
-		}
-
-		if ((m_keyboardState[SDL_SCANCODE_KP_6] || m_keyboardState[SDL_SCANCODE_RIGHT])) {
-			keyFlags |= c_right;
-		}
-	}
-	else {
-		if (m_keyboardState[SDL_SCANCODE_W]) {
-			keyFlags |= c_up;
-		}
-
-		if (m_keyboardState[SDL_SCANCODE_S]) {
-			keyFlags |= c_down;
-		}
-
-		if (m_keyboardState[SDL_SCANCODE_A]) {
-			keyFlags |= c_left;
-		}
-
-		if (m_keyboardState[SDL_SCANCODE_D]) {
-			keyFlags |= c_right;
-		}
+	if ((m_keyboardState[DIK_NUMPAD8] | m_keyboardState[DIK_UP]) & 0x80) {
+		keyFlags |= c_up;
 	}
 
-	if (m_keyboardState[SDL_SCANCODE_LCTRL] || m_keyboardState[SDL_SCANCODE_RCTRL]) {
+	if ((m_keyboardState[DIK_NUMPAD2] | m_keyboardState[DIK_DOWN]) & 0x80) {
+		keyFlags |= c_down;
+	}
+
+	if ((m_keyboardState[DIK_NUMPAD4] | m_keyboardState[DIK_LEFT]) & 0x80) {
+		keyFlags |= c_left;
+	}
+
+	if ((m_keyboardState[DIK_NUMPAD6] | m_keyboardState[DIK_RIGHT]) & 0x80) {
+		keyFlags |= c_right;
+	}
+
+	if ((m_keyboardState[DIK_LCONTROL] | m_keyboardState[DIK_RCONTROL]) & 0x80) {
 		keyFlags |= c_ctrl;
 	}
-
-	GetNavigationTouchStates(keyFlags);
 
 	p_keyFlags = keyFlags;
 
@@ -545,17 +588,4 @@ void LegoInputManager::EnableInputProcessing()
 	m_inputProcessingDisabled = FALSE;
 	g_clickedObjectId = -1;
 	g_clickedAtom = NULL;
-}
-
-MxResult LegoInputManager::GetNavigationTouchStates(MxU32& p_keyStates)
-{
-	LegoInputDevices* devices = InputDevices();
-
-	if (devices->m_touchScheme == LegoInputDevices::e_arrowKeys) {
-		for (auto& [fingerID, touchFlags] : devices->m_touchFlags) {
-			p_keyStates |= touchFlags;
-		}
-	}
-
-	return SUCCESS;
 }

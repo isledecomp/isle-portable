@@ -54,6 +54,7 @@
 #define WS_POPUP 0x80000000L
 #define WS_THICKFRAME 0x00040000L
 
+#define GWL_HINSTANCE (-6)
 #define GWL_STYLE (-16)
 #define GWL_EXSTYLE -20
 

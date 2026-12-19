@@ -666,7 +666,7 @@ target_sources(lego1 PRIVATE
 )
 target_link_libraries(lego1 PRIVATE Vec::Vec)
 if (NOT ISLE_MINIWIN)
-  target_link_libraries(lego1 PRIVATE d3drm dsound dxguid)
+  target_link_libraries(lego1 PRIVATE d3drm dsound dxguid dinput)
   target_compile_definitions(lego1 PRIVATE DIRECTINPUT_VERSION=0x0500)
 endif()
 
