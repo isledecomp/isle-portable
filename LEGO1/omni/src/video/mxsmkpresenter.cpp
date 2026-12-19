@@ -6,8 +6,6 @@
 #include "mxpalette.h"
 #include "mxvideomanager.h"
 
-#include <smacker.h>
-
 DECOMP_SIZE_ASSERT(MxSmkPresenter, 0x720);
 
 // FUNCTION: LEGO1 0x100b3650
@@ -49,7 +47,7 @@ void MxSmkPresenter::Destroy(MxBool p_fromDestructor)
 // FUNCTION: LEGO1 0x100b3940
 void MxSmkPresenter::LoadHeader(MxStreamChunk* p_chunk)
 {
-	MxSmk::LoadHeader(p_chunk->GetData(), p_chunk->GetLength(), &m_mxSmk);
+	MxSmk::LoadHeader(p_chunk->GetData(), &m_mxSmk);
 }
 
 // FUNCTION: LEGO1 0x100b3960
@@ -59,11 +57,8 @@ void MxSmkPresenter::CreateBitmap()
 		delete m_frameBitmap;
 	}
 
-	unsigned long w = 0, h = 0;
-	smk_info_video(m_mxSmk.m_smk, &w, &h, NULL);
-
 	m_frameBitmap = new MxBitmap;
-	m_frameBitmap->SetSize(w, h, NULL, FALSE);
+	m_frameBitmap->SetSize(m_mxSmk.m_smackTag.Width, m_mxSmk.m_smackTag.Height, NULL, FALSE);
 }
 
 // FUNCTION: LEGO1 0x100b3a00
@@ -73,12 +68,13 @@ void MxSmkPresenter::LoadFrame(MxStreamChunk* p_chunk)
 	MxU8* bitmapData = m_frameBitmap->GetImage();
 	MxU8* chunkData = p_chunk->GetData();
 
-	MxBool paletteChanged;
+	MxU8 frameType = m_mxSmk.m_frameTypes[m_currentFrame];
+	MxBool paletteChanged = frameType & 1;
 	m_currentFrame++;
-	ResetCurrentFrameAtEnd();
 
 	MxRect32List rects(TRUE);
-	MxSmk::LoadFrame(bitmapInfo, bitmapData, &m_mxSmk, chunkData, paletteChanged, m_currentFrame - 1, &rects);
+	MxSmk::LoadFrame(bitmapInfo, bitmapData, &m_mxSmk, chunkData, frameType, &rects);
+	ResetCurrentFrameAtEnd();
 
 	if (((MxDSMediaAction*) m_action)->GetPaletteManagement() && paletteChanged) {
 		RealizePalette();
@@ -98,7 +94,19 @@ void MxSmkPresenter::LoadFrame(MxStreamChunk* p_chunk)
 // FUNCTION: LEGO1 0x100b4260
 void MxSmkPresenter::ResetCurrentFrameAtEnd()
 {
-	// [library:libsmacker] Figure out if this functionality is still required
+	if ((m_mxSmk.m_smackTag.SmackerType & 1) != 0) {
+		MxU32 validCurrentFrame = (m_currentFrame % m_mxSmk.m_smackTag.Frames);
+		if (1 < m_currentFrame && validCurrentFrame == 1) {
+			m_currentFrame = 1;
+		}
+	}
+	else {
+		if (m_mxSmk.m_smackTag.Frames == m_currentFrame) {
+			m_currentFrame = 0;
+			// TODO: struct incorrect, Palette at wrong offset?
+			memset(&m_mxSmk.m_smackTag.Palette[4], 0, sizeof(m_mxSmk.m_smackTag.Palette));
+		}
+	}
 }
 
 // FUNCTION: LEGO1 0x100b42c0
