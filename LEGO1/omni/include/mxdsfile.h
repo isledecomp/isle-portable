@@ -66,7 +66,7 @@ public:
 
 		MxS16 m_majorVersion;     // 0x00
 		MxS16 m_minorVersion;     // 0x02
-		MxU32 m_bufferSize;       // 0x04
+		MxULong m_bufferSize;     // 0x04
 		MxS16 m_streamBuffersNum; // 0x08
 		MxS16 m_reserved;         // 0x0a
 	};

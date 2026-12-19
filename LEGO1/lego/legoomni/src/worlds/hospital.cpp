@@ -81,9 +81,9 @@ MxResult Hospital::Create(MxDSAction& p_dsAction)
 
 	SetIsWorldActive(FALSE);
 
-	m_hospitalState = static_cast<HospitalState*>(GameState()->GetState("HospitalState"));
+	m_hospitalState = (HospitalState*) GameState()->GetState("HospitalState");
 	if (!m_hospitalState) {
-		m_hospitalState = static_cast<HospitalState*>(GameState()->CreateState("HospitalState"));
+		m_hospitalState = (HospitalState*) GameState()->CreateState("HospitalState");
 		m_hospitalState->m_state = HospitalState::e_newState;
 	}
 	else if (m_hospitalState->m_state == HospitalState::e_unknown4) {

@@ -127,7 +127,7 @@ void LegoTextureContainer::EraseCached(LegoTextureInfo* p_textureInfo)
 
 			(*it).second = FALSE;
 
-			if (p_textureInfo->m_texture->Release() == 1) {
+			if (p_textureInfo->m_texture->Release() == TRUE) {
 				delete p_textureInfo;
 				m_cached.erase(it);
 			}
