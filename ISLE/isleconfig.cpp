@@ -16,10 +16,6 @@
 #include "emscripten/filesystem.h"
 #endif
 
-#ifdef __vita__
-#include "vita/config.h"
-#endif
-
 enum {
 	c_bitDepth8 = 8,
 	c_bitDepth16 = 16
@@ -298,9 +294,6 @@ bool IsleApp::LoadConfig()
 		Config::WriteDefaults(*this, dict, prefPath);
 		Platform()->WriteDefaultConfig(dict);
 
-#ifdef __vita__
-		VITA_SetupDefaultConfigOverrides(dict);
-#endif
 		iniparser_dump_ini(dict, iniFP);
 		SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "New config written at '%s'", iniConfig.GetData());
 		fclose(iniFP);

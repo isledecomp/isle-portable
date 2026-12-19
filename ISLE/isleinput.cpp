@@ -293,13 +293,11 @@ void IsleInput::HandleGamepadButtonDown(const SDL_GamepadButtonEvent& p_event)
 			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_ESCAPE);
 		}
 		break;
-#ifndef __vita__ // conflicts with screenshot button combination
 	case SDL_GAMEPAD_BUTTON_START:
-		if (InputManager()) {
+		if (Platform()->GetInputProfile().m_startIsPause && InputManager()) {
 			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_PAUSE);
 		}
 		break;
-#endif
 	}
 }
 

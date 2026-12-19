@@ -63,9 +63,6 @@
 
 #ifdef __vita__
 #include "vita/messagebox.h"
-
-#include <psp2/appmgr.h>
-#include <psp2/kernel/clib.h>
 #endif
 
 DECOMP_SIZE_ASSERT(IsleApp, 0x8c)
@@ -469,22 +466,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 	// Create global app instance
 	g_isle = new IsleApp();
 
-#ifdef __vita__
-	SceAppUtilInitParam appUtilInitParam = {0};
-	SceAppUtilBootParam appUtilBootParam = {0};
-	sceAppUtilInit(&appUtilInitParam, &appUtilBootParam);
-	SceAppUtilAppEventParam eventParam = {0};
-	sceAppUtilReceiveAppEvent(&eventParam);
-	if (eventParam.type == 0x05) {
-		g_isle->LoadConfig();
-		char buffer[2048];
-		sceAppUtilAppEventParseLiveArea(&eventParam, buffer);
-		if (strstr(buffer, "-config")) {
-			sceClibPrintf("Loading Config App.\n");
-			sceAppMgrLoadExec("app0:/isle-config.self", NULL, NULL);
-		}
-	}
-#endif
+	Platform()->PreWindowInit(g_isle);
 
 	switch (g_isle->ParseArguments(argc, argv)) {
 	case SDL_APP_FAILURE:
@@ -591,18 +573,9 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 
 	IsleInput::ConvertEventToRenderCoordinates(event);
 
-#ifdef __vita__
-	// reject back touch panel
-	switch (event->type) {
-	case SDL_EVENT_FINGER_MOTION:
-	case SDL_EVENT_FINGER_DOWN:
-	case SDL_EVENT_FINGER_UP:
-	case SDL_EVENT_FINGER_CANCELED:
-		if (event->tfinger.touchID == 2) {
-			return SDL_APP_CONTINUE;
-		}
+	if (!Platform()->FilterEvent(event)) {
+		return SDL_APP_CONTINUE;
 	}
-#endif
 
 	switch (event->type) {
 	case SDL_EVENT_WINDOW_FOCUS_GAINED:
