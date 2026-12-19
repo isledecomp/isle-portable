@@ -73,6 +73,7 @@ const Uint64 c_setupTimeout = 60000;
 const Uint64 c_finaleTimeout = 40000;
 const Uint64 c_quitDelay = 1500;
 const Uint64 c_assistInterval = 700;
+const Uint64 c_idleWarning = 10000;
 
 const Scenario* g_scenario = NULL;
 Phase g_phase = e_booting;
@@ -89,6 +90,7 @@ MxBool g_waitForStart = FALSE;
 MxBool g_finale = FALSE;
 MxBool g_finaleAnimDone = FALSE;
 MxBool g_quitSent = FALSE;
+MxBool g_idleWarned = FALSE;
 Uint64 g_buildTime = 90000;
 Uint64 g_buildStart = 0;
 Uint64 g_lastAssist = 0;
@@ -832,6 +834,25 @@ void KioskExt::Tick()
 	case e_playing:
 		if (InputHeld() || !TransitionIdle() || (InputManager() && InputManager()->IsInputProcessingDisabled())) {
 			g_lastActivity = now;
+		}
+
+		if (g_idleWarned && now - g_lastActivity < c_idleWarning) {
+			g_idleWarned = FALSE;
+			Emit("active", NULL);
+		}
+		else if (
+			!g_idleWarned && !g_finale && g_idleTimeout > c_idleWarning &&
+			now - g_lastActivity >= g_idleTimeout - c_idleWarning
+		) {
+			g_idleWarned = TRUE;
+			char extra[64];
+			SDL_snprintf(
+				extra,
+				sizeof(extra),
+				"\"secondsLeft\":%llu",
+				(unsigned long long) ((g_idleTimeout - (now - g_lastActivity) + 999) / 1000)
+			);
+			Emit("idleWarning", extra);
 		}
 
 		if (!g_finale) {
