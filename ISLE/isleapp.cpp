@@ -9,7 +9,6 @@
 #include "decomp.h"
 #include "legobuildingmanager.h"
 #include "legogamestate.h"
-#include "legoinputdevices.h"
 #include "legoinputmanager.h"
 #include "legomain.h"
 #include "legomodelpresenter.h"
@@ -29,18 +28,18 @@
 #include "mxtimer.h"
 #include "mxtransitionmanager.h"
 #include "mxvariabletable.h"
+#include "res/resource.h"
+#include "roi/legoroi.h"
+#include "viewmanager/viewmanager.h"
+
 #include "platform/platform.h"
 #include "res/arrow_bmp.h"
 #include "res/busy_bmp.h"
 #include "res/isle_bmp.h"
 #include "res/no_bmp.h"
-#include "res/resource.h"
-#include "roi/legoroi.h"
-#include "viewmanager/viewmanager.h"
 
 #include <extensions/multiplayer.h>
 #include <miniwin/miniwindevice.h>
-#include <stdlib.h>
 #include <time.h>
 
 DECOMP_SIZE_ASSERT(IsleApp, 0x8c)
@@ -67,31 +66,37 @@ enum {
 IsleApp* g_isle = NULL;
 
 // GLOBAL: ISLE 0x410034
-MxU8 g_mousedown = FALSE;
+unsigned char g_mousedown = 0;
 
 // GLOBAL: ISLE 0x410038
-MxU8 g_mousemoved = FALSE;
+unsigned char g_mousemoved = 0;
 
 // GLOBAL: ISLE 0x41003c
-MxS32 g_closed = FALSE;
+BOOL g_closed = FALSE;
+
+// GLOBAL: ISLE 0x410040
+RECT g_windowRect = {0, 0, c_defaultWidth, c_defaultHeight};
 
 // GLOBAL: ISLE 0x410050
-MxS32 g_rmDisabled = FALSE;
+BOOL g_rmDisabled = FALSE;
 
 // GLOBAL: ISLE 0x410054
-MxS32 g_waitingForTargetDepth = TRUE;
+BOOL g_waitingForTargetDepth = TRUE;
 
 // GLOBAL: ISLE 0x410058
-MxS32 g_targetWidth = c_defaultWidth;
+int g_targetWidth = c_defaultWidth;
 
 // GLOBAL: ISLE 0x41005c
-MxS32 g_targetHeight = c_defaultHeight;
+int g_targetHeight = c_defaultHeight;
 
 // GLOBAL: ISLE 0x410060
-MxS32 g_targetDepth = c_defaultDepth;
+int g_targetDepth = c_defaultDepth;
 
 // GLOBAL: ISLE 0x410064
-MxS32 g_reqEnableRMDevice = FALSE;
+BOOL g_reqEnableRMDevice = FALSE;
+
+// STRING: ISLE 0x4101c4
+#define WNDCLASS_NAME "Lego Island MainNoM App"
 
 // STRING: ISLE 0x4101dc
 #define WINDOW_TITLE "LEGO®"
@@ -114,6 +119,8 @@ IsleApp::IsleApp()
 	m_drawCursor = FALSE;
 	m_use3dSound = TRUE;
 	m_useMusic = TRUE;
+	m_useJoystick = FALSE;
+	m_joystickIndex = 0;
 	m_wideViewAngle = TRUE;
 	m_islandQuality = 2;
 	m_islandTexture = 1;
@@ -137,36 +144,17 @@ IsleApp::IsleApp()
 	m_cursorBusy = NULL;
 	m_cursorNo = NULL;
 	m_cursorCurrent = NULL;
-	m_cursorArrowBitmap = NULL;
-	m_cursorBusyBitmap = NULL;
-	m_cursorNoBitmap = NULL;
-	m_cursorCurrentBitmap = NULL;
 
 	LegoOmni::CreateInstance();
 
-	m_mediaPath = NULL;
-	m_iniPath = NULL;
 	IslePlatform::Defaults defaults = {m_drawCursor, m_islandQuality, RealtimeView::GetUserMaxLOD(), 640, 480};
 	Platform()->SetDefaults(defaults);
 	m_drawCursor = defaults.m_drawCursor;
 	m_islandQuality = defaults.m_islandQuality;
 	m_maxLod = defaults.m_maxLod;
 	m_maxAllowedExtras = m_islandQuality <= 1 ? 10 : 20;
-	m_transitionType = MxTransitionManager::e_mosaic;
-	m_cursorSensitivity = 4;
-	m_touchScheme = LegoInputDevices::e_gamepad;
-	m_haptic = TRUE;
-	m_wasd = FALSE;
 	m_exclusiveXRes = m_xRes = defaults.m_xRes;
 	m_exclusiveYRes = m_yRes = defaults.m_yRes;
-	m_exclusiveFrameRate = 60.00f;
-	m_frameRate = 100.0f;
-	m_exclusiveFullScreen = FALSE;
-	m_msaaSamples = 0;
-	m_anisotropic = 16.0f;
-	m_lightingModel = 0;
-	m_renderStyle = 0;
-	m_activeInBackground = FALSE;
 }
 
 // FUNCTION: ISLE 0x4011a0
@@ -218,19 +206,21 @@ void IsleApp::Close()
 }
 
 // FUNCTION: ISLE 0x4013b0
-MxS32 IsleApp::SetupLegoOmni()
+BOOL IsleApp::SetupLegoOmni()
 {
-	MxS32 result = FALSE;
+	BOOL result = FALSE;
 
 #ifdef COMPAT_MODE
-	MxS32 failure;
+	BOOL failure;
 	{
-		MxOmniCreateParam param(m_mediaPath, m_windowHandle, m_videoParam, MxOmniCreateFlags());
+		MxOmniCreateParam param(m_mediaPath, (struct HWND__*) m_windowHandle, m_videoParam, MxOmniCreateFlags());
 		failure = Lego()->Create(param) == FAILURE;
 	}
 #else
-	MxS32 failure =
-		Lego()->Create(MxOmniCreateParam(m_mediaPath, m_windowHandle, m_videoParam, MxOmniCreateFlags())) == FAILURE;
+	BOOL failure =
+		Lego()->Create(
+			MxOmniCreateParam(m_mediaPath, (struct HWND__*) m_windowHandle, m_videoParam, MxOmniCreateFlags())
+		) == FAILURE;
 #endif
 
 	if (!failure) {
@@ -244,14 +234,14 @@ MxS32 IsleApp::SetupLegoOmni()
 
 // FUNCTION: ISLE 0x401560
 void IsleApp::SetupVideoFlags(
-	MxS32 fullScreen,
-	MxS32 flipSurfaces,
-	MxS32 backBuffers,
-	MxS32 using8bit,
-	MxS32 using16bit,
-	MxS32 hasLightSupport,
-	MxS32 param_7,
-	MxS32 wideViewAngle,
+	BOOL fullScreen,
+	BOOL flipSurfaces,
+	BOOL backBuffers,
+	BOOL using8bit,
+	BOOL using16bit,
+	BOOL hasLightSupport,
+	BOOL param_7,
+	BOOL wideViewAngle,
 	char* deviceId
 )
 {
@@ -400,7 +390,7 @@ MxResult IsleApp::SetupWindow()
 	GameState()->SerializePlayersInfo(LegoStorage::c_read);
 	GameState()->SerializeScoreHistory(LegoStorage::c_read);
 
-	MxS32 iVar10;
+	int iVar10;
 	switch (m_islandQuality) {
 	case 0:
 		iVar10 = 1;
@@ -412,7 +402,7 @@ MxResult IsleApp::SetupWindow()
 		iVar10 = c_defaultPartsThreshold;
 	}
 
-	MxS32 uVar1 = (m_islandTexture == 0);
+	int uVar1 = (m_islandTexture == 0);
 	LegoModelPresenter::configureLegoModelPresenter(uVar1);
 	LegoPartPresenter::configureLegoPartPresenter(uVar1, iVar10);
 	LegoWorldPresenter::configureLegoWorldPresenter(m_islandQuality);
@@ -437,6 +427,8 @@ MxResult IsleApp::SetupWindow()
 			SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to get D3D device name and description");
 		}
 		if (LegoOmni::GetInstance()->GetInputManager()) {
+			LegoOmni::GetInstance()->GetInputManager()->SetUseJoystick(m_useJoystick);
+			LegoOmni::GetInstance()->GetInputManager()->SetJoystickIndex(m_joystickIndex);
 			InputDevices()->SetWasd(m_wasd);
 		}
 	}
