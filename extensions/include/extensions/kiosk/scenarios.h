@@ -28,6 +28,7 @@ struct Scenario {
 	MxBool (*isBusy)();
 	MxBool (*isFinaleAction)(MxS32 p_isleObjectId);
 	MxBool allowsExits;
+	MxBool (*isHandover)(LegoGameState::Area p_area);
 };
 
 extern const Scenario g_jetskiBuildRace;

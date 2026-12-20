@@ -71,6 +71,8 @@ Uint64 g_idleTimeout = 60000;
 MxBool g_waitForStart = FALSE;
 MxBool g_finale = FALSE;
 MxBool g_holdScenes = FALSE;
+MxBool g_holdMusic = FALSE;
+MxBool g_musicEnabled = FALSE;
 MxBool g_finaleDone = FALSE;
 Uint64 g_finaleStart = 0;
 Uint64 g_finaleTimeout = 0;
@@ -288,6 +290,23 @@ void HoldScenes(MxBool p_hold)
 	g_holdScenes = p_hold;
 }
 
+void HoldMusic(MxBool p_hold)
+{
+	if (p_hold == g_holdMusic || !BackgroundAudioManager()) {
+		return;
+	}
+
+	g_holdMusic = p_hold;
+
+	if (p_hold) {
+		g_musicEnabled = BackgroundAudioManager()->GetEnabled();
+		BackgroundAudioManager()->Enable(FALSE);
+	}
+	else {
+		BackgroundAudioManager()->Enable(g_musicEnabled);
+	}
+}
+
 void BeginFinale(const char* p_phase, Uint64 p_now, Uint64 p_timeout)
 {
 	g_finale = TRUE;
@@ -424,6 +443,10 @@ MxBool KioskExt::HandleSwitchArea(LegoGameState::Area p_area)
 {
 	if (g_phase == e_ended) {
 		return TRUE;
+	}
+
+	if (g_scenario->isHandover && (g_phase == e_setup || g_phase == e_playing)) {
+		KioskSession::HoldMusic(g_scenario->isHandover(p_area));
 	}
 
 	if (g_phase != e_playing || g_scenario->allowsArea(p_area)) {
