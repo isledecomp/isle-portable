@@ -1,6 +1,7 @@
 #include "actions/isle_actions.h"
 #include "actions/jetski_actions.h"
 #include "actions/regbook_actions.h"
+#include "extensions/kiosk.h"
 #include "extensions/kiosk/scenarios.h"
 #include "extensions/kiosk/session.h"
 #include "isle.h"
@@ -8,6 +9,8 @@
 #include "jetskirace.h"
 #include "legoanimationmanager.h"
 #include "legocarbuild.h"
+#include "legocontrolmanager.h"
+#include "legomain.h"
 #include "legovideomanager.h"
 #include "legoworld.h"
 #include "misc.h"
@@ -106,6 +109,27 @@ void AssistBuild(Uint64 p_now)
 	build->PlaceNextPart();
 }
 
+void FinishVersion10Build()
+{
+	LegoWorld* world = CurrentWorld();
+	if (!Lego()->IsVersion10() || !world || !world->IsA("LegoCarBuild") || !world->GetWorldStarted()) {
+		return;
+	}
+
+	LegoCarBuild* build = (LegoCarBuild*) world;
+	LegoVehicleBuildState* state = build->GetBuildState();
+	if (!state || state->m_finishedBuild || state->m_animationState != LegoVehicleBuildState::e_none ||
+		!build->AllPartsPlaced()) {
+		return;
+	}
+
+	LegoControlManagerNotificationParam param;
+	param.SetNotification(c_notificationControl);
+	param.m_clickedObjectId = JetskiScript::c_Exit_Ctl;
+	param.m_enabledChild = 1;
+	build->Notify(param);
+}
+
 void RaceSteps(Uint64 p_now)
 {
 	switch (GetStep()) {
@@ -140,7 +164,7 @@ void JetskiBuildRaceStep(Uint64 p_now)
 	switch (GetStep()) {
 	case 0: {
 		const char* buildTime = GetOption("kiosk:build time");
-		if (buildTime) {
+		if (buildTime && KioskExt::IsValidNumber("build time", buildTime, 0, 86400)) {
 			g_buildTime = (Uint64) SDL_atoi(buildTime) * 1000;
 		}
 
@@ -164,6 +188,7 @@ void JetskiBuildRaceStep(Uint64 p_now)
 		break;
 	case 3:
 		AssistBuild(p_now);
+		FinishVersion10Build();
 
 		if (Settled(IsleReady(), p_now)) {
 			if (!HasIsleJetski()) {
