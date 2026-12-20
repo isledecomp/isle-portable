@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   var T = window.__isleTest, $ = T.$, state = T.state, render = T.render, PLATFORMS = T.PLATFORMS;
+  var saved = Object.assign({}, state);
 
   function report(id, text) {
     var pre = document.createElement('pre'); pre.id = id; pre.textContent = text;
@@ -12,16 +13,27 @@
 
   if (T.query.keytest === '1') {
     var log = [];
-    var key = function (k, alt, el) { (el || document).dispatchEvent(new KeyboardEvent('keydown', { key: k, altKey: !!alt, bubbles: true, cancelable: true })); };
-    key('n'); log.push('n->' + state.page);
-    key('b'); log.push('b->' + state.page);
+    var key = function (k, alt) { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, altKey: !!alt, bubbles: true, cancelable: true })); };
+    state.page = 'welcome'; render();
+    key('n'); log.push('n->' + state.page + ',focus:' + document.activeElement.id);
+    key('b', true); log.push('altB->' + state.page);
     key('N', true); log.push('altN->' + state.page);
+    var list = $('listbox');
     key('Escape'); log.push('esc->exitbox:' + !T.exitbox.hidden);
-    key('n'); log.push('no->exitbox:' + !T.exitbox.hidden + ',page:' + state.page);
+    key('n'); log.push('no->exitbox:' + !T.exitbox.hidden + ',restored:' + (document.activeElement === list));
     key('F1'); log.push('f1->help:' + !T.helpbox.hidden);
-    key('c'); log.push('c->help:' + !T.helpbox.hidden);
-    state.page = 'select'; state.platform = PLATFORMS[0]; render(); $('listbox').focus(); key('n', false, $('listbox'));
-    log.push('list n->' + state.platform.id + ',page:' + state.page);
+    key('c'); log.push('c->help:' + !T.helpbox.hidden + ',restored:' + (document.activeElement === list));
+    key('Home'); key('n'); log.push('list n->' + state.platform.id + ',page:' + state.page);
+    $('opt-windows').click(); log.push('click->' + list.getAttribute('aria-activedescendant') + ',sameList:' + (list === $('listbox')));
+    key('n', true); key('n');
+    var link = $('step-body').querySelectorAll('a')[1];
+    link.addEventListener('click', function (e) { e.preventDefault(); }, { once: true });
+    link.click(); log.push('download->' + state.build + ',selected:' + $('build').selectedIndex);
+    $('build').selectedIndex = 0; $('build').dispatchEvent(new Event('change'));
+    log.push('build->' + state.build + ',path:' + $('step-path').textContent);
+    state.step = T.requiredCount() - 1; render();
+    T.installing.querySelector('.btn-finish').click(); log.push('finish->' + state.page);
+    Object.assign(state, saved); render();
     report('keytest', log.join(' | '));
   }
 
@@ -73,9 +85,10 @@
           var cs = getComputedStyle(el);
           if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
           var box = el.getBoundingClientRect(), padLeft = box.left + el.clientLeft, padTop = box.top + el.clientTop;
+          if (el.id === 'listbox') padTop -= el.scrollTop * checkScale;
           var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node;
           while ((node = walker.nextNode())) {
-            if (!node.nodeValue.trim()) continue;
+            if (!node.nodeValue.trim() || node.parentElement.closest('.sr-only')) continue;
             var r = document.createRange(); r.selectNodeContents(node);
             var rc = r.getBoundingClientRect();
             if (!rc.width) continue;
@@ -87,25 +100,45 @@
         return out.join('');
       };
 
+      var progress = function () {
+        var required = T.requiredCount(), done = state.page === 'complete' ? required : Math.min(state.step, required);
+        var expected = Math.round(100 * done / required);
+        return $('progress').getAttribute('aria-valuenow') === String(expected) &&
+               $('pct-back').textContent === expected + '%' && $('pct-front').textContent === expected + '%'
+          ? '' : ' PROGRESS(expected ' + expected + '%)';
+      };
+      var size = function (box) {
+        var overflow = box.scrollHeight > box.clientHeight;
+        // At fractional zoom, WebKit can round scrollHeight up even on a nearly empty page.
+        if (overflow && box.scrollHeight <= box.clientHeight + 2) {
+          var range = document.createRange(); range.selectNodeContents(box);
+          overflow = range.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom;
+        }
+        return box.scrollHeight + '/' + box.clientHeight + (overflow ? ' OVERFLOW' : '') +
+               (box.scrollWidth > box.clientWidth + 2 ? ' WIDE' : '');
+      };
       var measure = function (prefix) {
         for (var pi = 0; pi < PLATFORMS.length; pi++) {
           state.platform = PLATFORMS[pi];
-          state.page = 'ready'; render();
-          var b = $('body');
-          lines.push(prefix + state.platform.id + ' ready ' + b.scrollHeight + '/' + b.clientHeight + (b.scrollHeight > b.clientHeight ? ' OVERFLOW' : '') + (b.scrollWidth > b.clientWidth + 2 ? ' WIDE' : '') + ' ' + orphans(b) + clipRisk());
-          for (var si = 0; si < state.platform.steps.length; si++) {
-            state.page = 'install'; state.step = si; render();
-            var sb = $('step-body'), hp = T.installing.querySelector('.hdr');
-            lines.push(prefix + state.platform.id + ' step' + si + ' ' + sb.scrollHeight + '/' + sb.clientHeight + (sb.scrollHeight > sb.clientHeight ? ' OVERFLOW' : '') + (sb.scrollWidth > sb.clientWidth + 2 ? ' WIDE' : '') +
-                       (hp.scrollWidth > hp.clientWidth + 2 ? ' PATH-CLIPPED' : '') + ' ' + orphans(sb) + clipRisk());
+          var builds = state.platform.builds;
+          for (var bi = 0; bi < (builds ? builds.length : 1); bi++) {
+            var name = prefix + state.platform.id + (builds ? '[' + bi + ']' : '');
+            state.build = bi; state.page = 'ready'; render();
+            lines.push(name + ' ready ' + size($('body')) + ' ' + orphans($('body')) + clipRisk());
+            for (var si = 0; si < state.platform.steps.length; si++) {
+              state.page = 'install'; state.step = si; render();
+              var sb = $('step-body'), hp = T.installing.querySelector('.hdr');
+              lines.push(name + ' step' + si + ' ' + size(sb) + progress() +
+                         (hp.scrollWidth > hp.clientWidth + 2 ? ' PATH-CLIPPED' : '') + ' ' + orphans(sb) + clipRisk());
+            }
           }
         }
         state.page = 'welcome'; render(); lines.push(prefix + 'welcome ' + orphans($('body')) + clipRisk());
-        state.page = 'select'; render(); lines.push(prefix + 'select ' + clipRisk());
-        state.page = 'complete'; render(); lines.push(prefix + 'complete ' + orphans($('body')) + clipRisk());
+        state.page = 'select'; render(); var lb = $('listbox');
+        lines.push(prefix + 'select' + (lb.scrollHeight > lb.clientHeight ? ' SCROLL' : '') + clipRisk());
+        state.page = 'complete'; render(); lines.push(prefix + 'complete ' + progress() + orphans($('body')) + clipRisk());
       };
 
-      var saved = { page: state.page, platform: state.platform, step: state.step };
       var canvas = document.createElement('canvas').getContext('2d');
       canvas.font = '11px "Pixelated MS Sans Serif"';
       lines.push('welcome-line2-width ' + canvas.measureText('Press the Next button to start the installation. You can press the').width);
@@ -115,7 +148,7 @@
       T.stage.classList.remove('portrait'); measure('');
       T.stage.classList.add('portrait'); measure('portrait ');
       T.stage.classList.toggle('portrait', wasPortrait);
-      state.page = saved.page; state.platform = saved.platform; state.step = saved.step; render();
+      Object.assign(state, saved); render();
       report('check', lines.join('\n'));
     };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); else run();

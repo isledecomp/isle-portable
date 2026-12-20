@@ -52,6 +52,8 @@
   .title-bar-text { font-size: 11px; line-height: 13px; }
   .title-bar-controls button { width: 16px; height: 14px; min-width: 16px; min-height: 14px; margin-left: 2px; }
   .title-bar-controls button[aria-label="Help"] { margin-left: 0; }
+  .title-bar-controls button:active { background-color: #c5c1b9; }
+  .title-bar-controls button:focus-visible { outline: 1px dotted #000; outline-offset: -3px; }
 
   .dlg button.btn {
     position: absolute; box-sizing: border-box; width: 79px; height: 23px; min-width: 0; min-height: 0;
@@ -87,6 +89,8 @@
   #wizard .btn-restart { left: 130px; top: 325px; }
 
   .body, .stepbody, #helpbox .msg { text-wrap: pretty; overflow-wrap: anywhere; }
+  /* WebKit can crash balancing the long Xbox settings path in a narrow paragraph. */
+  .stepbody .settings-path { text-wrap: wrap; }
   .nb { white-space: nowrap; }
   .body p, .stepbody p { margin: 0 0 13px 0; }
   .body p:last-child, .stepbody p:last-child { margin-bottom: 0; }
@@ -112,15 +116,30 @@
   .listbox .item { padding: 0 3px; white-space: nowrap; }
   .listbox .item.sel { background: var(--highlight); color: #fff; }
   .listbox:focus .item.sel { outline: 1px dotted #ffff00; outline-offset: -1px; }
-  .listbox .item .tag { color: var(--shadow); }
+  .listbox .item .tag { color: #595959; }
   .listbox .item.sel .tag { color: var(--face); }
 
   /* ---- "Installing" progress dialog ---- */
   #installing { left: 100px; top: 189px; width: 440px; height: 279px; }
-  #installing .hdr { position: absolute; left: 10px; top: 35px; width: 416px; height: 27px; padding: 1px 0 0 2px; white-space: nowrap; }
+  #installing .hdr { position: absolute; left: 10px; top: 33px; width: 416px; height: 36px; padding: 1px 0 0 2px; white-space: nowrap; }
+  .command-line { display: flex; align-items: center; margin: 5px 0; }
+  .command-line .command {
+    flex: 1; min-width: 0; padding: 4px; background: white; font-weight: normal; text-wrap: wrap;
+    box-shadow: inset -1px -1px #fff, inset 1px 1px var(--shadow), inset -2px -2px var(--face), inset 2px 2px #000;
+  }
+  #step-what { font-weight: bold; margin-bottom: 3px; }
+  #build-choice { position: absolute; right: 0; top: 0; }
+  #build { width: 121px; margin-left: 3px; }
+  #step-path span, .command { user-select: all; -webkit-user-select: all; }
+  .dlg button.copy {
+    padding: 0; margin: 0 0 0 4px; min-width: 0; width: 41px; min-height: 0; height: 18px;
+    line-height: 13px; vertical-align: middle; background: var(--face);
+  }
   #installing .stepbody { position: absolute; left: 10px; top: 76px; width: 416px; height: 133px; padding: 1px 0 0 2px; overflow: visible; }
   #installing .btn-back { left: 165px; top: 249px; }
   #installing .btn-next { left: 244px; top: 249px; }
+  /* Keep Next in place when the player can skip the remaining optional steps. */
+  #installing .btn-finish { left: 12px; top: 249px; }
   #installing .btn-cancel { left: 350px; top: 249px; }
   .progress {
     position: absolute; left: 12px; top: 217px; width: 416px; height: 22px; box-sizing: border-box; padding: 2px;
@@ -140,41 +159,57 @@
   #exitbox .btn-no { left: 153px; top: 78px; }
 
   /* ---- help message box ---- */
-  #helpbox { left: 118px; top: 143px; width: 404px; height: 199px; }
+  #helpbox { left: 118px; top: 128px; width: 404px; height: 229px; }
   #helpbox .icon { position: absolute; left: 14px; top: 34px; width: 32px; height: 32px; }
   #helpbox .msg { position: absolute; left: 60px; top: 33px; width: 330px; }
-  #helpbox .btn-issues { left: 83px; top: 165px; width: 116px; }
-  #helpbox .btn-close { left: 205px; top: 165px; width: 116px; }
+  #helpbox .btn-issues { left: 83px; bottom: 11px; width: 116px; }
+  #helpbox .btn-close { left: 205px; bottom: 11px; width: 116px; }
+  #help-context { font-weight: bold; }
 
   /* ---- portrait layout for phones: same dialogs, narrower, without the side bitmap ---- */
   #stage.portrait { width: 320px; height: 640px; }
   #stage.portrait .bg { width: 853px; height: 640px; left: -266px; image-rendering: auto; }
-  #stage.portrait #wizard { left: 10px; top: 120px; width: 300px; height: 386px; }
+  #stage.portrait .dlg .title-bar { height: 34px; }
+  #stage.portrait .title-bar-controls button { width: 32px; height: 30px; background-position: center; }
+  #stage.portrait .dlg button.btn { height: 36px; }
+  #stage.portrait #wizard, #stage.portrait #installing { left: 10px; top: 80px; width: 300px; height: 480px; }
   #stage.portrait #wizard .bitmap { display: none; }
-  #stage.portrait #wizard h1 { left: 17px; top: 28px; width: 266px; font-size: 20px; line-height: 24px; }
-  #stage.portrait #wizard .body, #stage.portrait #wizard .body.complete, #stage.portrait #wizard .body.welcome { left: 15px; top: 69px; width: 266px; height: 263px; }
-  #stage.portrait .sep { top: 338px; width: 266px; }
-  #stage.portrait #wizard .btn-back { left: 52px; top: 356px; }
-  #stage.portrait #wizard .btn-next { left: 131px; top: 356px; }
-  #stage.portrait #wizard .btn-cancel { left: 210px; top: 356px; }
-  #stage.portrait #wizard .btn-wide { left: 98px; top: 356px; width: 110px; }
-  #stage.portrait #wizard .btn-restart { left: 17px; top: 356px; }
-  #stage.portrait fieldset.group { width: 266px; }
-  #stage.portrait #installing { left: 10px; top: 120px; width: 300px; height: 386px; }
-  #stage.portrait #installing .hdr { width: 276px; }
-  #stage.portrait #installing .stepbody { width: 276px; height: 236px; }
-  #stage.portrait #installing .progress { top: 321px; width: 276px; }
-  #stage.portrait #installing .btn-back { left: 52px; top: 356px; }
-  #stage.portrait #installing .btn-next { left: 131px; top: 356px; }
-  #stage.portrait #installing .btn-cancel { left: 210px; top: 356px; }
-  #stage.portrait #helpbox { left: 10px; top: 174px; width: 300px; height: 245px; }
-  #stage.portrait #helpbox .icon { left: 12px; }
-  #stage.portrait #helpbox .msg { left: 56px; width: 232px; }
-  #stage.portrait #helpbox .btn-issues { left: 31px; top: 211px; }
-  #stage.portrait #helpbox .btn-close { left: 153px; top: 211px; }
-  #stage.portrait #exitbox { left: 10px; top: 260px; }
+  #stage.portrait #wizard h1 { left: 17px; top: 49px; width: 266px; font-size: 20px; line-height: 24px; }
+  #stage.portrait #wizard .body { left: 15px; top: 89px; width: 266px; height: 319px; }
+  #stage.portrait .sep { top: 419px; width: 266px; }
+  #stage.portrait #wizard .btn-back, #stage.portrait #installing .btn-back { left: 48px; top: 432px; }
+  #stage.portrait #wizard .btn-next, #stage.portrait #installing .btn-next { left: 127px; top: 432px; }
+  #stage.portrait #wizard .btn-cancel, #stage.portrait #installing .btn-cancel { left: 208px; top: 432px; }
+  #stage.portrait #wizard .btn-wide { left: 96px; top: 432px; width: 110px; }
+  #stage.portrait #wizard .btn-restart { left: 15px; top: 432px; }
+  #stage.portrait fieldset.group { width: 266px; height: 272px; padding: 8px; }
+  #stage.portrait .listbox { height: 256px; }
+  #stage.portrait .listbox .item { line-height: 36px; padding: 0 6px; font-size: 13px; }
+  #stage.portrait #installing .hdr { top: 49px; width: 276px; height: 74px; }
+  #stage.portrait #installing .stepbody { top: 125px; width: 276px; height: 263px; }
+  #stage.portrait #installing:not(.with-build) .stepbody { top: 99px; height: 289px; }
+  #stage.portrait .dlg button.copy { height: 24px; }
+  #stage.portrait .stepbody li + li { margin-top: 4px; }
+  #stage.portrait #installing .progress { top: 398px; width: 276px; }
+  #stage.portrait #build-choice { left: 2px; right: auto; top: 42px; }
+  #stage.portrait #build { height: 26px; width: 150px; }
+  #stage.portrait #installing.can-skip .btn { width: 66px; }
+  #stage.portrait #installing.can-skip .btn-finish { left: 12px; top: 432px; }
+  #stage.portrait #installing.can-skip .btn-back { left: 84px; }
+  #stage.portrait #installing.can-skip .btn-next { left: 150px; }
+  #stage.portrait #installing.can-skip .btn-cancel { left: 222px; }
+  #stage.portrait #helpbox { left: 10px; top: 168px; width: 300px; height: 304px; }
+  #stage.portrait #helpbox .icon { left: 12px; top: 50px; }
+  #stage.portrait #helpbox .msg { left: 56px; top: 49px; width: 232px; }
+  #stage.portrait #helpbox .btn-issues { left: 31px; }
+  #stage.portrait #helpbox .btn-close { left: 153px; }
+  #stage.portrait #exitbox { left: 10px; top: 245px; height: 150px; }
+  #stage.portrait #exitbox .icon { top: 50px; }
+  #stage.portrait #exitbox .msg { top: 55px; }
+  #stage.portrait #exitbox .btn { top: 103px; }
   #stage.portrait .nb { white-space: normal; }
 
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -208,20 +243,26 @@
           <button aria-label="Close" data-act="cancel" title="Close"></button>
         </div>
       </div>
-      <div class="hdr"><div id="step-what"></div><div id="step-path"></div></div>
+      <div class="hdr">
+        <span class="sr-only" id="step-status" role="status"></span>
+        <div id="step-what" role="heading" aria-level="1"></div>
+        <div id="step-path"></div>
+        <label id="build-choice" hidden>Build <select id="build" title="Choose instructions for your download"></select></label>
+      </div>
       <div class="stepbody" id="step-body"></div>
-      <div class="progress" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="progress" id="progress" role="progressbar" aria-label="Required steps completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="fill" id="fill"></div>
         <div class="pct back" id="pct-back" aria-hidden="true">0%</div>
         <div class="pct front" id="pct-front" aria-hidden="true">0%</div>
       </div>
+      <button class="btn btn-finish" data-act="finish" title="Skip remaining optional steps" hidden><u>F</u>inish</button>
       <button class="btn btn-back" data-act="back">&lt; <u>B</u>ack</button>
       <button class="btn btn-next default" data-act="next"><u>N</u>ext &gt;</button>
       <button class="btn btn-cancel" data-act="cancel"><u>C</u>ancel</button>
     </div>
 
     <!-- exit confirmation -->
-    <div id="exitbox" class="dlg window" role="alertdialog" aria-modal="true" aria-labelledby="exit-title" hidden>
+    <div id="exitbox" class="dlg window" role="alertdialog" aria-modal="true" aria-labelledby="exit-title" aria-describedby="exit-msg" hidden>
       <div class="title-bar">
         <div class="title-bar-text" id="exit-title">LEGO Island Installation</div>
         <div class="title-bar-controls">
@@ -235,13 +276,13 @@
         <path d="M14 21h4v3h-4z" fill="#000080"/>
         <path d="M13 9h6v1h1v1h1v1h-1v-1h-1v-1h-6v1h-1v1h-1v-1h1v-1h1z" fill="#8080ff"/>
       </svg>
-      <div class="msg">Are you sure you want to exit the installation?</div>
+      <div class="msg" id="exit-msg">Are you sure you want to exit the installation?</div>
       <button class="btn btn-yes" data-act="exit-yes"><u>Y</u>es</button>
       <button class="btn btn-no default" data-act="exit-no"><u>N</u>o</button>
     </div>
 
     <!-- help message box -->
-    <div id="helpbox" class="dlg window" role="alertdialog" aria-modal="true" aria-labelledby="help-title" hidden>
+    <div id="helpbox" class="dlg window" role="dialog" aria-modal="true" aria-labelledby="help-title" aria-describedby="help-context help-intro" hidden>
       <div class="title-bar">
         <div class="title-bar-text" id="help-title">LEGO Island Installation</div>
         <div class="title-bar-controls">
@@ -256,7 +297,8 @@
         <path d="M13 9h6v1h1v1h1v1h-1v-1h-1v-1h-6v1h-1v1h-1v-1h1v-1h1z" fill="#8080ff"/>
       </svg>
       <div class="msg" id="help-msg">
-        <p><b>Need help?</b> If something does not work, a step is unclear, or your device is not listed, ask the isle-portable team and community.</p>
+        <p id="help-context" hidden></p>
+        <p id="help-intro"><b>Need help?</b> If something does not work, a step is unclear, or your device is not listed, ask the isle-portable team and community.</p>
         <p>
           <a href="https://github.com/isledecomp/isle-portable/discussions" target="_blank" rel="noopener">Ask a question or get help</a> (GitHub Discussions)<br>
           <a href="https://github.com/isledecomp/isle-portable/issues" target="_blank" rel="noopener">Report a bug</a> (GitHub Issues)<br>
@@ -302,98 +344,162 @@
     return 'Insert your LEGO Island CD, or double-click your .iso file to mount it. Select <b>everything</b> on the disc and copy it into a new folder ' +
            'named <b>CD</b> inside ' + where + ' (about 450 MB). The disc is not needed after this.';
   };
-  var CONFIG_TOOL = function () {
+  var CONFIG_TOOL = function (mac) {
     return 'On the <b>Game</b> tab, click the <b>Open</b> button next to <b>Data Path</b> and choose the <b>CD</b> folder you just created. ' +
            'The other tabs let you pick the screen resolution, renderer and controls, but the defaults are fine. ' +
-           'Click <b>Save and Launch</b> \u2014 the island awaits.';
+           (mac ? 'Click <b>Save and Exit</b>, then open <b>Isle Portable</b> from Applications.' : 'Click <b>Save and Launch</b> \u2014 the island awaits.');
   };
-  var EXTRAS = { what: 'Adding extras (optional):', path: 'isle-hdaudio.zip', href: REL + 'isle-hdaudio.zip', optional: true,
-    body: '<p>Two optional packs:</p><ul>' +
-          '<li>' + dl('isle-hdaudio.zip', 'HD audio pack') + ' (about 300 MB) \u2014 speech and sound effects restored from the original studio recordings. <b>Only works with the English 1.1 version</b> of the game. Keep a copy of <b>CD\\LEGO\\Scripts</b> (it replaces those files), then unzip it into your <b>CD</b> folder, replacing the existing files.</li>' +
-          '<li>' + dl('isle-assets.zip', 'Custom asset pack') + ' (about 450 MB) \u2014 widescreen support, HD music and more. Unzip it into your <b>CD</b> folder, open <b>Extensions</b> in the settings tool, tick <b>Enabled</b> under <b>Custom Assets</b>, click <b>+</b> and pick the .si files you want, for example <b>widescreen.si</b>.</li></ul>' };
+  function extras(noConfig) {
+    var folder = noConfig ? 'bin' : 'CD';
+    return { what: 'Adding extras (optional):', optional: true,
+      body: (noConfig ? '' : '<p>Two optional packs:</p>') + '<ul>' +
+        '<li>' + dl('isle-hdaudio.zip', 'HD audio pack') + ' (about 300 MB) \u2014 speech and sound effects restored from the original studio recordings. <b>Only works with the English 1.1 version</b> of the game. Keep a copy of <b>' + folder + '\\LEGO\\Scripts</b> (it replaces those files), then unzip it into your <b>' + folder + '</b> folder, replacing the existing files.</li>' +
+        (noConfig ? '' : '<li>' + dl('isle-assets.zip', 'Custom asset pack') + ' (about 450 MB) \u2014 widescreen support, HD music and more. Unzip it into your <b>CD</b> folder, open <b>Extensions</b> in the settings tool, tick <b>Enabled</b> under <b>Custom Assets</b>, click <b>+</b> and pick the .si files you want, for example <b>widescreen.si</b>.</li>') + '</ul>' };
+  }
+
+  // Each multi-build platform uses the same files for the download links and its selector.
+  var WINDOWS = [
+    { name: 'Windows 64-bit', file: 'isle-0.1-Windows-x64.zip', config: true },
+    { name: 'Windows on ARM', file: 'isle-0.1-Windows-arm64.zip' },
+    { name: 'Windows 32-bit', file: 'isle-0.1-Windows-x86.zip' }
+  ];
+  var MAC = [
+    { name: 'Apple silicon', file: 'isle-0.1-Darwin-arm64.dmg' },
+    { name: 'Intel', file: 'isle-0.1-Darwin-x64.dmg' }
+  ];
+  var LINUX = [
+    { name: 'AppImage', file: 'Isle_Portable-x86_64.AppImage', type: 'appimage' },
+    { name: 'Flatpak for x86_64', file: 'org.legoisland.Isle.x86_64.flatpak', type: 'flatpak' },
+    { name: 'Flatpak for ARM64', file: 'org.legoisland.Isle.aarch64.flatpak', type: 'flatpak', arm64: true },
+    { name: 'Tarball', file: 'isle-0.1-Linux-x64.tar.gz', type: 'tar' }
+  ];
+  var N3DS = [
+    { name: 'isle.3dsx', file: 'isle.3dsx' },
+    { name: 'isle.cia', file: 'isle.cia', cia: true }
+  ];
+  function command(text) {
+    return '<span class="command-line"><b class="command">' + text + '</b></span>';
+  }
+  function buildLink(build, label) {
+    return dl(build.file, label || build.name);
+  }
 
   // Platforms ------------------------------------------------------------
   var PLATFORMS = [
     {
       id: 'windows', name: 'Windows', tag: '',
+      builds: WINDOWS,
       requires: [
         'A PC running Windows 10 or 11. Windows on ARM and 32-bit Windows are covered as well.',
         DISC,
-        'About 600 MB of free disk space, or about 1.7 GB with both optional packs.'
+        'About 600 MB of free disk space, or about 1.7 GB with both optional packs on Windows 64-bit.'
       ],
       steps: [
-        { what: 'Downloading LEGO Island for Windows:', path: 'isle-0.1-Windows-x64.zip', href: REL + 'isle-0.1-Windows-x64.zip',
+        { what: 'Downloading LEGO Island for Windows:',
           body: '<p>Download the build that matches your PC:</p><ul>' +
-                '<li>' + dl('isle-0.1-Windows-x64.zip', 'Windows 64-bit') + ' (about 21 MB) \u2014 for almost every PC with Windows 10 or 11.</li>' +
-                '<li>' + dl('isle-0.1-Windows-arm64.zip', 'Windows on ARM') + ' (about 2 MB) \u2014 for ARM laptops such as Snapdragon X and Surface Pro X devices.</li>' +
-                '<li>' + dl('isle-0.1-Windows-x86.zip', 'Windows 32-bit') + ' (about 1.5 MB) \u2014 for 32-bit versions of Windows.</li></ul>' +
+                '<li>' + buildLink(WINDOWS[0]) + ' (about 21 MB) \u2014 for almost every PC with Windows 10 or 11.</li>' +
+                '<li>' + buildLink(WINDOWS[1]) + ' (about 2 MB) \u2014 for ARM laptops such as Snapdragon X and Surface Pro X devices.</li>' +
+                '<li>' + buildLink(WINDOWS[2]) + ' (about 1.5 MB) \u2014 for 32-bit versions of Windows.</li></ul>' +
                 '<p>The ARM and 32-bit builds come without the settings tool. If your browser warns that the file is not commonly downloaded, keep it anyway \u2014 that is expected.</p>' },
-        { what: 'Extracting files:', path: 'C:\\Games\\isle-0.1-Windows-x64\\',
-          body: '<p>Right-click the downloaded .zip file and choose <b>Extract All\u2026</b>, then pick a folder you will remember, for example <b>C:\\Games</b>. You get a folder such as <b>C:\\Games\\isle-0.1-Windows-x64</b> with a <b>bin</b> folder inside.</p>' +
-                '<p><b>bin</b> contains <b>isle.exe</b> (the game) and, in the 64-bit build, <b>isle-config.exe</b> (the settings tool).</p>' },
-        { what: 'Copying game files:', path: 'C:\\Games\\isle-0.1-Windows-x64\\CD\\',
-          body: '<p>' + WHOLE_DISC('the folder you extracted, next to <b>bin</b>') + '</p>' },
-        { what: 'Configuring:', path: 'isle-config.exe',
-          body: '<p>Run <b>isle-config.exe</b>. ' + CONFIG_TOOL() + '</p>' +
-                '<p>No isle-config (ARM or 32-bit build)? Create a folder named <b>LEGO</b> inside <b>bin</b>, next to isle.exe. Copy the contents of <b>CD\\LEGO</b> into it, then also copy the <b>DATA</b> folder from <b>CD\\DATA\\DISK\\LEGO</b> into it. The game finds it automatically.</p>' },
+        function (build) {
+          var folder = 'C:\\Games\\' + build.file.slice(0, -4);
+          return { what: 'Extracting files:', path: folder + '\\',
+            body: '<p>Right-click the downloaded .zip file and choose <b>Extract All\u2026</b>, then pick a folder you will remember, for example <b>C:\\Games</b>. You get a folder such as <b>' + folder + '</b> with a <b>bin</b> folder inside.</p>' +
+                  '<p><b>bin</b> contains <b>isle.exe</b> (the game)' + (build.config ? ' and, in the 64-bit build, <b>isle-config.exe</b> (the settings tool)' : '') + '.</p>' };
+        },
+        function (build) {
+          if (build.config) return { what: 'Copying game files:', path: 'C:\\Games\\isle-0.1-Windows-x64\\CD\\',
+            body: '<p>' + WHOLE_DISC('the folder you extracted, next to <b>bin</b>') + '</p>' };
+          return { what: 'Copying game files:', path: 'bin\\LEGO\\',
+            body: '<p>Insert your LEGO Island CD, or double-click your .iso file to mount it. Create a folder named <b>LEGO</b> inside <b>bin</b>, next to isle.exe. Copy the contents of the disc\u2019s <b>LEGO</b> folder into it.</p>' };
+        },
+        function (build) {
+          if (build.config) return { what: 'Configuring:', detail: 'isle-config.exe',
+            body: '<p>Run <b>isle-config.exe</b>. ' + CONFIG_TOOL() + '</p>' };
+          return { what: 'Copying game files:', path: 'bin\\LEGO\\DATA\\',
+            body: '<p>Also copy the <b>DATA</b> folder from the disc\u2019s <b>DATA\\DISK\\LEGO</b> folder into <b>bin\\LEGO</b>. You should see <b>SCRIPTS</b> and <b>DATA</b> side by side. The game finds them automatically.</p>' };
+        },
         { what: 'Launching:', path: 'bin\\isle.exe',
           body: '<p>From now on, simply run <b>isle.exe</b> to play. If Windows SmartScreen says \u201cWindows protected your PC\u201d, click <b>More info</b>, then <b>Run anyway</b> \u2014 the builds are not signed, but they come straight from the project\u2019s GitHub.</p>' +
                 '<p>Your settings and saved games are kept in <b>%APPDATA%\\isledecomp\\isle</b>.</p>' },
-        EXTRAS
+        function (build) { return extras(!build.config); }
       ]
     },
     {
       id: 'macos', name: 'macOS', tag: '',
+      builds: MAC,
       requires: [
         'A Mac with Apple silicon (M1 or later) or an Intel processor, running a recent version of macOS.',
         DISC,
         'About 600 MB of free disk space, or about 1.7 GB with both optional packs.'
       ],
       steps: [
-        { what: 'Downloading LEGO Island for macOS:', path: 'isle-0.1-Darwin-arm64.dmg', href: REL + 'isle-0.1-Darwin-arm64.dmg',
+        { what: 'Downloading LEGO Island for macOS:',
           body: '<p>Download the build for your Mac:</p><ul>' +
-                '<li>' + dl('isle-0.1-Darwin-arm64.dmg', 'Apple silicon') + ' (about 23 MB) \u2014 for Macs with an M-series chip (M1 and later).</li>' +
-                '<li>' + dl('isle-0.1-Darwin-x64.dmg', 'Intel') + ' (about 24 MB) \u2014 for Intel-based Macs.</li></ul>' +
+                '<li>' + buildLink(MAC[0]) + ' (about 23 MB) \u2014 for Macs with an M-series chip (M1 and later).</li>' +
+                '<li>' + buildLink(MAC[1]) + ' (about 24 MB) \u2014 for Intel-based Macs.</li></ul>' +
                 '<p>Not sure which one? Click the Apple menu \u2192 <b>About This Mac</b>. If the <b>Chip</b> line starts with \u201cApple\u201d, pick Apple silicon.</p>' },
         { what: 'Installing:', path: '/Applications/Isle Portable.app',
           body: '<p>Open the downloaded .dmg. It contains two apps: <b>Isle Portable</b> (the game) and <b>Configure Isle Portable</b> (the settings tool). Drag both into your <b>Applications</b> folder (open a second Finder window and choose Go \u2192 Applications), then eject the disk image.</p>' },
         { what: 'Copying game files:', path: '~/LEGO Island/CD/',
           body: '<p>' + WHOLE_DISC('a new <b>LEGO Island</b> folder in your home folder') + '</p>' },
-        { what: 'Configuring:', path: 'Configure Isle Portable',
+        { what: 'Configuring:', detail: 'Configure Isle Portable',
           body: '<p>Open <b>Configure Isle Portable</b>. Because the apps are not notarized by Apple, macOS blocks them the first time. Control-click the app, choose <b>Open</b>, then <b>Open</b> again. On macOS Sequoia (15) and later that shortcut no longer works: double-click the app, dismiss the warning, then open System Settings \u2192 <b>Privacy &amp; Security</b>, scroll down to the message about the app and click <b>Open Anyway</b>.</p>' +
-                '<p>' + CONFIG_TOOL() + '</p>' },
-        { what: 'Launching:', path: 'Isle Portable',
+                '<p>' + CONFIG_TOOL(true) + '</p>' },
+        { what: 'Launching:', detail: 'Isle Portable',
           body: '<p>From now on, open <b>Isle Portable</b> to play (the first time, allow it the same way as above). Use <b>Configure Isle Portable</b> whenever you want to change the resolution, renderer or controls.</p>' +
                 '<p>Your settings and saved games are kept in <b>~/Library/Application Support/isledecomp/isle</b>.</p>' },
-        EXTRAS
+        extras()
       ]
     },
     {
       id: 'linux', name: 'Linux', tag: 'incl. Steam Deck',
+      builds: LINUX,
       requires: [
         'A 64-bit Linux PC (x86_64), or an ARM64 device with Flatpak. The Steam Deck works too.',
         DISC,
         'About 600 MB of free disk space, or about 1.7 GB with both optional packs.'
       ],
       steps: [
-        { what: 'Downloading LEGO Island for Linux:', path: 'Isle_Portable-x86_64.AppImage', href: REL + 'Isle_Portable-x86_64.AppImage',
+        { what: 'Downloading LEGO Island for Linux:',
           body: '<p>Pick the package that suits you:</p><ul>' +
-                '<li>' + dl('Isle_Portable-x86_64.AppImage', 'AppImage') + ' (about 31 MB) \u2014 recommended; runs on any distribution.</li>' +
-                '<li>' + dl('org.legoisland.Isle.x86_64.flatpak', 'Flatpak for x86_64') + ' or ' + dl('org.legoisland.Isle.aarch64.flatpak', 'ARM64') + ' (about 3 MB) \u2014 for Flatpak users, including the Steam Deck.</li>' +
-                '<li>' + dl('isle-0.1-Linux-x64.tar.gz', 'Tarball') + ' (about 4 MB) \u2014 plain binaries; the settings tool needs Qt 6 installed on your system.</li></ul>' },
-        { what: 'Installing:', path: '~/Games/Isle_Portable-x86_64.AppImage',
-          body: '<p><b>AppImage:</b> move the file somewhere permanent, then allow it to run: right-click \u2192 Properties \u2192 Permissions \u2192 <b>Allow executing file as program</b>, or run <b class="nb">chmod +x Isle_Portable-x86_64.AppImage</b> in a terminal. If it refuses to start, your system lacks FUSE: on Ubuntu or Debian run <b>sudo apt install libfuse2</b>.</p>' +
-                '<p><b>Flatpak:</b> open the .flatpak file with your software center (Discover, GNOME Software), or run <b>flatpak install ./org.legoisland.Isle.x86_64.flatpak</b>. On a Steam Deck, switch to Desktop Mode first.</p>' },
+                '<li>' + buildLink(LINUX[0]) + ' (about 31 MB) \u2014 recommended; runs on any distribution.</li>' +
+                '<li>' + buildLink(LINUX[1]) + ' or ' + buildLink(LINUX[2], 'ARM64') + ' (about 3 MB) \u2014 for Flatpak users, including the Steam Deck.</li>' +
+                '<li>' + buildLink(LINUX[3]) + ' (about 4 MB) \u2014 plain binaries; the settings tool needs Qt 6 installed on your system.</li></ul>' },
+        function (build) {
+          if (build.type === 'flatpak') return { what: 'Installing:', detail: build.file,
+            body: '<p><b>Flatpak:</b> open the .flatpak file with your software center (Discover, GNOME Software), or run this command in the folder where you saved the file.</p>' +
+                  command('flatpak install ./' + build.file) +
+                  (build.arm64 ? '' : '<p>On a Steam Deck, switch to Desktop Mode first.</p>') };
+          if (build.type === 'tar') return { what: 'Extracting files:', detail: build.file,
+            body: '<p>Run ' + command('tar xzf ' + build.file) + 'Open the extracted folder. The settings tool needs Qt 6 installed on your system.</p>' };
+          return { what: 'Installing:', path: '~/Games/' + build.file,
+            body: '<p><b>AppImage:</b> move the file somewhere permanent, then allow it to run: right-click \u2192 Properties \u2192 Permissions \u2192 <b>Allow executing file as program</b>, or run this in a terminal: ' + command('chmod +x ' + build.file) +
+                  'If it refuses to start, your system may lack FUSE. On Ubuntu or Debian run ' + command('sudo apt install libfuse2') + '</p>' };
+        },
         { what: 'Copying game files:', path: '~/Games/LEGO Island/CD/',
           body: '<p>Insert your LEGO Island CD or open your .iso (most file managers mount it with a double-click, otherwise use Disk Image Mounter). Select <b>everything</b> on the disc and copy it into a new folder named <b>CD</b>, for example <b>~/Games/LEGO Island/CD</b> (about 450 MB). The disc is not needed after this.</p>' },
-        { what: 'Configuring:', path: 'isle-config',
-          body: '<p><b>AppImage:</b> double-click it \u2014 it opens the settings tool first. <b>Flatpak:</b> right-click <b>Isle Portable</b> in your app menu and choose <b>Configure Settings</b>, or run <b class="nb">flatpak run --command=isle-config org.legoisland.Isle</b>. <b>Tarball:</b> run <b>bin/isle-config</b> inside the extracted folder.</p>' +
-                '<p>' + CONFIG_TOOL() + '</p>' },
-        { what: 'Launching:', path: 'Isle Portable',
-          body: '<p><b>AppImage:</b> run it and click <b>Save and Launch</b>. <b>Flatpak:</b> start <b>Isle Portable</b> from your app menu, or run <b>flatpak run org.legoisland.Isle</b>. <b>Tarball:</b> run <b>bin/isle</b> inside the extracted folder.</p>' +
-                '<p><b>Steam Deck:</b> in Desktop Mode, add the game to Steam (Games \u2192 Add a Non-Steam Game) so you can play it in Gaming Mode with the controller.</p>' +
-                '<p>Settings and saved games are kept in <b>~/.local/share/isledecomp/isle</b>, or for the Flatpak in <b>~/.var/app/org.legoisland.Isle/<wbr>data/isledecomp/isle</b>.</p>' },
-        EXTRAS
+        function (build) {
+          var how = {
+            appimage: '<b>AppImage:</b> double-click it \u2014 it opens the settings tool first.',
+            flatpak: '<b>Flatpak:</b> right-click <b>Isle Portable</b> in your app menu and choose <b>Configure Settings</b>, or run ' + command('flatpak run --command=isle-config org.legoisland.Isle'),
+            tar: '<b>Tarball:</b> run <b>bin/isle-config</b> inside the extracted folder.'
+          };
+          return { what: 'Configuring:', detail: 'isle-config', body: '<p>' + how[build.type] + '</p><p>' + CONFIG_TOOL() + '</p>' };
+        },
+        function (build) {
+          var how = {
+            appimage: '<b>AppImage:</b> run it and click <b>Save and Launch</b>.',
+            flatpak: '<b>Flatpak:</b> start <b>Isle Portable</b> from your app menu, or run ' + command('flatpak run org.legoisland.Isle'),
+            tar: '<b>Tarball:</b> run <b>bin/isle</b> inside the extracted folder.'
+          };
+          var saves = build.type === 'flatpak' ? '~/.var/app/org.legoisland.Isle/<wbr>data/isledecomp/isle' : '~/.local/share/isledecomp/isle';
+          return { what: 'Launching:', detail: 'Isle Portable',
+            body: '<p>' + how[build.type] + '</p>' +
+                  (build.arm64 ? '' : '<p><b>Steam Deck:</b> in Desktop Mode, add the game to Steam (Games \u2192 Add a Non-Steam Game) so you can play it in Gaming Mode with the controller.</p>') +
+                  '<p>Settings and saved games are kept in <b>' + saves + '</b>.</p>' };
+        },
+        extras()
       ]
     },
     {
@@ -403,15 +509,15 @@
         'Nothing to install and no game disc needed \u2014 the website streams the game. An optional offline install stores about 550 MB in your browser.'
       ],
       steps: [
-        { what: 'Opening:', path: 'https://isle.pizza', href: LINKS.pizza,
+        { what: 'Opening:',
           body: '<p>Go to ' + ext(LINKS.pizza, 'isle.pizza') + ' and click <b>Play</b>. That is it \u2014 the game runs right in your browser, no download and no disc needed. The game is streamed while you play, so the first start takes a moment.</p>' },
-        { what: 'Configuring:', path: 'isle.pizza \u2192 Configure', optional: true,
+        { what: 'Configuring:', detail: 'isle.pizza \u2192 Configure', optional: true,
           body: '<p>Optional: on the <b>Configure</b> page you can choose the game version and language (English 1.0 or 1.1, plus other languages), the renderer and resolution, and your controls \u2014 keyboard and mouse, gamepad, or touch controls on phones and tablets.</p>' },
-        { what: 'Installing for offline play:', path: 'Configure \u2192 Extras \u2192 Offline Play', optional: true,
+        { what: 'Installing for offline play:', detail: 'Configure \u2192 Extras \u2192 Offline Play', optional: true,
           body: '<p>Optional: to play without an internet connection, open <b>Configure \u2192 Extras \u2192 Offline Play</b> and install the game files (about 550 MB) in your browser. You can also add isle.pizza to your home screen or install it as an app from your browser\u2019s menu.</p>' },
-        { what: 'Hosting it yourself (advanced):', path: 'ghcr.io/isledecomp/isle-portable-emscripten:master', optional: true,
+        { what: 'Hosting it yourself (advanced):', detail: 'ghcr.io/isledecomp/isle-portable-emscripten:master', optional: true,
           body: '<p>Optional: run the web version on your own computer or server with your own game files using Docker:</p>' +
-                '<p><b>docker run -p 6931:6931 -v /path/to/cd:/assets <span class="nb">ghcr.io/isledecomp/isle-portable-emscripten:master</span></b></p>' +
+                command('docker run -p 6931:6931 -v /path/to/cd:/assets <span class="nb">ghcr.io/isledecomp/isle-portable-emscripten:master</span>') +
                 '<p>Then open <b>http://localhost:6931</b>. Replace /path/to/cd with the folder holding a copy of your disc. An HTTPS example with Docker Compose is in the ' + ext(LINKS.docker, 'repository') + '.</p>' }
       ]
     },
@@ -423,15 +529,15 @@
         'About 1 GB of free storage while importing (about 500 MB once you delete the copy you transferred).'
       ],
       steps: [
-        { what: 'Downloading LEGO Island for Android:', path: 'app-release.apk', href: REL + 'app-release.apk',
+        { what: 'Downloading LEGO Island for Android:',
           body: '<p>On your phone or tablet, download ' + dl('app-release.apk') + ' (about 12 MB). Your browser may warn that this type of file can harm your device \u2014 that is normal for apps from outside the Play Store. Keep the file.</p>' },
-        { what: 'Installing:', path: 'LEGO Island',
+        { what: 'Installing:', detail: 'LEGO Island',
           body: '<p>Open the downloaded file. If Android asks, allow your browser to install unknown apps, then tap <b>Install</b>. Do not open the game yet \u2014 it needs the game files first.</p>' },
         { what: 'Copying game files:', path: 'Download/LEGO/',
           body: '<p>' + MERGE + '</p><p>Transfer this LEGO folder to your device \u2014 with a USB cable or through a cloud drive \u2014 into an ordinary folder such as <b>Download</b>.</p>' },
-        { what: 'Importing:', path: 'Select folder',
+        { what: 'Importing:', detail: 'Select folder',
           body: '<p>Open <b>LEGO Island</b>. Because it cannot find the game files yet, it asks you to pick a folder: tap <b>Select folder</b>, browse to your LEGO folder and confirm. The files are copied into the app\u2019s own storage, which takes a minute. Afterwards you can delete the copy in Download.</p>' },
-        { what: 'Launching:', path: 'LEGO Island',
+        { what: 'Launching:', detail: 'LEGO Island',
           body: '<p>Tap the LEGO Island icon to play. Touch controls are on by default \u2014 slide your finger to move and turn \u2014 and Bluetooth gamepads work as well.</p>' +
                 '<p>Settings live in <b>isle.ini</b> in <b>Android/data/org.legoisland.isle/files</b>, which you can reach from a computer over USB.</p>' }
       ]
@@ -439,21 +545,22 @@
     {
       id: 'ios', name: 'iPhone & iPad', tag: 'iOS',
       requires: [
-        'An iPhone or iPad running iOS 12 or later, plus a Mac or PC with a free Apple ID and a sideloading tool such as AltStore or Sideloadly.',
+        'An iPhone or iPad running iOS 12 or later (automatic folder import requires iOS 14 or later), plus a Mac or PC with a free Apple ID and a sideloading tool such as AltStore or Sideloadly.',
         DISC + ' You also need a computer to prepare the game files.',
         'About 1 GB of free storage while importing (about 500 MB once you delete the copy you transferred).'
       ],
       steps: [
-        { what: 'Downloading LEGO Island for iOS:', path: 'isle-0.1-iOS-arm64.ipa', href: REL + 'isle-0.1-iOS-arm64.ipa',
+        { what: 'Downloading LEGO Island for iOS:',
           body: '<p>On the computer you will sideload from, download ' + dl('isle-0.1-iOS-arm64.ipa') + ' (about 2 MB). LEGO Island is not on the App Store, so it has to be sideloaded.</p>' },
-        { what: 'Sideloading:', path: 'AltStore / Sideloadly',
+        { what: 'Sideloading:', detail: 'AltStore / Sideloadly',
           body: '<p>Install ' + ext('https://altstore.io/', 'AltStore') + ' or ' + ext('https://sideloadly.io/', 'Sideloadly') + ' on your computer, connect your iPhone or iPad with a cable and sideload the .ipa. With a free Apple ID the app has to be re-signed every 7 days \u2014 AltStore does this automatically when your device is near your computer.</p>' +
                 '<p>Do not open the app yet \u2014 it needs the game files first.</p>' },
-        { what: 'Copying game files:', path: 'Files \u2192 iCloud Drive \u2192 LEGO',
+        { what: 'Copying game files:', detail: 'Files \u2192 iCloud Drive \u2192 LEGO',
           body: '<p>' + MERGE + '</p><p>Put the LEGO folder where your device can reach it in the <b>Files</b> app \u2014 for example in iCloud Drive \u2014 or AirDrop it to your device.</p>' },
-        { what: 'Importing:', path: 'Select folder',
-          body: '<p>Open <b>Isle Portable</b>. Because it cannot find the game files yet, it offers to import them: tap <b>Select folder</b> and choose your LEGO folder. The files are copied into the app (Files \u2192 On My iPhone/iPad \u2192 Isle Portable \u2192 isle); you can delete the original afterwards.</p>' },
-        { what: 'Launching:', path: 'Isle Portable',
+        { what: 'Importing:', detail: 'Files \u2192 Isle Portable \u2192 isle',
+          body: '<p><b>iOS 14 or later:</b> Open <b>Isle Portable</b>. Because it cannot find the game files yet, it offers to import them: tap <b>Select folder</b> and choose your LEGO folder. The files are copied into the app (Files \u2192 On My iPhone/iPad \u2192 Isle Portable \u2192 isle); you can delete the transfer copy afterwards.</p>' +
+                '<p><b>iOS 12 or 13:</b> Open the app once to create the <b>isle</b> folder. In Files, copy your <b>LEGO</b> folder into <b>On My iPhone/iPad \u2192 Isle Portable \u2192 isle</b>, then reopen the app.</p>' },
+        { what: 'Launching:', detail: 'Isle Portable',
           body: '<p>Tap <b>Isle Portable</b> to play. Touch controls are on by default, and Bluetooth or MFi game controllers work as well. Settings live in <b>isle.ini</b> inside the Isle Portable folder in Files.</p>' }
       ]
     },
@@ -465,33 +572,39 @@
         'About 500 MB free on the microSD card.'
       ],
       steps: [
-        { what: 'Downloading LEGO Island for Switch:', path: 'isle.nro', href: REL + 'isle.nro',
+        { what: 'Downloading LEGO Island for Switch:',
           body: '<p>Download ' + dl('isle.nro') + ' (about 9 MB) on your computer. This single file is the whole port \u2014 there is nothing to install, it only needs to be copied to your microSD card.</p>' },
         { what: 'Installing:', path: 'sd:/switch/isle.nro',
           body: '<p>Put the microSD card into your computer, or copy over Wi-Fi with an FTP homebrew such as ftpd. Place <b>isle.nro</b> in the <b>switch</b> folder on the card, creating that folder if it is missing.</p>' },
         { what: 'Copying game files:', path: 'sd:/switch/isle/LEGO/',
           body: '<p>' + MERGE + '</p><p>Create a folder named <b>isle</b> inside the <b>switch</b> folder and copy your LEGO folder into it, so that you end up with <b>sd:/switch/isle/LEGO/SCRIPTS</b> and <b>sd:/switch/isle/LEGO/DATA</b>.</p>' },
-        { what: 'Launching:', path: 'Homebrew Menu (hold R)',
+        { what: 'Launching:', detail: 'Homebrew Menu (hold R)',
           body: '<p>Important: start the Homebrew Menu by <b>holding R while launching any installed game</b> (title override). Started from the Album, the game gets too little memory and shows a black screen or crashes.</p>' +
                 '<p>In the Homebrew Menu, select <b>LEGO Island</b>. Saved games are kept in <b>sd:/switch/isle</b>.</p>' }
       ]
     },
     {
       id: '3ds', name: 'Nintendo 3DS', tag: '',
+      builds: N3DS,
       requires: [
         'A Nintendo 3DS or 2DS family system with the Luma3DS custom firmware. Follow the written guide at ' + ext('https://3ds.hacks.guide/', '3ds.hacks.guide') + ' \u2014 never video guides. FBI is needed only if you want a HOME Menu icon.',
         DISC + ' You also need a computer to prepare the game files.',
         'About 500 MB free on the SD card.'
       ],
       steps: [
-        { what: 'Downloading LEGO Island for 3DS:', path: 'isle.3dsx', href: REL + 'isle.3dsx',
-          body: '<p>Download ' + dl('isle.3dsx') + ' (about 3 MB) on your computer. This single file is the whole port. Prefer an icon on the HOME Menu? Download ' + dl('isle.cia') + ' (about 2 MB) instead and install it with FBI.</p>' },
-        { what: 'Installing:', path: 'sd:/3ds/isle.3dsx',
-          body: '<p>Put the SD card into your computer and place <b>isle.3dsx</b> in the <b>3ds</b> folder on the card, creating that folder if it is missing. If you chose the .cia instead, copy it anywhere on the card and install it with FBI.</p>' },
+        { what: 'Downloading LEGO Island for 3DS:',
+          body: '<p>Download ' + buildLink(N3DS[0]) + ' (about 3 MB) on your computer. This single file is the whole port. Prefer an icon on the HOME Menu? Download ' + buildLink(N3DS[1]) + ' (about 2 MB) instead and install it with FBI.</p>' },
+        function (build) {
+          return { what: 'Installing:', path: build.cia ? 'sd:/isle.cia' : 'sd:/3ds/isle.3dsx',
+            body: build.cia ? '<p>Put the SD card into your computer, copy <b>isle.cia</b> anywhere on the card and install it with FBI.</p>' :
+              '<p>Put the SD card into your computer and place <b>isle.3dsx</b> in the <b>3ds</b> folder on the card, creating that folder if it is missing.</p>' };
+        },
         { what: 'Copying game files:', path: 'sd:/3ds/isle/LEGO/',
           body: '<p>' + MERGE + '</p><p>Create a folder named <b>isle</b> inside the <b>3ds</b> folder and copy your LEGO folder into it, so that you end up with <b>sd:/3ds/isle/LEGO/SCRIPTS</b> and <b>sd:/3ds/isle/LEGO/DATA</b>.</p>' },
-        { what: 'Launching:', path: 'Homebrew Launcher \u2192 LEGO Island',
-          body: '<p>Open the Homebrew Launcher and start <b>LEGO Island</b> (or tap its HOME Menu icon if you installed the .cia). The touch screen works as the mouse; the Circle Pad and D-Pad move you around. Saved games are kept in <b>sd:/3ds/isle</b>.</p>' }
+        function (build) {
+          return { what: 'Launching:', detail: (build.cia ? 'HOME Menu' : 'Homebrew Launcher') + ' \u2192 LEGO Island',
+            body: '<p>' + (build.cia ? 'Tap the <b>LEGO Island</b> icon on the HOME Menu.' : 'Open the Homebrew Launcher and start <b>LEGO Island</b>.') + ' The touch screen works as the mouse; the Circle Pad and D-Pad move you around. Saved games are kept in <b>sd:/3ds/isle</b>.</p>' };
+        }
       ]
     },
     {
@@ -502,7 +615,7 @@
         'About 500 MB free on the memory card.'
       ],
       steps: [
-        { what: 'Downloading LEGO Island for Vita:', path: 'isle.vpk', href: REL + 'isle.vpk',
+        { what: 'Downloading LEGO Island for Vita:',
           body: '<p>Download ' + dl('isle.vpk') + ' (about 7 MB) on your computer.</p>' },
         { what: 'Installing:', path: 'ux0:/isle.vpk',
           body: '<p>In VitaShell, press <b>SELECT</b> to start a USB or FTP connection and copy <b>isle.vpk</b> anywhere on your memory card. Then browse to it in VitaShell, press <b>X</b> and confirm the installation.</p>' },
@@ -511,7 +624,7 @@
                 '<li>the disc\u2019s <b>LEGO</b> folder to <b>ux0:/data/isledecomp/isle/cd/LEGO</b></li>' +
                 '<li>the <b>LEGO</b> folder inside the disc\u2019s <b>DATA\\DISK</b> folder (<b>DATA/DISK</b> on a Mac) to <b>ux0:/data/isledecomp/isle/disk/LEGO</b></li></ul>' +
                 '<p>Create <b>ux0:/data/isledecomp/isle/cd</b> and <b>ux0:/data/isledecomp/isle/disk</b> first if they do not exist yet. Together the two copies take about 450 MB.</p>' },
-        { what: 'Launching:', path: 'LiveArea \u2192 LEGO Island',
+        { what: 'Launching:', detail: 'LiveArea \u2192 LEGO Island',
           body: '<p>Start <b>LEGO Island</b> from the LiveArea. The <b>Configure</b> item on its LiveArea page opens the settings, where you can also change the game file folders. Saved games are kept in <b>ux0:/data/isledecomp/isle</b>.</p>' }
       ]
     },
@@ -524,40 +637,40 @@
         'About 500 MB free on the console.'
       ],
       steps: [
-        { what: 'Downloading LEGO Island for Xbox:', path: 'isle-0.1-Xbox_One_Series_XS-x64.zip', href: REL + 'isle-0.1-Xbox_One_Series_XS-x64.zip',
+        { what: 'Downloading LEGO Island for Xbox:',
           body: '<p>Download ' + dl('isle-0.1-Xbox_One_Series_XS-x64.zip') + ' (about 2 MB) on your PC and extract it. Inside <b>bin\\isle_0.1.0.0_x64_Test</b> you will find <b>isle_0.1.0.0_x64.msix</b> (the game) and a <b>Dependencies\\x64</b> folder with <b>Microsoft.VCLibs.x64.14.00.appx</b>.</p>' },
-        { what: 'Preparing the console:', path: 'Dev Home \u2192 Remote Access',
+        { what: 'Preparing the console:', detail: 'Dev Home \u2192 Remote Access',
           body: '<p>Switch your console to Developer Mode, open <b>Dev Home</b> and enable <b>Remote Access</b>. Note the Device Portal address shown in the panel at the bottom right \u2014 it looks like <b>https://192.168.1.20:11443</b>.</p>' },
-        { what: 'Installing:', path: 'Xbox Device Portal \u2192 My games &amp; apps \u2192 Add',
+        { what: 'Installing:', detail: 'Xbox Device Portal \u2192 My games &amp; apps \u2192 Add',
           body: '<p>On your PC, open that address in a browser and continue past the certificate warning. Under <b>My games &amp; apps</b>, click <b>Add</b>, choose the .msix and click <b>Next</b>. When asked for dependencies, choose the .appx from <b>Dependencies\\x64</b> and click <b>Start</b>.</p>' },
-        { what: 'Preparing game files:', path: 'LEGO\\ (on your PC)',
+        { what: 'Preparing game files:', detail: 'LEGO\\ (on your PC)',
           body: '<p>' + MERGE + '</p>' },
         { what: 'Copying game files:', path: '\\\\&lt;xbox-ip&gt;\\DevelopmentFiles\\isle\\LEGO\\',
           body: '<p>In Device Portal, open <b>File Explorer</b> and click <b>Browse</b>; it shows how to connect over SMB. On Windows, type <b>\\\\&lt;xbox-ip&gt;\\DevelopmentFiles</b> into File Explorer (on a Mac: Finder \u2192 Go \u2192 Connect to Server \u2192 <b>smb://&lt;xbox-ip&gt;/DevelopmentFiles</b>). Create a folder named <b>isle</b> there and copy your LEGO folder into it.</p>' },
-        { what: 'Launching:', path: 'My games &amp; apps \u2192 LEGO Island',
+        { what: 'Launching:', detail: 'My games &amp; apps \u2192 LEGO Island',
           body: '<p>Start <b>LEGO Island</b> from My games &amp; apps. To update later, simply add the new .msix the same way \u2014 your game files stay in place.</p>' +
-                '<p>Settings live in <b>isle.ini</b>, reachable through File Explorer in Device Portal:<br><b class="nb">LocalAppData\\LEGO Island\\LocalState\\isledecomp\\isle\\isle.ini</b></p>' }
+                '<p class="settings-path">Settings live in <b>isle.ini</b>, reachable through File Explorer in Device Portal:<br><b class="nb">LocalAppData\\LEGO Island\\LocalState\\isledecomp\\isle\\isle.ini</b></p>' }
       ]
     },
     {
       id: 'freebsd', name: 'FreeBSD', tag: '',
       requires: [
-        'An x86_64 PC running FreeBSD 15 or later (the build is made on FreeBSD 15.0).',
+        'An x86_64 PC running FreeBSD 15 or later (the build is made on FreeBSD 15.1).',
         DISC,
         'About 600 MB of free disk space, or about 1.7 GB with both optional packs.'
       ],
       steps: [
-        { what: 'Downloading LEGO Island for FreeBSD:', path: 'isle-0.1-FreeBSD-x64.tar.gz', href: REL + 'isle-0.1-FreeBSD-x64.tar.gz',
+        { what: 'Downloading LEGO Island for FreeBSD:',
           body: '<p>Download ' + dl('isle-0.1-FreeBSD-x64.tar.gz') + ' (about 3 MB).</p>' },
         { what: 'Extracting files:', path: '~/isle-0.1-FreeBSD-x64/',
-          body: '<p>Run <b>tar xzf isle-0.1-FreeBSD-x64.tar.gz</b>. The settings tool uses Qt 6, so install it once as root: <b>pkg install qt6-base</b>.</p>' },
+          body: '<p>Run ' + command('tar xzf isle-0.1-FreeBSD-x64.tar.gz') + 'The settings tool uses Qt 6, so install it once as root: ' + command('pkg install qt6-base') + '</p>' },
         { what: 'Copying game files:', path: '~/lego-island/CD/',
-          body: '<p>Copy <b>everything</b> on your disc into a new folder named <b>CD</b>, for example <b>~/lego-island/CD</b> (about 450 MB). The disc is not needed after this.</p><p>To mount an .iso, run as root:<br><b class="nb">mdconfig -a -t vnode -f LEGO_ISLAND.iso -u 0</b><br><b class="nb">mount -t cd9660 /dev/md0 /mnt</b></p>' },
+          body: '<p>Copy <b>everything</b> on your disc into a new folder named <b>CD</b>, for example <b>~/lego-island/CD</b> (about 450 MB). The disc is not needed after this.</p><p>To mount an .iso, run as root:' + command('mdconfig -a -t vnode -f LEGO_ISLAND.iso -u 0') + command('mount -t cd9660 /dev/md0 /mnt') + '</p>' },
         { what: 'Configuring:', path: 'bin/isle-config',
           body: '<p>Run <b>bin/isle-config</b>. ' + CONFIG_TOOL() + '</p>' },
         { what: 'Launching:', path: 'bin/isle',
           body: '<p>From now on, run <b>bin/isle</b> to play, or <b>bin/isle-config</b> to change settings. Settings and saved games are kept in <b>~/.local/share/isledecomp/isle</b>.</p>' },
-        EXTRAS
+        extras()
       ]
     },
     {
@@ -568,14 +681,14 @@
         'About 500 MB of free disk space.'
       ],
       steps: [
-        { what: 'Downloading LEGO Island for DOS:', path: 'isle-0.1-DOS-x86.tar.gz', href: REL + 'isle-0.1-DOS-x86.tar.gz',
+        { what: 'Downloading LEGO Island for DOS:',
           body: '<p>Download ' + dl('isle-0.1-DOS-x86.tar.gz') + ' (about 2 MB). Inside its <b>bin</b> folder is a single 32-bit DOS program, <b>isle.exe</b>, built with DJGPP.</p>' },
         { what: 'Extracting files:', path: 'C:\\ISLE\\ISLE.EXE',
-          body: '<p>Extract the archive on a modern computer (7-Zip on Windows, or <b>tar xzf</b>) and copy <b>bin\\isle.exe</b> into a folder on your DOS machine, for example <b>C:\\ISLE</b>. In DOSBox-X or DOSBox, <b>mount C /path/to/folder</b> makes a folder on your modern PC appear as drive C:, so nothing needs copying.</p>' +
+          body: '<p>Extract the archive on a modern computer (7-Zip on Windows, or <b>tar xzf</b>) and copy <b>bin\\isle.exe</b> into a folder on your DOS machine, for example <b>C:\\ISLE</b>. In DOSBox-X or DOSBox, this makes a folder on your modern PC appear as drive C:, so nothing needs copying: ' + command('mount C /path/to/folder') + '</p>' +
                 '<p>If the game reports that no DPMI server is available, download ' + ext('https://sandmann.dotster.com/cwsdpmi/', 'CWSDPMI') + ' and put <b>CWSDPMI.EXE</b> in the same folder \u2014 ISLE.EXE loads it automatically.</p>' },
         { what: 'Copying game files:', path: 'C:\\ISLE\\LEGO\\',
           body: '<p>Create <b>C:\\ISLE\\LEGO</b>. Copy the contents of the disc\u2019s <b>LEGO</b> folder into it (giving you C:\\ISLE\\LEGO\\SCRIPTS), then copy the <b>DATA</b> folder from the disc\u2019s <b>DATA\\DISK\\LEGO</b> folder into it as well (C:\\ISLE\\LEGO\\DATA). About 450 MB.</p>' },
-        { what: 'Launching:', path: 'C:\\ISLE&gt; ISLE.EXE',
+        { what: 'Launching:', detail: 'C:\\ISLE&gt; ISLE.EXE',
           body: '<p>Change to <b>C:\\ISLE</b> and run <b>ISLE.EXE</b>. On the first start the game writes an <b>isle.ini</b> text file with its settings; open it with EDIT to change them.</p>' }
       ]
     }
@@ -613,9 +726,28 @@
   var state = {
     page: ORDER.indexOf(query.page) >= 0 ? query.page : 'welcome',
     platform: findPlatform((location.hash || '').replace('#', '').toLowerCase()) || findPlatform(detectPlatform()) || PLATFORMS[0],
-    step: Math.max(0, parseInt(query.step || '0', 10) || 0)
+    step: Math.max(0, parseInt(query.step || '0', 10) || 0),
+    build: 0
   };
   state.step = Math.min(state.step, state.platform.steps.length - 1);
+  function setPlatform(p) {
+    state.platform = p;
+    state.build = 0;
+    state.step = 0;
+  }
+  function currentBuild() {
+    return state.platform.builds && state.platform.builds[state.build];
+  }
+  function stepAt(i) {
+    var step = state.platform.steps[i];
+    return typeof step === 'function' ? step(currentBuild()) : step;
+  }
+  // Optional steps are always at the end of the guide.
+  function requiredCount() {
+    var n = state.platform.steps.length;
+    while (n && stepAt(n - 1).optional) n--;
+    return n;
+  }
 
   var $ = function (id) { return document.getElementById(id); };
   var wizard = $('wizard'), installing = $('installing'), helpbox = $('helpbox'), exitbox = $('exitbox');
@@ -624,7 +756,26 @@
       fill = $('fill'), pctBack = $('pct-back'), pctFront = $('pct-front'), progress = $('progress');
   function openModal() { return !helpbox.hidden ? helpbox : (!exitbox.hidden ? exitbox : null); }
   function activeDlg() { return state.page === 'install' ? installing : wizard; }
-  function focusList() { var lb = $('listbox'); if (lb) lb.focus({ preventScroll: true }); }
+  function focusPage() {
+    var list = state.page === 'select' ? $('listbox') : null;
+    var target = list || activeDlg().querySelector('button.default');
+    if (target) target.focus({ preventScroll: true });
+    if (list) list.querySelector('.sel').scrollIntoView({ block: 'nearest' });
+  }
+
+  // Replacing the options between clicks breaks double-click and loses list focus.
+  function selectPlatform(p) {
+    if (p && p !== state.platform) {
+      setPlatform(p);
+      var list = $('listbox'), previous = list.querySelector('.sel'), selected = $('opt-' + p.id);
+      previous.classList.remove('sel');
+      previous.setAttribute('aria-selected', 'false');
+      selected.classList.add('sel');
+      selected.setAttribute('aria-selected', 'true');
+      list.setAttribute('aria-activedescendant', selected.id);
+    }
+    focusPage();
+  }
 
   function esc(v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function buttons(html) { $('buttons').innerHTML = html; }
@@ -644,6 +795,74 @@
   }
   var HEADINGS = { welcome: 'Welcome!', select: 'Select Destination Platform', ready: 'Ready to Install!', complete: 'Installation Completed!' };
 
+  var buildSelect = $('build'), finish = installing.querySelector('.btn-finish');
+  function showProgress(done, total) {
+    var pct = Math.round(done / total * 100);
+    fill.style.width = 'calc((100% - 4px) * ' + (pct / 100) + ')';
+    pctBack.textContent = pctFront.textContent = pct + '%';
+    pctFront.style.clipPath = 'inset(0 ' + (100 - pct) + '% 0 0)';
+    progress.setAttribute('aria-valuenow', pct);
+    progress.setAttribute('aria-valuetext', done + ' of ' + total + ' required steps completed');
+  }
+
+  function addCopyButton(source) {
+    var btn = document.createElement('button');
+    btn.className = 'copy';
+    btn.textContent = 'Copy';
+    btn.setAttribute('aria-label', 'Copy ' + source.textContent);
+    btn.setAttribute('aria-live', 'polite');
+    btn.addEventListener('click', function () {
+      function selectText() {
+        var range = document.createRange();
+        range.selectNodeContents(source);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+      }
+      if (!navigator.clipboard || !navigator.clipboard.writeText) { selectText(); return; }
+      navigator.clipboard.writeText(source.textContent).then(function () {
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+      }, selectText);
+    });
+    source.insertAdjacentElement('afterend', btn);
+  }
+
+  function showStepHeader(st) {
+    var build = currentBuild();
+    stepWhat.textContent = st.what;
+    $('step-status').textContent = (st.optional ? 'Optional step' : 'Step ' + (state.step + 1) + ' of ' + requiredCount()) +
+      '. ' + st.what + (build ? ' ' + build.name : '');
+    stepPath.innerHTML = st.path ? '<span>' + st.path + '</span>' : (st.detail || '');
+    if (!state.step && build) stepPath.textContent = build.file;
+    if (st.path) addCopyButton(stepPath.firstChild);
+  }
+
+  function showInstructions() {
+    var st = stepAt(state.step);
+    showStepHeader(st);
+    stepBody.innerHTML = st.body;
+    keepTogether(stepBody);
+    stepBody.querySelectorAll('.command').forEach(addCopyButton);
+  }
+
+  buildSelect.addEventListener('change', function () {
+    state.build = buildSelect.selectedIndex;
+    showInstructions();
+  });
+  // A download chooses the same build as the selector, without blocking native link behavior.
+  function selectDownload(e) {
+    var a = e.target.closest('a'), builds = state.platform.builds;
+    if (!a || !builds || state.step !== 0 || openModal() || e.button > 1) return;
+    for (var i = 0; i < builds.length; i++) {
+      if (a.href !== REL + builds[i].file) continue;
+      state.build = buildSelect.selectedIndex = i;
+      showStepHeader(stepAt(state.step));
+      break;
+    }
+  }
+  stepBody.addEventListener('click', selectDownload);
+  stepBody.addEventListener('auxclick', selectDownload);
+
   function render() {
     var page = state.page;
     wizard.hidden = page === 'install';
@@ -651,16 +870,19 @@
     wizTitle.textContent = page === 'complete' ? 'LEGO Island' : 'LEGO Island Installation';
 
     if (page === 'install') {
-      var st = state.platform.steps[state.step], n = state.platform.steps.length;
-      stepWhat.textContent = st.what;
-      stepPath.innerHTML = st.href ? '<a href="' + st.href + '"' + (/^https?:/.test(st.href) && st.href.indexOf(REL) !== 0 ? ' target="_blank" rel="noopener"' : '') + '>' + st.path + '</a>' : st.path;
-      stepBody.innerHTML = st.body;
-      keepTogether(stepBody);
-      var pct = Math.round((state.step + 1) / n * 100);
-      fill.style.width = 'calc((100% - 4px) * ' + (pct / 100) + ')';
-      pctBack.textContent = pctFront.textContent = pct + '%';
-      pctFront.style.clipPath = 'inset(0 ' + (100 - pct) + '% 0 0)';
-      progress.setAttribute('aria-valuenow', pct);
+      var builds = state.platform.builds, required = requiredCount();
+      $('build-choice').hidden = !builds;
+      installing.classList.toggle('with-build', !!builds);
+      if (builds) {
+        buildSelect.options.length = 0;
+        builds.forEach(function (b) { buildSelect.add(new Option(b.name, b.file)); });
+        buildSelect.selectedIndex = state.build;
+      }
+      showInstructions();
+      var canSkip = state.step >= required - 1 && state.step < state.platform.steps.length - 1;
+      finish.hidden = finish.disabled = !canSkip;
+      installing.classList.toggle('can-skip', canSkip);
+      showProgress(Math.min(state.step, required), required);
     }
     else {
       bodyEl.className = 'body' + (page === 'welcome' || page === 'complete' ? ' ' + page : '');
@@ -685,9 +907,8 @@
         buttons(stdButtons(false));
       }
       else if (page === 'ready') {
-        var pl = state.platform, req = '', needed = 0, optional = 0;
+        var pl = state.platform, req = '', needed = requiredCount(), optional = pl.steps.length - needed;
         for (var r = 0; r < pl.requires.length; r++) req += '<li>' + pl.requires[r] + '</li>';
-        for (var q = 0; q < pl.steps.length; q++) { if (pl.steps[q].optional) optional++; else needed++; }
         var words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
         var count = needed === 1 ? 'The installation takes one short step' : 'The installation takes ' + (words[needed] || needed) + ' short steps';
         if (optional) count += ', followed by ' + (optional === 1 ? 'one optional step' : (words[optional] || optional) + ' optional steps');
@@ -698,6 +919,7 @@
         buttons(stdButtons(false));
       }
       else {
+        showProgress(requiredCount(), requiredCount());
         bodyEl.innerHTML =
           '<p>LEGO Island installation is complete</p>' +
           '<p>LEGO Island was created in 1997 by Mindscape. MattKC’s feature-length documentary “The Making of LEGO Island” tells the story of the people who built it.</p>' +
@@ -709,12 +931,9 @@
       keepTogether(bodyEl);
     }
 
-    var focusTarget = activeDlg().querySelector('button.default');
-    if (focusTarget) focusTarget.focus({ preventScroll: true });
-    if (page === 'select') {
-      var sel = $('listbox').querySelector('.sel');
-      if (sel) sel.scrollIntoView({ block: 'nearest' });
-    }
+    if (viewport.scrollTop) viewport.scrollTop = 0;
+    if (!helpbox.hidden) updateHelp();
+    if (!openModal()) focusPage();
   }
 
   // Navigation -----------------------------------------------------------
@@ -746,42 +965,63 @@
       if ('inert' in d) d.inert = on; else d.setAttribute('aria-hidden', on ? 'true' : 'false');
     });
   }
+  var modalOpener = null;
   function showBox(box) {
+    if (openModal()) return;
+    modalOpener = document.activeElement;
     box.hidden = false;
     wizard.classList.add('inactive'); installing.classList.add('inactive');
-    setInert(true);
     box.querySelector('button.default').focus({ preventScroll: true });
+    setInert(true);
+    if (viewport.style.overflowY === 'auto') box.scrollIntoView({ block: 'center' });
   }
   function hideBox() {
+    var opener = modalOpener;
+    modalOpener = null;
     helpbox.hidden = true; exitbox.hidden = true;
     wizard.classList.remove('inactive'); installing.classList.remove('inactive');
     setInert(false);
-    render();
+    if (activeDlg().hidden) render(); // Returning via browser Back after exit().
+    else if (opener && activeDlg().contains(opener)) opener.focus({ preventScroll: true });
+    else if (opener) focusPage();
   }
-  function showHelp() { showBox(helpbox); }
+  function updateHelp() {
+    var context = $('help-context'), build = currentBuild();
+    context.hidden = state.page !== 'install';
+    context.textContent = '';
+    if (!context.hidden) {
+      var task = stepWhat.textContent.replace(/:$/, '');
+      if (!state.step && state.platform.id !== 'web') {
+        context.innerHTML = esc(build ? build.file : task) + ' (' + ext(LINKS.releases, 'All downloads') + ')';
+      }
+      else context.textContent = (build ? build.name : state.platform.name) + ' \u2014 ' + task;
+    }
+  }
+  function showHelp() {
+    updateHelp();
+    showBox(helpbox);
+  }
 
   document.addEventListener('click', function (e) {
+    var modal = openModal();
+    if (modal && !modal.contains(e.target)) { e.preventDefault(); return; }
     var btn = e.target.closest('[data-act]');
     if (btn) {
-      var act = btn.getAttribute('data-act'), modal = openModal();
-      if (modal && !modal.contains(btn)) return;
+      var act = btn.getAttribute('data-act');
       if (act === 'exit-yes') exit();
       else if (act === 'exit-no' || act === 'help-close') hideBox();
       else if (act === 'next') next();
+      else if (act === 'finish') { state.page = 'complete'; render(); }
       else if (act === 'back') back();
       else if (act === 'cancel') cancel();
       else if (act === 'help') showHelp();
       else if (act === 'help-discuss') { window.open(LINKS.discussions, '_blank', 'noopener'); hideBox(); }
-      else if (act === 'restart') { state.page = 'welcome'; state.step = 0; render(); }
+      else if (act === 'restart') { state.page = 'welcome'; setPlatform(state.platform); render(); }
       else if (act === 'documentary') window.open(LINKS.documentary, '_blank', 'noopener');
       return;
     }
     var item = e.target.closest('.listbox .item');
-    if (item) {
-      state.platform = findPlatform(item.getAttribute('data-id')) || state.platform;
-      render();
-      focusList();
-    }
+    if (item) selectPlatform(findPlatform(item.getAttribute('data-id')));
   });
   document.addEventListener('dblclick', function (e) {
     if (e.target.closest('.listbox .item') && !openModal()) next();
@@ -797,10 +1037,21 @@
     var modal = openModal();
     if (modal) {
       if (e.key === 'Escape') { e.preventDefault(); hideBox(); }
-      else if (e.key === 'Enter' && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) { e.preventDefault(); modal.querySelector('button.default').click(); }
+      else if (e.key === 'Tab') {
+        var controls = modal.querySelectorAll('a[href], button:not(:disabled)');
+        var first = controls[0], last = controls[controls.length - 1];
+        if (!modal.contains(target) || target === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
+      else if (e.key === 'Enter' && !target.closest('a[href], button')) {
+        e.preventDefault(); modal.querySelector('button.default').click();
+      }
       else mnemonic(e, modal);
       return;
     }
+    if (target === buildSelect && !e.altKey && e.key !== 'Escape') return;
     if (target.closest('.listbox')) {
       var idx = PLATFORMS.indexOf(state.platform);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
@@ -809,9 +1060,7 @@
         else if (e.key === 'ArrowUp') idx = Math.max(0, idx - 1);
         else if (e.key === 'Home') idx = 0;
         else idx = PLATFORMS.length - 1;
-        state.platform = PLATFORMS[idx];
-        render();
-        focusList();
+        selectPlatform(PLATFORMS[idx]);
         return;
       }
     }
@@ -835,7 +1084,7 @@
       var idx = PLATFORMS.indexOf(state.platform), n = PLATFORMS.length;
       for (var i = 1; i <= n; i++) {
         var cand = PLATFORMS[(idx + i) % n];
-        if (cand.name.toLowerCase().charAt(0) === key) { state.platform = cand; render(); focusList(); break; }
+        if (cand.name.toLowerCase().charAt(0) === key) { selectPlatform(cand); break; }
       }
       e.preventDefault();
       return true;
@@ -850,30 +1099,42 @@
 
   window.addEventListener('hashchange', function () {
     var p = findPlatform((location.hash || '').replace('#', '').toLowerCase());
-    if (p && p !== state.platform) { state.platform = p; if (state.page === 'install') state.step = 0; render(); }
+    if (p && p !== state.platform) { setPlatform(p); render(); }
   });
 
-  // Scaling: the scene is scaled by a whole number of device pixels per stage pixel whenever
-  // the dialogs fit, so the bitmap font and the pixel art stay crisp; the background may be
-  // cropped to make that possible. Phones in portrait get the narrow layout, filled to the
-  // width of the screen, and very small screens fall back to a fractional scale.
-  var LANDSCAPE = { w: 640, h: 480, x0: 75, y0: 96, x1: 564, y1: 480 };   // scene size and the dialogs plus a small margin
-  var PORTRAIT = { w: 320, h: 640, x0: 0, y0: 108, x1: 320, y1: 518 };
+  // Prefer whole device pixels. Ease up to the next integer when more than half
+  // a pixel would be wasted, so a one-pixel resize cannot halve the dialog.
+  var LANDSCAPE = { w: 640, h: 480, x0: 75, y0: 96, x1: 564, y1: 480 };
+  var PORTRAIT = { w: 320, h: 640, x0: 0, y0: 68, x1: 320, y1: 572 };
   var useZoom = 'zoom' in document.documentElement.style;
   var scale = 1, portrait = false, stageW = 640, stageH = 480;
-  var stagePos = $('stagepos'), stage = $('stage');
+  var stagePos = $('stagepos'), stage = $('stage'), viewport = $('viewport');
+  var initialDpr = window.devicePixelRatio || 1, lastWidth, lastHeight;
   function fit() {
     var vw = +query.vw || window.innerWidth, vh = +query.vh || window.innerHeight, dpr = +query.dpr || window.devicePixelRatio || 1;
-    function crispScale(L) {
-      var k = Math.floor(Math.min(vw / (L.x1 - L.x0), vh / (L.y1 - L.y0)) * dpr);
-      return k / dpr;
-    }
-    var L = LANDSCAPE, s = crispScale(L);
-    if (s < 0.8) s = Math.max(0.5, Math.min(vw / (L.x1 - L.x0 + 12), vh / (L.y1 - L.y0)));   // small screens: readability over crispness
-    portrait = vw < vh && s < 1;
-    if (portrait) {
-      L = PORTRAIT;
-      s = Math.max(0.5, Math.min(vw / (L.x1 - L.x0), vh / (L.y1 - L.y0)));
+    // Desktop page zoom changes the pixel ratio and shrinks the CSS viewport.
+    // Keep the text magnified and allow vertical scrolling for a taller dialog.
+    var zoom = query.dpr ? 1 : Math.max(1, dpr / initialDpr);
+    var available = Math.min(vw / (LANDSCAPE.x1 - LANDSCAPE.x0), vh / (LANDSCAPE.y1 - LANDSCAPE.y0));
+    var wasPortrait = portrait;
+    portrait = vw < 489 || (zoom > 1 && vw < 489 * zoom);
+    var L = portrait ? PORTRAIT : LANDSCAPE;
+    var pixels = available * dpr;
+    var whole = Math.floor(pixels);
+    var s = whole ? Math.max(whole, 2 * pixels - whole - 1) / dpr : available;
+    if (portrait && zoom === 1) s = Math.min(vw / L.w, vh / (L.y1 - L.y0));
+    if (zoom > 1) s = Math.min(vw / (L.x1 - L.x0), s * zoom);
+    var scroll = (L.y1 - L.y0) * s > vh + 0.5;
+    viewport.style.overflowY = scroll ? 'auto' : 'hidden';
+    if (scroll) vh = (L.y1 - L.y0) * s;
+    // Drag positions are stage-relative and become invalid across a resize.
+    if (stageW !== L.w || scale !== s || viewport.clientWidth !== lastWidth || viewport.clientHeight !== lastHeight) {
+      viewport.scrollTop = 0;
+      [wizard, installing, helpbox, exitbox].forEach(function (dlg) {
+        dlg.style.left = dlg.style.top = '';
+      });
+      lastWidth = viewport.clientWidth;
+      lastHeight = viewport.clientHeight;
     }
     stageW = L.w; stageH = L.h;
     function offset(v, size, e0, e1) {
@@ -887,6 +1148,10 @@
     if (useZoom) stage.style.zoom = String(s);
     else stage.style.transform = 'scale(' + s + ')';
     scale = s;
+    // The list shows fewer rows when the phone rotates to portrait.
+    if (portrait !== wasPortrait && state.page === 'select' && $('listbox')) {
+      $('listbox').querySelector('.sel').scrollIntoView({ block: 'nearest' });
+    }
   }
   var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
   var fitPending = false;
@@ -904,8 +1169,8 @@
     function move(e) {
       if (e.pointerId !== drag.id) return;
       var dx = (e.clientX - drag.x) / scale, dy = (e.clientY - drag.y) / scale;
-      drag.dlg.style.left = Math.round(Math.max(-drag.w + 60, Math.min(stageW - 60, drag.left + dx))) + 'px';
-      drag.dlg.style.top = Math.round(Math.max(0, Math.min(stageH - 21, drag.top + dy))) + 'px';
+      drag.dlg.style.left = Math.round(Math.max(drag.minX, Math.min(drag.maxX, drag.left + dx))) + 'px';
+      drag.dlg.style.top = Math.round(Math.max(drag.minY, Math.min(drag.maxY, drag.top + dy))) + 'px';
     }
     function stop(e) {
       if (!drag || e.pointerId !== drag.id) return;
@@ -919,7 +1184,13 @@
       if (!bar || e.target.closest('button') || e.button !== 0) return;
       var dlg = bar.parentNode;
       if (dlg.classList.contains('inactive')) return;
-      drag = { dlg: dlg, x: e.clientX, y: e.clientY, left: dlg.offsetLeft, top: dlg.offsetTop, w: dlg.offsetWidth, id: e.pointerId };
+      var rect = stage.getBoundingClientRect();
+      drag = {
+        dlg: dlg, x: e.clientX, y: e.clientY, left: dlg.offsetLeft, top: dlg.offsetTop, id: e.pointerId,
+        minX: Math.max(0, -rect.left / scale), minY: Math.max(0, -rect.top / scale),
+        maxX: Math.min(stageW, (viewport.clientWidth - rect.left) / scale) - dlg.offsetWidth,
+        maxY: Math.min(stageH, (viewport.clientHeight - rect.top) / scale) - dlg.offsetHeight
+      };
       document.addEventListener('pointermove', move);
       document.addEventListener('pointerup', stop);
       document.addEventListener('pointercancel', stop);
@@ -941,7 +1212,7 @@
   // Test hooks (?check=1, ?keytest=1, ?dragtest=1) live in assets/selfcheck.js.
   if (query.check || query.keytest || query.dragtest) {
     window.__isleTest = {
-      query: query, state: state, render: render, $: $, PLATFORMS: PLATFORMS, stage: stage,
+      query: query, state: state, render: render, $: $, PLATFORMS: PLATFORMS, stage: stage, requiredCount: requiredCount,
       wizard: wizard, installing: installing, helpbox: helpbox, exitbox: exitbox,
       scale: function () { return scale; }
     };
