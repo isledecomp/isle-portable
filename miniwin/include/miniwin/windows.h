@@ -3,6 +3,7 @@
 #include <SDL3/SDL_video.h>
 #include <limits.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 // --- Defines and Macros ---
@@ -24,10 +25,20 @@
 #define TRUE 1
 #define FALSE 0
 
+#ifndef _WIN32
+#define __stdcall
+#endif
+
 #define SWP_NOACTIVATE 0x0010
 #define SWP_NOMOVE 0x0002
 #define SWP_NOSIZE 0x0004
 #define SWP_NOZORDER 0x0001
+
+#define INFINITE 0xFFFFFFFF
+#define WAIT_OBJECT_0 0x00000000L
+#define WAIT_TIMEOUT 0x00000102L
+#define WAIT_FAILED ((DWORD) 0xFFFFFFFF)
+#define THREAD_PRIORITY_NORMAL 0
 
 #define WM_CLOSE 0x0010
 #define WM_QUIT 0x0012
@@ -56,6 +67,15 @@
 #define SRCCOPY 0x00CC0020
 #define VARIABLE_PITCH 2
 
+#define MAXLONG 0x7fffffff
+
+#define HFILE_ERROR ((HFILE) -1)
+#define INVALID_FILE_SIZE ((DWORD) 0xFFFFFFFF)
+#define OF_READ 0x00000000
+#define OF_WRITE 0x00000001
+#define OF_READWRITE 0x00000002
+#define OFS_MAXPATHNAME 128
+
 // --- Typedefs ---
 typedef uint8_t BYTE, byte;
 typedef BYTE* LPBYTE;
@@ -64,6 +84,7 @@ typedef uint32_t ULONG, DWORD;
 typedef long HRESULT;
 typedef DWORD* LPDWORD;
 typedef uintptr_t DWORD_PTR, UINT_PTR;
+typedef intptr_t LONG_PTR, LPARAM, LRESULT;
 typedef int BOOL, WINBOOL, INT;
 typedef unsigned int UINT;
 typedef unsigned short WORD;
@@ -81,9 +102,11 @@ typedef HINSTANCE HMODULE;
 typedef struct HDC__* HDC;
 typedef struct HPALETTE__* HPALETTE;
 typedef HICON HCURSOR;
-typedef HANDLE HFILE;
+typedef int HFILE;
 typedef int LSTATUS, HKEY, REGSAM;
 typedef int64_t LONGLONG;
+typedef struct _SECURITY_ATTRIBUTES* LPSECURITY_ATTRIBUTES;
+typedef struct SDL_Mutex SDL_Mutex;
 
 // --- Structs ---
 struct tagPOINT {
@@ -112,6 +135,11 @@ union LARGE_INTEGER {
 	};
 	LONGLONG QuadPart;
 };
+
+struct CRITICAL_SECTION {
+	SDL_Mutex* mutex;
+};
+typedef CRITICAL_SECTION* LPCRITICAL_SECTION;
 
 struct BITMAPINFOHEADER {
 	DWORD biSize;
@@ -150,6 +178,16 @@ struct BITMAPINFO {
 	BITMAPINFOHEADER bmiHeader;
 	RGBQUAD bmiColors[1];
 };
+
+struct OFSTRUCT {
+	BYTE cBytes;
+	BYTE fFixedDisk;
+	WORD nErrCode;
+	WORD Reserved1;
+	WORD Reserved2;
+	char szPathName[OFS_MAXPATHNAME];
+};
+typedef OFSTRUCT* LPOFSTRUCT;
 
 struct GUID {
 	uint32_t m_data1;
@@ -221,5 +259,52 @@ DWORD WINAPI timeGetTime();
 BOOL WINAPI QueryPerformanceCounter(LARGE_INTEGER* lpPerformanceCount);
 
 BOOL WINAPI QueryPerformanceFrequency(LARGE_INTEGER* lpFrequency);
+
+HFILE WINAPI OpenFile(LPCSTR lpFileName, LPOFSTRUCT lpReOpenBuff, UINT uStyle);
+
+HFILE WINAPI _lclose(HFILE hFile);
+
+LONG WINAPI _hread(HFILE hFile, LPVOID lpBuffer, LONG lBytes);
+
+LONG WINAPI _hwrite(HFILE hFile, LPCSTR lpBuffer, LONG lBytes);
+
+UINT WINAPI _lwrite(HFILE hFile, LPCSTR lpBuffer, UINT uBytes);
+
+LONG WINAPI _llseek(HFILE hFile, LONG lOffset, int iOrigin);
+
+DWORD WINAPI GetFileSize(HANDLE hFile, LPDWORD lpFileSizeHigh);
+
+void Miniwin_SetPathMapper(void (*p_mapper)(char* p_path));
+
+VOID WINAPI InitializeCriticalSection(LPCRITICAL_SECTION lpCriticalSection);
+
+VOID WINAPI DeleteCriticalSection(LPCRITICAL_SECTION lpCriticalSection);
+
+VOID WINAPI EnterCriticalSection(LPCRITICAL_SECTION lpCriticalSection);
+
+VOID WINAPI LeaveCriticalSection(LPCRITICAL_SECTION lpCriticalSection);
+
+HANDLE WINAPI CreateMutex(LPSECURITY_ATTRIBUTES lpMutexAttributes, BOOL bInitialOwner, LPCSTR lpName);
+
+BOOL WINAPI ReleaseMutex(HANDLE hMutex);
+
+HANDLE WINAPI
+CreateSemaphore(LPSECURITY_ATTRIBUTES lpSemaphoreAttributes, LONG lInitialCount, LONG lMaximumCount, LPCSTR lpName);
+
+BOOL WINAPI ReleaseSemaphore(HANDLE hSemaphore, LONG lReleaseCount, LPLONG lpPreviousCount);
+
+DWORD WINAPI WaitForSingleObject(HANDLE hHandle, DWORD dwMilliseconds);
+
+BOOL WINAPI CloseHandle(HANDLE hObject);
+
+DWORD WINAPI ResumeThread(HANDLE hThread);
+
+DWORD WINAPI SuspendThread(HANDLE hThread);
+
+BOOL WINAPI TerminateThread(HANDLE hThread, DWORD dwExitCode);
+
+int WINAPI GetThreadPriority(HANDLE hThread);
+
+BOOL WINAPI SetThreadPriority(HANDLE hThread, int nPriority);
 
 #include "miniwin/mmsystem.h"

@@ -28,23 +28,27 @@ static const struct lws_protocols s_protocols[] = {
 };
 // clang-format on
 
-MxResult LwsServiceThread::Run()
+int SDLCALL LwsTransport::ServiceThread(void* p_transport)
 {
-	while (IsRunning()) {
-		m_transport->ServiceLoop();
+	LwsTransport* transport = static_cast<LwsTransport*>(p_transport);
+	while (transport->m_serviceRunning.load()) {
+		transport->ServiceLoop();
 	}
-	return MxThread::Run();
+	return 0;
 }
 
 LwsTransport::LwsTransport(const std::string& p_relayBaseUrl)
 	: m_relayBaseUrl(p_relayBaseUrl), m_context(nullptr), m_wsi(nullptr), m_connected(false), m_disconnected(false),
-	  m_wasEverConnected(false), m_serviceThread(nullptr), m_wantWritable(false)
+	  m_wasEverConnected(false), m_sendMutex(SDL_CreateMutex()), m_recvMutex(SDL_CreateMutex()),
+	  m_serviceThread(nullptr), m_serviceRunning(false), m_wantWritable(false)
 {
 }
 
 LwsTransport::~LwsTransport()
 {
 	Disconnect();
+	SDL_DestroyMutex(m_recvMutex);
+	SDL_DestroyMutex(m_sendMutex);
 }
 
 void LwsTransport::Connect(const char* p_roomId)
@@ -117,12 +121,11 @@ void LwsTransport::Connect(const char* p_roomId)
 	}
 
 	m_wsi.store(wsi);
-	m_serviceThread = new LwsServiceThread();
-	m_serviceThread->SetTransport(this);
-	if (m_serviceThread->Start(0, 0) != SUCCESS) {
+	m_serviceRunning.store(true);
+	m_serviceThread = SDL_CreateThread(ServiceThread, NULL, this);
+	if (!m_serviceThread) {
 		SDL_Log("[Multiplayer] Failed to start WebSocket service thread");
-		delete m_serviceThread;
-		m_serviceThread = nullptr;
+		m_serviceRunning.store(false);
 		m_wsi.store(nullptr);
 		lws_context_destroy(m_context);
 		m_context = nullptr;
@@ -135,8 +138,8 @@ void LwsTransport::Disconnect()
 {
 	if (m_context) {
 		lws_cancel_service(m_context);
-		m_serviceThread->Terminate();
-		delete m_serviceThread;
+		m_serviceRunning.store(false);
+		SDL_WaitThread(m_serviceThread, NULL);
 		m_serviceThread = nullptr;
 
 		lws_context_destroy(m_context);
@@ -147,13 +150,13 @@ void LwsTransport::Disconnect()
 	m_connected.store(false);
 	m_wantWritable.store(false);
 
-	m_sendCS.Enter();
+	SDL_LockMutex(m_sendMutex);
 	m_sendQueue.clear();
-	m_sendCS.Leave();
+	SDL_UnlockMutex(m_sendMutex);
 
-	m_recvCS.Enter();
+	SDL_LockMutex(m_recvMutex);
 	m_recvQueue.clear();
-	m_recvCS.Leave();
+	SDL_UnlockMutex(m_recvMutex);
 
 	m_fragment.clear();
 }
@@ -182,9 +185,9 @@ void LwsTransport::Send(const uint8_t* p_data, size_t p_length)
 	std::vector<uint8_t> buf(LWS_PRE + p_length);
 	SDL_memcpy(&buf[LWS_PRE], p_data, p_length);
 
-	m_sendCS.Enter();
+	SDL_LockMutex(m_sendMutex);
 	m_sendQueue.push_back(std::move(buf));
-	m_sendCS.Leave();
+	SDL_UnlockMutex(m_sendMutex);
 
 	m_wantWritable.store(true);
 	if (m_context) {
@@ -200,9 +203,9 @@ size_t LwsTransport::Receive(std::function<void(const uint8_t*, size_t)> p_callb
 
 	std::deque<std::vector<uint8_t>> local;
 
-	m_recvCS.Enter();
+	SDL_LockMutex(m_recvMutex);
 	local.swap(m_recvQueue);
-	m_recvCS.Leave();
+	SDL_UnlockMutex(m_recvMutex);
 
 	for (const auto& msg : local) {
 		p_callback(msg.data(), msg.size());
@@ -235,20 +238,20 @@ int LwsTransport::HandleLwsEvent(struct lws* p_wsi, int p_reason, void* p_in, si
 	case LWS_CALLBACK_CLIENT_RECEIVE:
 		m_fragment.insert(m_fragment.end(), static_cast<uint8_t*>(p_in), static_cast<uint8_t*>(p_in) + p_len);
 		if (lws_is_final_fragment(p_wsi)) {
-			m_recvCS.Enter();
+			SDL_LockMutex(m_recvMutex);
 			m_recvQueue.push_back(std::move(m_fragment));
-			m_recvCS.Leave();
+			SDL_UnlockMutex(m_recvMutex);
 			m_fragment.clear();
 		}
 		break;
 
 	case LWS_CALLBACK_CLIENT_WRITEABLE: {
-		m_sendCS.Enter();
+		SDL_LockMutex(m_sendMutex);
 		if (!m_sendQueue.empty()) {
 			std::vector<uint8_t> front = std::move(m_sendQueue.front());
 			m_sendQueue.pop_front();
 			bool hasMore = !m_sendQueue.empty();
-			m_sendCS.Leave();
+			SDL_UnlockMutex(m_sendMutex);
 
 			size_t payloadLen = front.size() - LWS_PRE;
 			lws_write(p_wsi, &front[LWS_PRE], payloadLen, LWS_WRITE_BINARY);
@@ -258,7 +261,7 @@ int LwsTransport::HandleLwsEvent(struct lws* p_wsi, int p_reason, void* p_in, si
 			}
 		}
 		else {
-			m_sendCS.Leave();
+			SDL_UnlockMutex(m_sendMutex);
 		}
 		break;
 	}

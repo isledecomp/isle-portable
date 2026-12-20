@@ -5,8 +5,6 @@
 #include "mxsemaphore.h"
 #include "mxtypes.h"
 
-#include <SDL3/SDL_thread.h>
-
 class MxCore;
 
 // VTABLE: LEGO1 0x100dc860
@@ -24,9 +22,9 @@ public:
 
 	void ResumeThread();
 	void SuspendThread();
-	bool TerminateThread(MxU32 p_exitCode);
+	BOOL TerminateThread(MxU32 p_exitCode);
 	MxS32 GetThreadPriority(MxU16& p_priority);
-	bool SetThreadPriority(MxU16 p_priority);
+	BOOL SetThreadPriority(MxU16 p_priority);
 
 	MxBool IsRunning() { return m_running; }
 
@@ -41,9 +39,10 @@ public:
 	virtual ~MxThread();
 
 private:
-	static int SDLCALL ThreadProc(void* p_thread);
+	static unsigned ThreadProc(void* p_thread);
 
-	SDL_Thread* m_thread;
+	MxULong m_hThread;       // 0x04
+	MxU32 m_threadId;        // 0x08
 	MxBool m_running;        // 0x0c
 	MxSemaphore m_semaphore; // 0x10
 

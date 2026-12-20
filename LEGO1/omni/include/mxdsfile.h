@@ -7,16 +7,18 @@
 #include "mxstring.h"
 #include "mxtypes.h"
 
+#ifdef MINIWIN
+#include "miniwin/windows.h"
+#else
+#include <windows.h>
+#endif
+
 // VTABLE: LEGO1 0x100dc890
 // VTABLE: BETA10 0x101c2418
 // SIZE 0x7c
 class MxDSFile : public MxDSSource {
 public:
 	MxDSFile(const char* p_filename, MxULong p_skipReadingChunks);
-
-	enum {
-		e_openRead = 0,
-	};
 
 #ifdef ISLE_APP
 	~MxDSFile() override { Close(); }
@@ -46,14 +48,18 @@ public:
 	MxResult Open(MxULong) override;                 // vtable+0x14
 	MxResult Close() override;                       // vtable+0x18
 	MxResult Read(unsigned char*, MxULong) override; // vtable+0x20
-	MxResult Seek(MxLong, SDL_IOWhence) override;    // vtable+0x24
+	MxResult Seek(MxLong, MxS32) override;           // vtable+0x24
 	MxULong GetBufferSize() override;                // vtable+0x28
 	MxULong GetStreamBuffersNum() override;          // vtable+0x2c
 
 	// FUNCTION: BETA10 0x1015e110
 	void SetFileName(const char* p_filename) { m_filename = p_filename; }
 
-	MxS32 CalcFileSize() { return SDL_GetIOSize(m_io.m_file); }
+#ifdef MXIO_MINFO_MFILE
+	MxS32 CalcFileSize() { return GetFileSize(m_io.hmmio, NULL); }
+#else
+	MxS32 CalcFileSize() { return GetFileSize((HANDLE) (intptr_t) m_io.m_file, NULL); }
+#endif
 
 	// SYNTHETIC: LEGO1 0x100c01e0
 	// SYNTHETIC: BETA10 0x10148e40

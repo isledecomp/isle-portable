@@ -35,7 +35,7 @@ MxResult MxDiskStreamProviderThread::Run()
 MxResult MxDiskStreamProviderThread::StartWithTarget(MxDiskStreamProvider* p_target)
 {
 	m_target = p_target;
-	return Start(0, 0);
+	return Start(0x1000, 0);
 }
 
 // FUNCTION: LEGO1 0x100d0f70
@@ -73,7 +73,7 @@ MxDiskStreamProvider::~MxDiskStreamProvider()
 
 	if (m_remainingWork) {
 		m_remainingWork = FALSE;
-		m_busySemaphore.Release();
+		m_busySemaphore.Release(1);
 		m_thread.Terminate();
 	}
 
@@ -95,11 +95,11 @@ MxResult MxDiskStreamProvider::SetResourceToGet(MxStreamController* p_resource)
 
 	m_pFile = new MxDSFile(path.GetData(), 0);
 	if (m_pFile != NULL) {
-		if (m_pFile->Open(MxDSFile::e_openRead) != 0) {
+		if (m_pFile->Open(OF_READ) != 0) {
 			path = MxString(MxOmni::GetCD()) + p_resource->GetAtom().GetInternal() + ".si";
 			m_pFile->SetFileName(path.GetData());
 
-			if (m_pFile->Open(MxDSFile::e_openRead) != 0) {
+			if (m_pFile->Open(OF_READ) != 0) {
 				goto done;
 			}
 		}
@@ -168,7 +168,7 @@ void MxDiskStreamProvider::VTable0x20(MxDSAction* p_action)
 MxResult MxDiskStreamProvider::WaitForWorkToComplete()
 {
 	while (m_remainingWork) {
-		m_busySemaphore.Acquire();
+		m_busySemaphore.Acquire(INFINITE);
 		if (m_workQueued) {
 			PerformWork();
 		}
@@ -210,7 +210,7 @@ MxResult MxDiskStreamProvider::QueueWork(MxDSStreamingAction* p_action)
 	}
 
 	m_workQueued = TRUE;
-	m_busySemaphore.Release();
+	m_busySemaphore.Release(1);
 	return SUCCESS;
 }
 
@@ -227,7 +227,7 @@ void MxDiskStreamProvider::PerformWork()
 
 			if (streamingAction && !CanStartWork((MxDSStreamingAction*) streamingAction)) {
 				m_thread.Sleep(500);
-				m_busySemaphore.Release();
+				m_busySemaphore.Release(1);
 				return;
 			}
 		}
@@ -251,7 +251,7 @@ void MxDiskStreamProvider::PerformWork()
 	buffer = ((MxDSStreamingAction*) streamingAction)->GetReadBuffer();
 
 	if (m_pFile->GetPosition() == ((MxDSStreamingAction*) streamingAction)->GetBufferOffset() ||
-		m_pFile->Seek(((MxDSStreamingAction*) streamingAction)->GetBufferOffset(), SDL_IO_SEEK_SET) == 0) {
+		m_pFile->Seek(((MxDSStreamingAction*) streamingAction)->GetBufferOffset(), SEEK_SET) == 0) {
 		buffer->SetStartOffset(m_pFile->GetPosition());
 
 		if (m_pFile->ReadToBuffer(buffer) == SUCCESS) {
