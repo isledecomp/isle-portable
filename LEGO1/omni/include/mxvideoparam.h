@@ -7,11 +7,7 @@
 #include "mxtypes.h"
 #include "mxvideoparamflags.h"
 
-#ifdef MINIWIN
-#include "miniwin/ddraw.h"
-#else
 #include <ddraw.h>
-#endif
 
 class MxPalette;
 

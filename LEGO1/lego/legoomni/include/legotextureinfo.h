@@ -4,13 +4,8 @@
 #include "misc/legotypes.h"
 #include "tgl/tgl.h"
 
-#ifdef MINIWIN
-#include "miniwin/d3drm.h"
-#include "miniwin/ddraw.h"
-#else
 #include <d3drmobj.h>
 #include <ddraw.h>
-#endif
 
 class LegoTexture;
 

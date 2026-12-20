@@ -3,11 +3,7 @@
 
 #include "tglimpl.h"
 
-#ifdef MINIWIN
-#include "miniwin/d3drm.h"
-#else
 #include <d3drmwin.h>
-#endif
 
 // The D3D Retained Mode 4.0 implementation layer.
 
@@ -168,7 +164,7 @@ inline Result MeshSetTextureMappingMode(MeshImpl::MeshData* pMesh, TextureMappin
 		return ResultVal(pMesh->groupMesh->SetGroupMapping(pMesh->groupIndex, D3DRMMAP_PERSPCORRECT));
 	}
 	else {
-		return ResultVal(pMesh->groupMesh->SetGroupMapping(pMesh->groupIndex, D3DRMMAP_NONE));
+		return ResultVal(pMesh->groupMesh->SetGroupMapping(pMesh->groupIndex, 0));
 	}
 }
 

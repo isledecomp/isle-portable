@@ -6,11 +6,7 @@
 #include "mxgeometry.h"
 #include "mxmediapresenter.h"
 
-#ifdef MINIWIN
-#include "miniwin/ddraw.h"
-#else
 #include <ddraw.h>
-#endif
 
 // VTABLE: LEGO1 0x100d4be8
 // SIZE 0x64

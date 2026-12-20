@@ -4,11 +4,7 @@
 #include "decomp.h"
 #include "mxstl/stlcompat.h"
 
-#ifdef MINIWIN
-#include "miniwin/d3d.h"
-#else
 #include <d3d.h>
-#endif
 
 // SIZE 0x17c
 struct DeviceModesInfo {

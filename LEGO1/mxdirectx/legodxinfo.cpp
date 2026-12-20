@@ -181,10 +181,10 @@ int LegoDeviceEnumerate::GetBestDevice()
 
 		MxDriver& driver = *it;
 		for (list<Direct3DDeviceInfo>::iterator it2 = driver.m_devices.begin(); it2 != driver.m_devices.end(); it2++) {
-			if ((*it2).m_HWDesc.dcmColorModel != D3DCOLOR_NONE) {
+			if ((*it2).m_HWDesc.dcmColorModel) {
 				return j;
 			}
-			else if ((*it2).m_HELDesc.dcmColorModel != D3DCOLOR_NONE) {
+			else if ((*it2).m_HELDesc.dcmColorModel) {
 				k = j;
 			}
 
@@ -240,10 +240,9 @@ unsigned char LegoDeviceEnumerate::DeviceSupportsRequiredCaps(Direct3DDeviceInfo
 		return FALSE;
 	}
 
-	if (p_device.m_HWDesc.dcmColorModel != D3DCOLOR_NONE) {
-		DDBitDepths zDepth = p_device.m_HWDesc.dwDeviceZBufferBitDepth;
-		if ((zDepth & (DDBD_16 | DDBD_24 | DDBD_32)) != static_cast<DDBitDepths>(0) &&
-			(p_device.m_HWDesc.dpcTriCaps.dwTextureCaps & D3DPTEXTURECAPS_PERSPECTIVE) == D3DPTEXTURECAPS_PERSPECTIVE) {
+	if (p_device.m_HWDesc.dcmColorModel) {
+		if (p_device.m_HWDesc.dwDeviceZBufferBitDepth & (DDBD_16 | DDBD_24 | DDBD_32) &&
+			p_device.m_HWDesc.dpcTriCaps.dwTextureCaps & D3DPTEXTURECAPS_PERSPECTIVE) {
 			return TRUE;
 		}
 		else {

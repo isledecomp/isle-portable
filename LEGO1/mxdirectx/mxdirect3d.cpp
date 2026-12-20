@@ -218,25 +218,25 @@ BOOL MxDirect3D::D3DSetMode()
 int MxDirect3D::ZBufferDepth(MxAssignedDevice* p_assignedDevice)
 {
 	int depth;
-	DDBitDepths deviceDepth;
+	DWORD deviceDepth;
 
-	if ((p_assignedDevice->m_desc.dwFlags & D3DDD_DEVICEZBUFFERBITDEPTH) == D3DDD_DEVICEZBUFFERBITDEPTH) {
+	if (p_assignedDevice->m_desc.dwFlags & D3DDD_DEVICEZBUFFERBITDEPTH) {
 		deviceDepth = p_assignedDevice->m_desc.dwDeviceZBufferBitDepth;
 	}
 	else {
 		return -1;
 	}
 
-	if ((deviceDepth & DDBD_32) == DDBD_32) {
+	if (deviceDepth & DDBD_32) {
 		depth = 32;
 	}
-	else if ((deviceDepth & DDBD_24) == DDBD_24) {
+	else if (deviceDepth & DDBD_24) {
 		depth = 24;
 	}
-	else if ((deviceDepth & DDBD_16) == DDBD_16) {
+	else if (deviceDepth & DDBD_16) {
 		depth = 16;
 	}
-	else if ((deviceDepth & DDBD_8) == DDBD_8) {
+	else if (deviceDepth & DDBD_8) {
 		depth = 8;
 	}
 	else {
@@ -284,7 +284,7 @@ BOOL MxDirect3D::SetDevice(MxDeviceEnumerate& p_deviceEnumerate, MxDriver* p_dri
 				if (&device == p_device) {
 					memcpy(&d->m_guid, device.m_guid, sizeof(d->m_guid));
 
-					if (device.m_HWDesc.dcmColorModel != D3DCOLOR_NONE) {
+					if (device.m_HWDesc.dcmColorModel) {
 						d->m_flags |= MxAssignedDevice::c_hardwareMode;
 						d->m_desc = device.m_HWDesc;
 					}

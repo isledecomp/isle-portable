@@ -1,6 +1,5 @@
 #pragma once
 
-#include "bitflags.h"
 #include "miniwin/windows.h"
 
 #define DDENUMRET_OK TRUE
@@ -104,139 +103,73 @@ DEFINE_GUID(IID_IDirectDraw2, 0xB3A6F3E0, 0x2B43, 0x11CF, 0xA2, 0xDE, 0x00, 0xAA
 DEFINE_GUID(IID_IDirectDrawSurface3, 0xDA044E00, 0x69B2, 0x11D0, 0xA1, 0xD5, 0x00, 0xAA, 0x00, 0xB8, 0xDF, 0xBB);
 
 // --- Enums ---
-#define DDCKEY_SRCBLT DDColorKeyFlags::SRCBLT
-enum class DDColorKeyFlags : uint32_t {
-	SRCBLT = 1 << 3,
-};
+typedef DWORD DDColorKeyFlags;
+#define DDCKEY_SRCBLT 8
 
-#define DDFLIP_WAIT DDFlipFlags::WAIT
-enum class DDFlipFlags : uint32_t {
-	WAIT = 1,
-};
+typedef DWORD DDFlipFlags;
+#define DDFLIP_WAIT 1
 
-#define DDCAPS2_CERTIFIED DDCaps2Flags::CERTIFIED
-enum class DDCaps2Flags : uint32_t {
-	CERTIFIED = 1,
-};
+typedef DWORD DDCaps2Flags;
+#define DDCAPS2_CERTIFIED 1
 
-#define DDPCAPS_8BIT DDPixelCaps::_8BIT
-#define DDPCAPS_INITIALIZE DDPixelCaps::INITIALIZE
-#define DDPCAPS_ALLOW256 DDPixelCaps::ALLOW256
-enum class DDPixelCaps : uint32_t {
-	_8BIT = 1 << 2,
-	INITIALIZE = 1 << 3,
-	ALLOW256 = 1 << 6,
-};
-ENABLE_BITMASK_OPERATORS(DDPixelCaps)
+typedef DWORD DDPixelCaps;
+#define DDPCAPS_8BIT 4
+#define DDPCAPS_INITIALIZE 8
+#define DDPCAPS_ALLOW256 0x40
 
-#define DDBLT_NONE DDBltFlags::NONE
-#define DDBLT_KEYSRC DDBltFlags::KEYSRC
-#define DDBLT_ROP DDBltFlags::ROP
-#define DDBLT_COLORFILL DDBltFlags::COLORFILL
-#define DDBLT_WAIT DDBltFlags::WAIT
-enum class DDBltFlags : uint32_t {
-	NONE = 0,
-	COLORFILL = 1 << 10,
-	KEYSRC = 1 << 15,
-	ROP = 1 << 17,
-	WAIT = 1 << 24,
-};
-ENABLE_BITMASK_OPERATORS(DDBltFlags)
+typedef DWORD DDBltFlags;
+#define DDBLT_NONE 0
+#define DDBLT_KEYSRC 0x8000
+#define DDBLT_ROP 0x20000
+#define DDBLT_COLORFILL 0x400
+#define DDBLT_WAIT 0x1000000
 
-#define DDPF_ALPHAPIXELS DDPixelFormatFlags::ALPHAPIXELS
-#define DDPF_PALETTEINDEXED8 DDPixelFormatFlags::PALETTEINDEXED8
-#define DDPF_RGB DDPixelFormatFlags::RGB
-#define DDPF_ALPHAPIXELS DDPixelFormatFlags::ALPHAPIXELS
-enum class DDPixelFormatFlags : uint32_t {
-	ALPHAPIXELS = 1 << 0,     // dwRGBAlphaBitMask is valid
-	PALETTEINDEXED8 = 1 << 5, // The texture uses an 8 bit palette
-	RGB = 1 << 6,             // dwRGBBitCount, dwRBitMask, dwGBitMask, and dwBBitMask is valid
-};
-ENABLE_BITMASK_OPERATORS(DDPixelFormatFlags)
+typedef DWORD DDPixelFormatFlags;
+#define DDPF_ALPHAPIXELS 1        // dwRGBAlphaBitMask is valid
+#define DDPF_PALETTEINDEXED8 0x20 // The texture uses an 8 bit palette
+#define DDPF_RGB 0x40             // dwRGBBitCount, dwRBitMask, dwGBitMask, and dwBBitMask is valid
 
-#define DDBLTFAST_SRCCOLORKEY DDBltFastFlags::SRCCOLORKEY
-#define DDBLTFAST_WAIT DDBltFastFlags::WAIT
-enum class DDBltFastFlags : uint32_t {
-	SRCCOLORKEY = 1 << 0,
-	WAIT = 1 << 4,
-};
-ENABLE_BITMASK_OPERATORS(DDBltFastFlags)
+typedef DWORD DDBltFastFlags;
+#define DDBLTFAST_SRCCOLORKEY 1
+#define DDBLTFAST_WAIT 0x10
 
-#define DDLOCK_SURFACEMEMORYPTR DDLockFlags::SURFACEMEMORYPTR
-#define DDLOCK_WAIT DDLockFlags::WAIT
-#define DDLOCK_WRITEONLY DDLockFlags::WRITEONLY
-#define DDLOCK_READONLY DDLockFlags::READONLY
-enum class DDLockFlags : uint32_t {
-	SURFACEMEMORYPTR = 0,
-	WAIT = 1 << 0,
-	READONLY = 1 << 4,
-	WRITEONLY = 1 << 5,
-};
-ENABLE_BITMASK_OPERATORS(DDLockFlags)
+typedef DWORD DDLockFlags;
+#define DDLOCK_SURFACEMEMORYPTR 0
+#define DDLOCK_WAIT 1
+#define DDLOCK_WRITEONLY 0x20
+#define DDLOCK_READONLY 0x10
 
-#define DDSCL_FULLSCREEN DDSCLFlags::FULLSCREEN
-#define DDSCL_ALLOWREBOOT DDSCLFlags::ALLOWREBOOT
-#define DDSCL_NORMAL DDSCLFlags::NORMAL
-#define DDSCL_EXCLUSIVE DDSCLFlags::EXCLUSIVE
-enum class DDSCLFlags : uint32_t {
-	FULLSCREEN = 1 << 0,
-	ALLOWREBOOT = 1 << 1,
-	NORMAL = 1 << 3,
-	EXCLUSIVE = 1 << 4,
-};
-ENABLE_BITMASK_OPERATORS(DDSCLFlags)
+typedef DWORD DDSCLFlags;
+#define DDSCL_FULLSCREEN 1
+#define DDSCL_ALLOWREBOOT 2
+#define DDSCL_NORMAL 8
+#define DDSCL_EXCLUSIVE 0x10
 
-#define DDSD_CAPS DDSurfaceDescFlags::CAPS
-#define DDSD_HEIGHT DDSurfaceDescFlags::HEIGHT
-#define DDSD_WIDTH DDSurfaceDescFlags::WIDTH
-#define DDSD_BACKBUFFERCOUNT DDSurfaceDescFlags::BACKBUFFERCOUNT
-#define DDSD_ZBUFFERBITDEPTH DDSurfaceDescFlags::ZBUFFERBITDEPTH
-#define DDSD_PIXELFORMAT DDSurfaceDescFlags::PIXELFORMAT
-enum class DDSurfaceDescFlags : uint32_t {
-	CAPS = 1 << 0,            // ddsCaps is valid
-	HEIGHT = 1 << 1,          // dwHeight is valid
-	WIDTH = 1 << 2,           // dwWidth is valid
-	BACKBUFFERCOUNT = 1 << 5, // dwBackBufferCount is valid
-	ZBUFFERBITDEPTH = 1 << 6, // dwZBufferBitDepth is valid
-	PIXELFORMAT = 1 << 12,    // ddpfPixelFormat is valid
-};
-ENABLE_BITMASK_OPERATORS(DDSurfaceDescFlags)
+typedef DWORD DDSurfaceDescFlags;
+#define DDSD_CAPS 1               // ddsCaps is valid
+#define DDSD_HEIGHT 2             // dwHeight is valid
+#define DDSD_WIDTH 4              // dwWidth is valid
+#define DDSD_BACKBUFFERCOUNT 0x20 // dwBackBufferCount is valid
+#define DDSD_ZBUFFERBITDEPTH 0x40 // dwZBufferBitDepth is valid
+#define DDSD_PIXELFORMAT 0x1000   // ddpfPixelFormat is valid
 
-#define DDSCAPS_BACKBUFFER DDSCapsFlags::BACKBUFFER
-#define DDSCAPS_COMPLEX DDSCapsFlags::COMPLEX
-#define DDSCAPS_FLIP DDSCapsFlags::FLIP
-#define DDSCAPS_OFFSCREENPLAIN DDSCapsFlags::OFFSCREENPLAIN
-#define DDSCAPS_PRIMARYSURFACE DDSCapsFlags::PRIMARYSURFACE
-#define DDSCAPS_SYSTEMMEMORY DDSCapsFlags::SYSTEMMEMORY
-#define DDSCAPS_TEXTURE DDSCapsFlags::TEXTURE
-#define DDSCAPS_3DDEVICE DDSCapsFlags::D3DDEVICE
-#define DDSCAPS_VIDEOMEMORY DDSCapsFlags::VIDEOMEMORY
-#define DDSCAPS_ZBUFFER DDSCapsFlags::ZBUFFER
-enum class DDSCapsFlags : uint32_t {
-	BACKBUFFER = 1 << 2,
-	COMPLEX = 1 << 3,
-	FLIP = 1 << 4,
-	OFFSCREENPLAIN = 1 << 6,
-	PRIMARYSURFACE = 1 << 9,
-	SYSTEMMEMORY = 1 << 11,
-	TEXTURE = 1 << 12,
-	D3DDEVICE = 1 << 13,
-	VIDEOMEMORY = 1 << 14,
-	ZBUFFER = 1 << 17,
-};
-ENABLE_BITMASK_OPERATORS(DDSCapsFlags)
+typedef DWORD DDSCapsFlags;
+#define DDSCAPS_BACKBUFFER 4
+#define DDSCAPS_COMPLEX 8
+#define DDSCAPS_FLIP 0x10
+#define DDSCAPS_OFFSCREENPLAIN 0x40
+#define DDSCAPS_PRIMARYSURFACE 0x200
+#define DDSCAPS_SYSTEMMEMORY 0x800
+#define DDSCAPS_TEXTURE 0x1000
+#define DDSCAPS_3DDEVICE 0x2000
+#define DDSCAPS_VIDEOMEMORY 0x4000
+#define DDSCAPS_ZBUFFER 0x20000
 
-#define PC_NONE PCFlags::NONE
-#define PC_NOCOLLAPSE PCFlags::NOCOLLAPSE
-#define D3DPAL_READONLY PCFlags::D3DREADONLY
-#define D3DPAL_RESERVED PCFlags::D3DRESERVED
-enum class PCFlags : uint8_t {
-	NONE = 0,
-	NOCOLLAPSE = 1 << 2,
-	D3DREADONLY = 1 << 6,
-	D3DRESERVED = 1 << 7,
-};
-ENABLE_BITMASK_OPERATORS(PCFlags)
+typedef BYTE PCFlags;
+#define PC_NONE 0
+#define PC_NOCOLLAPSE 4
+#define D3DPAL_READONLY 0x40
+#define D3DPAL_RESERVED 0x80
 
 // --- Structs ---
 struct DDCAPS {
@@ -251,10 +184,8 @@ struct DDSCAPS {
 };
 typedef struct DDSCAPS* LPDDSCAPS;
 
-#define DDBLTFX_NOTEARING DDBLTFXFlags::NOTEARING
-enum class DDBLTFXFlags : uint8_t {
-	NOTEARING = 1 << 3,
-};
+typedef BYTE DDBLTFXFlags;
+#define DDBLTFX_NOTEARING 8
 struct DDBLTFX {
 	DWORD dwSize;
 	DDBLTFXFlags dwDDFX;

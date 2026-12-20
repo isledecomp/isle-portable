@@ -5,11 +5,7 @@
 #include "lego1_export.h"
 #include "mxcore.h"
 
-#ifdef MINIWIN
-#include "miniwin/ddraw.h"
-#else
 #include <ddraw.h>
-#endif
 
 class MxVideoPresenter;
 

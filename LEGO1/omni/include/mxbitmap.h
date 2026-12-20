@@ -5,11 +5,7 @@
 #include "mxtypes.h"
 
 #include <SDL3/SDL_iostream.h>
-#ifdef MINIWIN
-#include "miniwin/ddraw.h"
-#else
 #include <ddraw.h>
-#endif
 #include <stdlib.h>
 
 class MxPalette;

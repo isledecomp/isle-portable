@@ -296,7 +296,7 @@ void MxVideoPresenter::PutFrame()
 		}
 		else if (m_surface) {
 			if (PrepareRects(src, dest) >= 0) {
-				ddSurface->Blt(&dest, m_surface, &src, DDBLT_NONE, NULL);
+				ddSurface->Blt(&dest, m_surface, &src, 0, NULL);
 			}
 		}
 		else {

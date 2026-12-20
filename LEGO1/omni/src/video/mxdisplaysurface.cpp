@@ -89,9 +89,9 @@ void MxDisplaySurface::ClearScreen()
 			data.dwSize = sizeof(data);
 			data.dwDDFX = DDBLTFX_NOTEARING;
 
-			if (m_ddSurface1->Blt(NULL, m_ddSurface2, NULL, DDBLT_NONE, &data) == DDERR_SURFACELOST) {
+			if (m_ddSurface1->Blt(NULL, m_ddSurface2, NULL, 0, &data) == DDERR_SURFACELOST) {
 				m_ddSurface1->Restore();
-				m_ddSurface1->Blt(NULL, m_ddSurface2, NULL, DDBLT_NONE, &data);
+				m_ddSurface1->Blt(NULL, m_ddSurface2, NULL, 0, &data);
 			}
 		}
 	}
@@ -316,7 +316,7 @@ void MxDisplaySurface::SetPalette(MxPalette* p_palette)
 	m_ddSurface1->SetPalette(p_palette->CreateNativePalette());
 	m_ddSurface2->SetPalette(p_palette->CreateNativePalette());
 #else
-	if ((m_surfaceDesc.ddpfPixelFormat.dwFlags & DDPF_PALETTEINDEXED8) == DDPF_PALETTEINDEXED8) {
+	if (m_surfaceDesc.ddpfPixelFormat.dwFlags & DDPF_PALETTEINDEXED8) {
 		m_ddSurface1->SetPalette(p_palette->CreateNativePalette());
 		m_ddSurface2->SetPalette(p_palette->CreateNativePalette());
 
@@ -448,7 +448,7 @@ void MxDisplaySurface::VTable0x28(
 			pe[i].peRed = bmi->m_bmiColors[i].rgbRed;
 			pe[i].peGreen = bmi->m_bmiColors[i].rgbGreen;
 			pe[i].peBlue = bmi->m_bmiColors[i].rgbBlue;
-			pe[i].peFlags = PC_NONE;
+			pe[i].peFlags = 0;
 		}
 
 		LPDIRECTDRAWPALETTE palette = nullptr;
@@ -587,7 +587,7 @@ void MxDisplaySurface::VTable0x30(
 			pe[i].peRed = bmi->m_bmiColors[i].rgbRed;
 			pe[i].peGreen = bmi->m_bmiColors[i].rgbGreen;
 			pe[i].peBlue = bmi->m_bmiColors[i].rgbBlue;
-			pe[i].peFlags = PC_NONE;
+			pe[i].peFlags = 0;
 		}
 
 		LPDIRECTDRAWPALETTE palette = nullptr;
@@ -753,9 +753,9 @@ void MxDisplaySurface::Display(MxS32 p_left, MxS32 p_top, MxS32 p_left2, MxS32 p
 			data.dwSize = sizeof(data);
 			data.dwDDFX = DDBLTFX_NOTEARING;
 
-			if (m_ddSurface1->Blt((LPRECT) &b, m_ddSurface2, (LPRECT) &a, DDBLT_NONE, &data) == DDERR_SURFACELOST) {
+			if (m_ddSurface1->Blt((LPRECT) &b, m_ddSurface2, (LPRECT) &a, 0, &data) == DDERR_SURFACELOST) {
 				m_ddSurface1->Restore();
-				m_ddSurface1->Blt((LPRECT) &b, m_ddSurface2, (LPRECT) &a, DDBLT_NONE, &data);
+				m_ddSurface1->Blt((LPRECT) &b, m_ddSurface2, (LPRECT) &a, 0, &data);
 			}
 		}
 	}
@@ -846,7 +846,7 @@ LPDIRECTDRAWSURFACE MxDisplaySurface::VTable0x44(
 				pe[i].peRed = bmi->m_bmiColors[i].rgbRed;
 				pe[i].peGreen = bmi->m_bmiColors[i].rgbGreen;
 				pe[i].peBlue = bmi->m_bmiColors[i].rgbBlue;
-				pe[i].peFlags = PC_NONE;
+				pe[i].peFlags = 0;
 			}
 			if (p_transparent) {
 				pe[0].peRed = 0;

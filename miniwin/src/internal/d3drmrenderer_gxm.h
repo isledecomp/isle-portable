@@ -160,7 +160,7 @@ int gxm_library_init();
 inline static void GXMRenderer_EnumDevice(LPD3DENUMDEVICESCALLBACK cb, void* ctx)
 {
 	D3DDEVICEDESC halDesc = {};
-	halDesc.dcmColorModel = D3DCOLORMODEL::RGB;
+	halDesc.dcmColorModel = D3DCOLOR_RGB;
 	halDesc.dwFlags = D3DDD_DEVICEZBUFFERBITDEPTH;
 	halDesc.dwDeviceZBufferBitDepth = DDBD_16;
 	halDesc.dwDeviceZBufferBitDepth |= DDBD_32;

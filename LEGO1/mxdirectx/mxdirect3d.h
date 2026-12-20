@@ -8,11 +8,7 @@
 
 #include <string>
 
-#ifdef MINIWIN
-#include "miniwin/d3d.h"
-#else
 #include <d3d.h>
-#endif
 
 // VTABLE: LEGO1 0x100db800
 // VTABLE: BETA10 0x101c1af8

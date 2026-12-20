@@ -4,11 +4,7 @@
 #include "mxcore.h"
 #include "mxtypes.h"
 
-#ifdef MINIWIN
-#include "miniwin/ddraw.h"
-#else
 #include <ddraw.h>
-#endif
 
 // VTABLE: LEGO1 0x100dc848
 // VTABLE: BETA10 0x101c2300
