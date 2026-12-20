@@ -206,6 +206,7 @@ public:
 private:
 	friend class Multiplayer::NetworkManager;
 	friend class Multiplayer::Animation::Catalog;
+	friend class Extensions::ThirdPersonCamera::Controller;
 
 	void Init();
 	MxResult StartAnimation(

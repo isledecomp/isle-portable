@@ -7,10 +7,14 @@
 #include "extensions/common/charactercustomizer.h"
 #include "extensions/common/charactertables.h"
 #include "extensions/common/constants.h"
+#include "isle.h"
 #include "islepathactor.h"
 #include "legoactor.h"
 #include "legoactors.h"
+#include "legoanimationmanager.h"
 #include "legocameracontroller.h"
+#include "legogamestate.h"
+#include "legoinputmanager.h"
 #include "legonavcontroller.h"
 #include "legopathactor.h"
 #include "legopathboundary.h"
@@ -22,6 +26,8 @@
 #include "mxgeometry/mxmatrix.h"
 #include "mxmisc.h"
 #include "mxtimer.h"
+#include "mxtransitionmanager.h"
+#include "pizza.h"
 #include "realtime/vector.h"
 #include "roi/legoroi.h"
 
@@ -38,6 +44,7 @@ using namespace Extensions::ThirdPersonCamera;
 
 static constexpr float SPEED_EPSILON = 0.01f;
 static constexpr MxLong CAM_ANIM_HOLD_MS = 100;
+static constexpr MxLong SCENE_QUIET_MS = 250;
 static constexpr float MIN_GROUND_NORMAL_Y = 0.1f;
 
 static void ReaddROI(LegoROI& p_roi)
@@ -69,7 +76,8 @@ Controller::Controller()
 	: m_animator(CharacterAnimatorConfig{/*.saveExtraAnimTransform=*/true, /*.propSuffix=*/0}), m_enabled(false),
 	  m_active(false), m_pendingWorldTransition(false), m_animPlaying(false), m_animLockDisplay(false),
 	  m_lmbForwardEngaged(false), m_playerROI(nullptr), m_mouseLookEnabled(true), m_window(nullptr),
-	  m_camAnimTransformed(false), m_camAnimTime(0), m_hiddenByScene(false), m_keepingSceneView(false)
+	  m_camAnimTransformed(false), m_camAnimTime(0), m_hiddenByScene(false), m_keepingSceneView(false),
+	  m_sceneQuietSince(-1)
 {
 }
 
@@ -287,6 +295,7 @@ void Controller::OnCamAnimEnd(LegoPathActor* p_actor)
 
 	m_orbit.RestoreFirstPersonCamera();
 	m_keepingSceneView = true;
+	m_sceneQuietSince = -1;
 
 	if (m_playerROI) {
 		m_hiddenByScene = true;
@@ -339,6 +348,18 @@ void Controller::Tick(float p_deltaTime)
 		LegoPathActor* actor = UserActor();
 		if (actor && actor->GetROI()) {
 			m_orbit.InitAbsoluteYaw(actor->GetROI());
+		}
+	}
+
+	if (m_keepingSceneView) {
+		if (!IsSceneSequenceOver()) {
+			m_sceneQuietSince = -1;
+		}
+		else if (m_sceneQuietSince < 0) {
+			m_sceneQuietSince = Timer()->GetTime();
+		}
+		else if (Timer()->GetTime() - m_sceneQuietSince > SCENE_QUIET_MS) {
+			ReleaseSceneView();
 		}
 	}
 
@@ -786,4 +807,55 @@ bool Controller::GetListenerVelocity(float* p_velocity) const
 	p_velocity[1] = direction[1] * speed;
 	p_velocity[2] = direction[2] * speed;
 	return true;
+}
+
+static bool IsPointerHeld()
+{
+	if (SDL_GetMouseState(NULL, NULL) != 0) {
+		return true;
+	}
+
+	int deviceCount = 0;
+	SDL_TouchID* devices = SDL_GetTouchDevices(&deviceCount);
+	int fingerCount = 0;
+	for (int i = 0; i < deviceCount && fingerCount == 0; i++) {
+		SDL_free(SDL_GetTouchFingers(devices[i], &fingerCount));
+	}
+	SDL_free(devices);
+	return fingerCount > 0;
+}
+
+bool Controller::IsSceneSequenceOver() const
+{
+	if (m_animPlaying || IsUserActorHeldByScene() || !g_isWorldActive) {
+		return false;
+	}
+
+	LegoPathActor* userActor = UserActor();
+	if (!userActor || !userActor->GetUserNavFlag() || userActor->GetActorState() != LegoPathActor::c_initial) {
+		return false;
+	}
+
+	if (TransitionManager()->GetTransitionType() != MxTransitionManager::e_idle) {
+		return false;
+	}
+
+	LegoInputManager* inputManager = InputManager();
+	if (inputManager && inputManager->m_leftButtonDown && !inputManager->m_dragging && IsPointerHeld()) {
+		return false;
+	}
+
+	LegoAnimationManager* animationManager = AnimationManager();
+	if (animationManager && animationManager->m_animRunning) {
+		return false;
+	}
+
+	Act1State* act1State = (Act1State*) GameState()->GetState("Act1State");
+	if (!act1State || act1State->m_state == Act1State::e_none) {
+		return true;
+	}
+
+	PizzaMissionState* pizzaState = (PizzaMissionState*) GameState()->GetState("PizzaMissionState");
+	return act1State->m_state == Act1State::e_pizza && pizzaState &&
+		   pizzaState->m_state == PizzaMissionState::e_delivering;
 }
