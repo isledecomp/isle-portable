@@ -358,16 +358,19 @@ const ma_data_source_vtable DirectSoundBufferImpl::g_vtable = {
 };
 
 DirectSoundBufferImpl::DirectSoundBufferImpl(DirectSoundImpl* ds, DWORD flags)
-	: m_ds(ds), m_flags(flags), m_data(NULL), m_size(0), m_bytesPerFrame(0), m_frameCount(0), m_outChannels(0),
-	  m_sourceInit(false), m_soundInit(false), m_frequency(0), m_cursor(0), m_readFrames(0), m_queued(0), m_played(0),
-	  m_seek(g_noSeek), m_flush(false), m_startPending(false), m_ended(false), m_tailSilent(0), m_looping(false),
-	  m_playing(false)
+	: m_ds(ds), m_flags(flags), m_data(NULL), m_size(0), m_bytesPerFrame(0), m_frameCount(0), m_halfBytes(0),
+	  m_halfFrames(0), m_outChannels(0), m_sourceInit(false), m_soundInit(false), m_frequency(0), m_cursor(0),
+	  m_readFrames(0), m_queued(0), m_played(0), m_seek(g_noSeek), m_flush(false), m_startPending(false),
+	  m_ended(false), m_tailSilent(0), m_looping(false), m_playing(false), m_ring(false)
 {
 	m_ds->AddRef();
 
 	SDL_zero(m_format);
 	SDL_zero(m_source);
 	m_source.m_buffer = this;
+
+	m_fresh[0] = false;
+	m_fresh[1] = false;
 }
 
 DirectSoundBufferImpl::~DirectSoundBufferImpl()
@@ -406,6 +409,8 @@ HRESULT DirectSoundBufferImpl::Init(LPCDSBUFFERDESC desc)
 
 	m_size = desc->dwBufferBytes;
 	m_frameCount = m_size / m_bytesPerFrame;
+	m_halfBytes = m_size / 2;
+	m_halfFrames = m_halfBytes / m_bytesPerFrame;
 	m_frequency = format->nSamplesPerSec;
 
 	m_data = new (std::nothrow) Uint8[m_size];
@@ -557,15 +562,39 @@ HRESULT DirectSoundBufferImpl::Lock(
 
 HRESULT DirectSoundBufferImpl::Unlock(LPVOID pvAudioPtr1, DWORD dwAudioBytes1, LPVOID pvAudioPtr2, DWORD dwAudioBytes2)
 {
+	MixerLock lock(m_ds->m_mutex);
+	LPVOID pointers[2] = {pvAudioPtr1, pvAudioPtr2};
+	DWORD lengths[2] = {dwAudioBytes1, dwAudioBytes2};
+
+	for (int i = 0; i < 2; i++) {
+		if (!pointers[i] || !lengths[i] || (Uint8*) pointers[i] < m_data || (Uint8*) pointers[i] >= m_data + m_size) {
+			continue;
+		}
+
+		DWORD offset = (DWORD) ((Uint8*) pointers[i] - m_data);
+		DWORD length = SDL_min(lengths[i], m_size - offset);
+
+		if (offset < m_halfBytes) {
+			m_fresh[0] = true;
+		}
+
+		if (offset + length > m_halfBytes) {
+			m_fresh[1] = true;
+		}
+	}
+
 	return DS_OK;
 }
 
 HRESULT DirectSoundBufferImpl::Play(DWORD dwReserved1, DWORD dwPriority, DWORD dwFlags)
 {
 	MixerLock lock(m_ds->m_mutex);
-	m_looping = (dwFlags & DSBPLAY_LOOPING) != 0;
+	bool looping = (dwFlags & DSBPLAY_LOOPING) != 0;
+	bool ring = !(m_flags & DSBCAPS_STATIC) && m_halfFrames > 0 && (looping || m_ring);
+	m_looping = looping;
+	m_ring = ring;
 
-	if (m_seek == g_noSeek && m_cursor >= m_frameCount && !m_queued) {
+	if (!ring && m_seek == g_noSeek && m_cursor >= m_frameCount && !m_queued) {
 		m_seek = 0;
 	}
 
@@ -628,7 +657,12 @@ ma_uint32 DirectSoundBufferImpl::WriteCursorFrame() const
 		return m_playing ? m_frameCount - 1 : m_frameCount;
 	}
 
-	return m_cursor % m_frameCount;
+	ma_uint32 cursor = m_cursor % m_frameCount;
+	if (m_ring && (cursor == 0 || cursor == m_halfFrames) && !m_fresh[cursor == 0 ? 0 : 1]) {
+		return (cursor == 0 ? m_frameCount : m_halfFrames) - 1;
+	}
+
+	return cursor;
 }
 
 void DirectSoundBufferImpl::BeforeMix()
@@ -766,15 +800,35 @@ ma_uint64 DirectSoundBufferImpl::Read(float* out, ma_uint64 frameCount)
 			}
 		}
 
-		ma_uint32 count = (ma_uint32) SDL_min((ma_uint64) (m_frameCount - position), frameCount - done);
+		ma_uint32 half = position >= m_halfFrames ? 1 : 0;
+		ma_uint32 segmentStart = half == 0 ? 0 : m_halfFrames;
+		ma_uint32 segmentEnd = half == 0 ? m_halfFrames : m_frameCount;
+		bool silent = m_ring && !m_fresh[half];
+
+		if (silent && position == segmentStart) {
+			if (out) {
+				SDL_memset(out + done * m_outChannels, 0, (size_t) (frameCount - done) * m_outChannels * sizeof(float));
+			}
+
+			tailSilent += (ma_uint32) (frameCount - done);
+			done = frameCount;
+			break;
+		}
+
+		tailSilent = 0;
+		ma_uint32 count = (ma_uint32) SDL_min((ma_uint64) (segmentEnd - position), frameCount - done);
 
 		if (out) {
-			ConvertFrames(out + done * m_outChannels, position, count);
+			ConvertFrames(out + done * m_outChannels, position, count, silent);
 		}
 
 		position += count;
 		total += count;
 		done += count;
+
+		if (position == segmentEnd) {
+			m_fresh[half] = false;
+		}
 	}
 
 	m_cursor = position;
@@ -783,7 +837,7 @@ ma_uint64 DirectSoundBufferImpl::Read(float* out, ma_uint64 frameCount)
 	return done;
 }
 
-void DirectSoundBufferImpl::ConvertFrames(float* out, ma_uint32 position, ma_uint32 count)
+void DirectSoundBufferImpl::ConvertFrames(float* out, ma_uint32 position, ma_uint32 count, bool silent)
 {
 	ma_uint32 channels = m_format.nChannels;
 	const Uint8* data = m_data + (size_t) position * m_bytesPerFrame;
@@ -791,14 +845,16 @@ void DirectSoundBufferImpl::ConvertFrames(float* out, ma_uint32 position, ma_uin
 	for (ma_uint32 i = 0; i < count; i++) {
 		float samples[2] = {0.0f, 0.0f};
 
-		for (ma_uint32 c = 0; c < channels; c++) {
-			if (m_format.wBitsPerSample == 16) {
-				Sint16 value;
-				SDL_memcpy(&value, data + (i * channels + c) * 2, sizeof(value));
-				samples[c] = (float) value / 32768.0f;
-			}
-			else {
-				samples[c] = ((float) data[i * channels + c] - 128.0f) / 128.0f;
+		if (!silent) {
+			for (ma_uint32 c = 0; c < channels; c++) {
+				if (m_format.wBitsPerSample == 16) {
+					Sint16 value;
+					SDL_memcpy(&value, data + (i * channels + c) * 2, sizeof(value));
+					samples[c] = (float) value / 32768.0f;
+				}
+				else {
+					samples[c] = ((float) data[i * channels + c] - 128.0f) / 128.0f;
+				}
 			}
 		}
 

@@ -66,7 +66,7 @@ private:
 		size_t channelMapCap
 	);
 	ma_uint64 Read(float* out, ma_uint64 frameCount);
-	void ConvertFrames(float* out, ma_uint32 pos, ma_uint32 count);
+	void ConvertFrames(float* out, ma_uint32 pos, ma_uint32 count, bool silent);
 
 	static const ma_data_source_vtable g_vtable;
 
@@ -77,6 +77,8 @@ private:
 	DWORD m_size;
 	ma_uint32 m_bytesPerFrame;
 	ma_uint32 m_frameCount;
+	DWORD m_halfBytes;
+	ma_uint32 m_halfFrames;
 	ma_uint32 m_outChannels;
 	DirectSoundBufferSource m_source;
 	ma_sound m_sound;
@@ -95,6 +97,8 @@ private:
 	ma_uint32 m_tailSilent;
 	bool m_looping;
 	bool m_playing;
+	bool m_ring;
+	bool m_fresh[2];
 };
 
 struct DirectSoundPrimaryBufferImpl : public IDirectSoundBuffer {
