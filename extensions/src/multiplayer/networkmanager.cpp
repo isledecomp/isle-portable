@@ -102,7 +102,7 @@ MxResult NetworkManager::Tickle()
 				uint16_t localAnim = m_animCoordinator.GetCurrentAnimIndex();
 				CancelLocalAnimInterest();
 				if (localAnim != Animation::ANIM_INDEX_NONE) {
-					StopScenePlayback(localAnim, false);
+					StopScenePlayback(localAnim);
 				}
 			}
 
@@ -133,7 +133,7 @@ MxResult NetworkManager::Tickle()
 					if (entry && (entry->performerMask >> localChar) & 1) {
 						if (!Animation::Catalog::CheckVehicleEligibility(entry, localChar, vehicleState)) {
 							CancelLocalAnimInterest();
-							StopScenePlayback(currentAnim, false);
+							StopScenePlayback(currentAnim);
 						}
 					}
 				}
@@ -391,6 +391,7 @@ void NetworkManager::OnWorldEnabled(LegoWorld* p_world)
 		for (auto& [peerId, player] : m_remotePlayers) {
 			if (player->IsSpawned()) {
 				player->ReAddToScene();
+				player->RefreshWorldAnimations();
 			}
 			else {
 				player->Spawn(p_world);
@@ -451,6 +452,7 @@ void NetworkManager::OnWorldDisabled(LegoWorld* p_world)
 		for (auto& [peerId, player] : m_remotePlayers) {
 			player->SetVisible(false);
 			player->SetNameBubbleVisible(false);
+			player->ReleaseWorldAnimations();
 		}
 
 		NotifyPlayerCountChanged();
@@ -643,7 +645,7 @@ void NetworkManager::ProcessPendingRequests()
 					uint16_t localAnim = m_animCoordinator.GetCurrentAnimIndex();
 					CancelLocalAnimInterest();
 					if (localAnim != Animation::ANIM_INDEX_NONE) {
-						StopScenePlayback(localAnim, false);
+						StopScenePlayback(localAnim);
 					}
 				}
 				cam->Disable();
@@ -1381,7 +1383,7 @@ void NetworkManager::SendCustomize(uint32_t p_targetPeerId, uint8_t p_changeType
 	SendMessage(msg);
 }
 
-void NetworkManager::StopScenePlayback(uint16_t p_animIndex, bool p_unlockRemotes)
+void NetworkManager::StopScenePlayback(uint16_t p_animIndex)
 {
 	auto it = m_playingAnims.find(p_animIndex);
 	if (it == m_playingAnims.end()) {
@@ -1395,9 +1397,7 @@ void NetworkManager::StopScenePlayback(uint16_t p_animIndex, bool p_unlockRemote
 		it->second->Stop();
 	}
 
-	if (p_unlockRemotes) {
-		UnlockRemotesForAnim(p_animIndex);
-	}
+	UnlockRemotesForAnim(p_animIndex);
 
 	// Release camera if local player was a participant (not observer) in this animation
 	if (!wasObserver) {
@@ -1680,13 +1680,13 @@ void NetworkManager::HandleAnimCancel(uint32_t p_peerId)
 	if (oldState == Animation::CoordinationState::e_playing &&
 		m_animCoordinator.GetState() == Animation::CoordinationState::e_idle &&
 		localAnimBefore != Animation::ANIM_INDEX_NONE) {
-		StopScenePlayback(localAnimBefore, true);
+		StopScenePlayback(localAnimBefore);
 	}
 
 	// Stop observer-mode playback for any erased playing sessions
 	for (uint16_t animIndex : changedAnims) {
 		if (animIndex != localAnimBefore && m_playingAnims.count(animIndex)) {
-			StopScenePlayback(animIndex, true);
+			StopScenePlayback(animIndex);
 		}
 	}
 }
@@ -1722,12 +1722,12 @@ void NetworkManager::HandleAnimUpdate(const AnimUpdateMsg& p_msg)
 	if (oldState == Animation::CoordinationState::e_playing &&
 		m_animCoordinator.GetState() == Animation::CoordinationState::e_idle &&
 		localAnimBefore != Animation::ANIM_INDEX_NONE) {
-		StopScenePlayback(localAnimBefore, true);
+		StopScenePlayback(localAnimBefore);
 	}
 
 	// Stop observer playback when the observed session is cleared
 	if (m_playingAnims.count(p_msg.animIndex) && p_msg.state == 0) {
-		StopScenePlayback(p_msg.animIndex, true);
+		StopScenePlayback(p_msg.animIndex);
 	}
 
 	m_animStateDirty = true;

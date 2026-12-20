@@ -41,7 +41,7 @@ RemotePlayer::RemotePlayer(uint32_t p_peerId, uint8_t p_actorId, uint8_t p_displ
 		  /*.extraAnimHandler=*/&m_emoteHandler
 	  }),
 	  m_vehicleROI(nullptr), m_vehicleROICloned(false), m_nameBubble(nullptr), m_allowRemoteCustomize(true),
-	  m_lockedForAnimIndex(Animation::ANIM_INDEX_NONE)
+	  m_lockedForAnimIndex(Animation::ANIM_INDEX_NONE), m_worldAnimsReleased(false)
 {
 	m_displayName[0] = '\0';
 	const char* displayName = GetDisplayActorName();
@@ -97,6 +97,7 @@ void RemotePlayer::Spawn(LegoWorld* p_isleWorld)
 	m_roi->SetVisibility(FALSE);
 	m_spawned = true;
 	m_visible = false;
+	m_worldAnimsReleased = false;
 
 	// Initialize customize state from the display actor's info
 	uint8_t actorInfoIndex = Common::CharacterCustomizer::ResolveActorInfoIndex(m_displayActorIndex);
@@ -194,18 +195,19 @@ void RemotePlayer::UpdateFromNetwork(const PlayerStateMsg& p_msg)
 		isFrozen
 			? (int8_t) ((p_msg.customizeFlags >> CUSTOMIZE_FLAG_FROZEN_EMOTE_SHIFT) & CUSTOMIZE_FLAG_FROZEN_EMOTE_MASK)
 			: -1;
+	LegoROI* animROI = m_worldAnimsReleased ? nullptr : m_roi;
 	if (frozenEmoteId != m_animator.GetFrozenExtraAnimId()) {
-		m_animator.SetFrozenExtraAnimId(frozenEmoteId, m_roi);
+		m_animator.SetFrozenExtraAnimId(frozenEmoteId, animROI);
 	}
 
 	// Swap walk animation if changed
 	if (p_msg.walkAnimId != m_animator.GetWalkAnimId() && p_msg.walkAnimId < g_walkAnimCount) {
-		m_animator.SetWalkAnimId(p_msg.walkAnimId, m_roi);
+		m_animator.SetWalkAnimId(p_msg.walkAnimId, animROI);
 	}
 
 	// Swap idle animation if changed
 	if (p_msg.idleAnimId != m_animator.GetIdleAnimId() && p_msg.idleAnimId < g_idleAnimCount) {
-		m_animator.SetIdleAnimId(p_msg.idleAnimId, m_roi);
+		m_animator.SetIdleAnimId(p_msg.idleAnimId, animROI);
 	}
 }
 
@@ -283,7 +285,7 @@ void RemotePlayer::SetVisible(bool p_visible)
 
 void RemotePlayer::TriggerExtraAnim(uint8_t p_emoteId)
 {
-	if (!m_spawned) {
+	if (!m_spawned || m_worldAnimsReleased) {
 		return;
 	}
 
@@ -438,4 +440,31 @@ void RemotePlayer::SetNameBubbleVisible(bool p_visible)
 void RemotePlayer::StopClickAnimation()
 {
 	m_animator.StopClickAnimation();
+}
+
+void RemotePlayer::ReleaseWorldAnimations()
+{
+	if (!m_spawned || !m_roi) {
+		return;
+	}
+
+	int8_t frozenId = m_animator.GetFrozenExtraAnimId();
+	m_animator.ReleaseRideAnimation();
+	m_animator.ClearAll();
+	if (frozenId >= 0) {
+		m_animator.SetFrozenExtraAnimId(frozenId, nullptr);
+	}
+	m_worldAnimsReleased = true;
+}
+
+void RemotePlayer::RefreshWorldAnimations()
+{
+	if (!m_spawned || !m_roi) {
+		return;
+	}
+
+	ReleaseWorldAnimations();
+	m_worldAnimsReleased = false;
+	m_animator.InitAnimCaches(m_roi);
+	m_animator.RebindRideAnimation(m_roi);
 }
