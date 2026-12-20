@@ -9,7 +9,6 @@
 #include "mxticklethread.h"
 #include "mxwavepresenter.h"
 
-#include <SDL3/SDL_log.h>
 #include <assert.h>
 
 DECOMP_SIZE_ASSERT(MxSoundManager, 0x3c);
@@ -43,8 +42,8 @@ MxSoundManager::~MxSoundManager()
 // FUNCTION: BETA10 0x10132d59
 void MxSoundManager::Init()
 {
-	SDL_zero(m_engine);
-	m_stream = NULL;
+	m_directSound = NULL;
+	m_dsBuffer = NULL;
 }
 
 // FUNCTION: LEGO1 0x100ae840
@@ -61,11 +60,9 @@ void MxSoundManager::Destroy(MxBool p_fromDestructor)
 
 	ENTER(m_criticalSection);
 
-	if (m_stream) {
-		SDL_DestroyAudioStream(m_stream);
+	if (m_dsBuffer) {
+		m_dsBuffer->Release();
 	}
-
-	m_engine.Destroy(ma_engine_uninit);
 
 	Init();
 	m_criticalSection.Leave();
@@ -81,7 +78,6 @@ MxResult MxSoundManager::Create(MxU32 p_frequencyMS, MxBool p_createThread)
 {
 	MxResult status = FAILURE;
 	MxBool locked = FALSE;
-	ma_engine_config engineConfig;
 
 	if (MxAudioManager::Create() != SUCCESS) {
 		goto done;
@@ -90,32 +86,56 @@ MxResult MxSoundManager::Create(MxU32 p_frequencyMS, MxBool p_createThread)
 	ENTER(m_criticalSection);
 	locked = TRUE;
 
-	engineConfig = ma_engine_config_init();
-	engineConfig.noDevice = MA_TRUE;
-	engineConfig.channels = MxOmni::IsSound3D() ? 2 : 1;
-	engineConfig.sampleRate = g_sampleRate;
-
-	if (m_engine.Init(ma_engine_init, &engineConfig) != MA_SUCCESS) {
+	if (DirectSoundCreate(NULL, &m_directSound, NULL) != DS_OK) {
 		goto done;
 	}
 
-	SDL_AudioSpec spec;
-	SDL_zero(spec);
-	spec.freq = ma_engine_get_sample_rate(m_engine);
-	spec.format = SDL_AUDIO_F32;
-	spec.channels = ma_engine_get_channels(m_engine);
+	if (m_directSound->SetCooperativeLevel(MxOmni::GetInstance()->GetWindowHandle(), DSSCL_PRIORITY) != DS_OK) {
+		goto done;
+	}
 
-	if ((m_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &AudioStreamCallback, this)) !=
-		NULL) {
-		SDL_ResumeAudioDevice(SDL_GetAudioStreamDevice(m_stream));
+	DSBUFFERDESC desc;
+	memset(&desc, 0, sizeof(desc));
+	desc.dwSize = sizeof(desc);
+
+	if (MxOmni::IsSound3D()) {
+		desc.dwFlags = DSBCAPS_PRIMARYBUFFER | DSBCAPS_CTRL3D;
 	}
 	else {
-		SDL_LogError(
-			SDL_LOG_CATEGORY_APPLICATION,
-			"Failed to open default audio device for playback: %s",
-			SDL_GetError()
-		);
+		desc.dwFlags = DSBCAPS_PRIMARYBUFFER | DSBCAPS_CTRLVOLUME;
 	}
+
+	if (m_directSound->CreateSoundBuffer(&desc, &m_dsBuffer, NULL) != DS_OK) {
+		if (!MxOmni::IsSound3D()) {
+			goto done;
+		}
+
+		MxOmni::SetSound3D(FALSE);
+		desc.dwFlags = DSBCAPS_PRIMARYBUFFER | DSBCAPS_CTRLVOLUME;
+
+		if (m_directSound->CreateSoundBuffer(&desc, &m_dsBuffer, NULL) != DS_OK) {
+			goto done;
+		}
+	}
+
+	WAVEFORMATEX format;
+
+	format.wFormatTag = WAVE_FORMAT_PCM;
+
+	if (MxOmni::IsSound3D()) {
+		format.nChannels = 2;
+	}
+	else {
+		format.nChannels = 1;
+	}
+
+	format.nSamplesPerSec = 11025; // KHz
+	format.wBitsPerSample = 16;
+	format.nBlockAlign = format.nChannels * 2;
+	format.nAvgBytesPerSec = format.nBlockAlign * 11025;
+	format.cbSize = 0;
+
+	status = m_dsBuffer->SetFormat(&format);
 
 	if (p_createThread) {
 		m_thread = new MxTickleThread(this, p_frequencyMS);
@@ -139,28 +159,6 @@ done:
 		m_criticalSection.Leave();
 	}
 	return status;
-}
-
-void MxSoundManager::AudioStreamCallback(
-	void* p_userdata,
-	SDL_AudioStream* p_stream,
-	int p_additionalAmount,
-	int p_totalAmount
-)
-{
-	static vector<MxU8> g_buffer;
-	if (p_additionalAmount > g_buffer.size()) {
-		g_buffer.resize(p_additionalAmount);
-	}
-
-	MxSoundManager* manager = (MxSoundManager*) p_userdata;
-	ma_uint32 bytesPerFrame = ma_get_bytes_per_frame(ma_format_f32, ma_engine_get_channels(manager->m_engine));
-	ma_uint32 bufferSizeInFrames = (ma_uint32) p_additionalAmount / bytesPerFrame;
-	ma_uint64 framesRead;
-
-	if (ma_engine_read_pcm_frames(manager->m_engine, g_buffer.data(), bufferSizeInFrames, &framesRead) == MA_SUCCESS) {
-		SDL_PutAudioStreamData(manager->m_stream, g_buffer.data(), framesRead * bytesPerFrame);
-	}
 }
 
 // FUNCTION: LEGO1 0x100aeab0
@@ -207,17 +205,17 @@ MxPresenter* MxSoundManager::FindPresenter(const MxAtomId& p_atomId, MxU32 p_obj
 }
 
 // FUNCTION: LEGO1 0x100aecf0
-float MxSoundManager::GetAttenuation(MxU32 p_percent)
+MxS32 MxSoundManager::GetAttenuation(MxU32 p_percent)
 {
 	assert((p_percent >= 0) && (p_percent <= 100));
 
-	// [library:audio] Convert DSOUND attenutation units to linear miniaudio volume
-
+	// The unit for p_percent is percent, rounded to integer.
+	// Convert to DSOUND attenuation units: -10000 (silent) to 0 (loudest).
 	if (p_percent == 0) {
-		return 0.0f;
+		return DSBVOLUME_MIN;
 	}
 
-	return ma_volume_db_to_linear((float) g_volumeAttenuation[p_percent - 1] / 100.0f);
+	return g_volumeAttenuation[p_percent - 1];
 }
 
 // FUNCTION: LEGO1 0x100aed10

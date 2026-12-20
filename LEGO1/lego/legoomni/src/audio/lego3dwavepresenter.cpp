@@ -42,7 +42,7 @@ void Lego3DWavePresenter::StartingTickle()
 
 	MxWavePresenter::StartingTickle();
 
-	if (MxWavePresenter::m_sound) {
+	if (m_dsBuffer != NULL) {
 		MxU16 extraLength;
 		char* buff;
 		m_action->GetExtra(extraLength, buff);
@@ -51,7 +51,9 @@ void Lego3DWavePresenter::StartingTickle()
 			m_compositePresenter->GetAction()->GetExtra(extraLength, buff);
 		}
 
-		if (m_sound.Create(MxWavePresenter::m_sound, buff, m_volume) != SUCCESS) {
+		if (m_sound.Create(m_dsBuffer, buff, m_volume) != SUCCESS) {
+			m_dsBuffer->Release();
+			m_dsBuffer = NULL;
 			EndAction();
 		}
 	}
@@ -62,5 +64,8 @@ void Lego3DWavePresenter::StartingTickle()
 void Lego3DWavePresenter::StreamingTickle()
 {
 	MxWavePresenter::StreamingTickle();
-	m_sound.UpdatePosition(MxWavePresenter::m_sound);
+
+	if (m_dsBuffer) {
+		m_sound.UpdatePosition(m_dsBuffer);
+	}
 }

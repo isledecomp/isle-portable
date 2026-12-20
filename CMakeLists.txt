@@ -559,8 +559,7 @@ target_include_directories(lego1 PRIVATE "${CMAKE_SOURCE_DIR}/LEGO1/omni/include
 if (WIN32)
   target_link_libraries(lego1 PUBLIC winmm)
 endif()
-target_link_libraries(lego1 PRIVATE libsmacker miniaudio)
-target_include_directories(lego1 PUBLIC $<BUILD_INTERFACE:$<TARGET_PROPERTY:miniaudio,INTERFACE_INCLUDE_DIRECTORIES>>)
+target_link_libraries(lego1 PRIVATE libsmacker)
 
 # lego1_impl sources
 target_sources(lego1 PRIVATE
@@ -666,7 +665,7 @@ target_sources(lego1 PRIVATE
 )
 target_link_libraries(lego1 PRIVATE Vec::Vec)
 if (NOT ISLE_MINIWIN)
-  target_link_libraries(lego1 PRIVATE d3drm dxguid)
+  target_link_libraries(lego1 PRIVATE d3drm dsound dxguid)
   target_compile_definitions(lego1 PRIVATE DIRECTINPUT_VERSION=0x0500)
 endif()
 

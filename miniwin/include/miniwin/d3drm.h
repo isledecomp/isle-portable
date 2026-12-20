@@ -15,7 +15,6 @@ typedef float D3DVAL;
 typedef void* LPD3DRM_APPDATA;
 typedef DWORD D3DRMGROUPINDEX;
 typedef DWORD D3DCOLOR, *LPD3DCOLOR;
-typedef float D3DVALUE, *LPD3DVALUE;
 
 typedef struct IDirect3DRMObject* LPDIRECT3DRMOBJECT;
 typedef void (*D3DRMOBJECTCALLBACK)(LPDIRECT3DRMOBJECT obj, LPVOID arg);

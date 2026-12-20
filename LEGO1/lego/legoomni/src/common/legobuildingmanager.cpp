@@ -687,7 +687,9 @@ void LegoBuildingManager::ScheduleAnimation(
 
 	if (p_haveSound) {
 		m_sound = SoundManager()->GetCacheSoundManager()->FindSoundByKey("bcrash");
-		m_sound->SetDistance(35, 60);
+		if (m_sound) {
+			m_sound->SetDistance(35, 60);
+		}
 	}
 
 	if (m_numEntries == 0) {

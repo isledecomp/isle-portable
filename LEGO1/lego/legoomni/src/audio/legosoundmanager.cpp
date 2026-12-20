@@ -32,6 +32,7 @@ LegoSoundManager::~LegoSoundManager()
 void LegoSoundManager::Init()
 {
 	m_cacheSoundManager = NULL;
+	m_listener = NULL;
 }
 
 // FUNCTION: LEGO1 0x100299b0
@@ -59,6 +60,32 @@ MxResult LegoSoundManager::Create(MxU32 p_frequencyMS, MxBool p_createThread)
 
 	ENTER(m_criticalSection);
 	locked = TRUE;
+
+	if (MxOmni::IsSound3D()) {
+		if (m_dsBuffer->QueryInterface(IID_IDirectSound3DListener, (LPVOID*) &m_listener) != DS_OK) {
+			goto done;
+		}
+
+#ifdef BETA10
+		m_listener->SetDistanceFactor(0.026315790f, 0);
+		m_listener->SetRolloffFactor(10, 0);
+#else
+		MxOmni* omni = MxOmni::GetInstance();
+		LPDIRECTSOUND sound;
+
+		if (omni && omni->GetSoundManager() && (sound = omni->GetSoundManager()->GetDirectSound())) {
+			DSCAPS caps;
+			memset(&caps, 0, sizeof(DSCAPS));
+			caps.dwSize = sizeof(DSCAPS);
+
+			if (sound->GetCaps(&caps) == S_OK && caps.dwMaxHw3DAllBuffers == 0) {
+				m_listener->SetDistanceFactor(0.026315790f, 0);
+				m_listener->SetRolloffFactor(10, 0);
+			}
+		}
+#endif
+	}
+
 	m_cacheSoundManager = new LegoCacheSoundManager;
 	assert(m_cacheSoundManager);
 	result = SUCCESS;
@@ -101,24 +128,26 @@ void LegoSoundManager::UpdateListener(
 	const float* p_velocity
 )
 {
-	if (MxOmni::IsSound3D()) {
-		// [library:audio]
-		// miniaudio expects the right-handed OpenGL coordinate system, while LEGO Island
-		// uses DirectX' left-handed system. The Z-axis needs to be inverted.
+	if (!m_listener) {
+		return;
+	}
 
-		if (p_position != NULL) {
-			ma_engine_listener_set_position(m_engine, 0, p_position[0], p_position[1], -p_position[2]);
-		}
+	if (p_position != NULL) {
+		m_listener->SetPosition(p_position[0], p_position[1], p_position[2], DS3D_DEFERRED);
+	}
 
-		if (p_direction != NULL && p_up != NULL) {
-			ma_engine_listener_set_direction(m_engine, 0, p_direction[0], p_direction[1], -p_direction[2]);
-			ma_engine_listener_set_world_up(m_engine, 0, p_up[0], p_up[1], -p_up[2]);
-		}
+	if (p_direction != NULL && p_up != NULL) {
+		m_listener
+			->SetOrientation(p_direction[0], p_direction[1], p_direction[2], p_up[0], p_up[1], p_up[2], DS3D_DEFERRED);
+	}
 
-		if (p_velocity != NULL) {
-			float velocity[3] = {p_velocity[0], p_velocity[1], p_velocity[2]};
-			Extension<ThirdPersonCameraExt>::Call(TP::HandleListenerVelocity, velocity);
-			ma_engine_listener_set_velocity(m_engine, 0, velocity[0], velocity[1], -velocity[2]);
-		}
+	if (p_velocity != NULL) {
+		float velocity[3] = {p_velocity[0], p_velocity[1], p_velocity[2]};
+		Extension<ThirdPersonCameraExt>::Call(TP::HandleListenerVelocity, velocity);
+		m_listener->SetVelocity(velocity[0], velocity[1], velocity[2], DS3D_DEFERRED);
+	}
+
+	if (p_position != NULL || (p_direction != NULL && p_up != NULL) || p_velocity != NULL) {
+		m_listener->CommitDeferredSettings();
 	}
 }

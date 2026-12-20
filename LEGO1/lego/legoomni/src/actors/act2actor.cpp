@@ -186,7 +186,9 @@ void Act2Actor::InitializeNextShot()
 	m_cachedShootSound->SetDistance(35, 60);
 	m_cachedShootSound->SetDistance(35, 60);
 #else
-	m_cachedShootSound->SetDistance(45, 55);
+	if (m_cachedShootSound) {
+		m_cachedShootSound->SetDistance(45, 55);
+	}
 	m_roi->SetVisibility(TRUE);
 #endif
 }
