@@ -266,3 +266,27 @@ void InputHandler::HandleSDLEvent(SDL_Event* p_event, OrbitCamera& p_orbit, bool
 		break;
 	}
 }
+
+void InputHandler::TrackTouchMotion(const SDL_TouchFingerEvent& p_event, bool p_active)
+{
+	if (m_touch.count == 1 && !p_active) {
+		return;
+	}
+
+	bool tracked = false;
+	for (int i = 0; i < m_touch.count; i++) {
+		if (m_touch.id[i] == p_event.fingerID) {
+			m_touch.x[i] = p_event.x;
+			m_touch.y[i] = p_event.y;
+			m_touch.synced[i] = true;
+			tracked = true;
+		}
+	}
+
+	if (tracked && m_touch.count == 2 && m_touch.synced[0] && m_touch.synced[1]) {
+		float dx = m_touch.x[1] - m_touch.x[0];
+		float dy = m_touch.y[1] - m_touch.y[0];
+		m_touch.initialPinchDist = SDL_sqrtf(dx * dx + dy * dy);
+		m_touch.gesturePinchDist = m_touch.initialPinchDist;
+	}
+}

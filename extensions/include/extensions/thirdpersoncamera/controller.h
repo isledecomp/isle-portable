@@ -32,6 +32,7 @@ public:
 	bool IsEnabled() const { return m_enabled; }
 	bool IsActive() const { return m_active; }
 	bool IsSceneHoldingPlayer() const;
+	bool CanActivate() const;
 	bool HasSceneTakenView() const;
 
 	void OnActorEnter(IslePathActor* p_actor);
@@ -121,6 +122,7 @@ public:
 	void SetOrbitDistance(float p_distance) { m_orbit.SetOrbitDistance(p_distance); }
 	void ResetTouchState() { m_input.ResetTouchState(); }
 	void SuppressGestures() { m_input.SuppressGestures(); }
+	void TrackTouchMotion(const SDL_TouchFingerEvent& p_event) { m_input.TrackTouchMotion(p_event, m_active); }
 
 	bool TryClaimFinger(const SDL_TouchFingerEvent& p_event) { return m_input.TryClaimFinger(p_event); }
 	bool TryReleaseFinger(SDL_FingerID p_id) { return m_input.TryReleaseFinger(p_id); }
@@ -158,6 +160,7 @@ private:
 	bool m_enabled;
 	bool m_active;
 	bool m_pendingWorldTransition;
+	bool m_yawReseedPending;
 	bool m_animPlaying;
 	bool m_animLockDisplay;
 	std::function<void()> m_animStopCallback;

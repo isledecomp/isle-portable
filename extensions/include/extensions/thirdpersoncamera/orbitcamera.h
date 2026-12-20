@@ -31,6 +31,7 @@ public:
 	static void SetFirstPersonTransform(LegoWorld* p_world);
 	bool IsViewWhereApplied(const float* p_viewPosition) const;
 	bool HasMovementInput(bool p_lmbHeld) const;
+	void ReleaseNavigation(LegoNavController* p_nav);
 
 	MxBool HandleCameraRelativeMovement(
 		LegoNavController* p_nav,
@@ -52,6 +53,7 @@ public:
 	float GetOrbitDistance() const { return m_orbitDistance; }
 	void SetOrbitDistance(float p_orbitDistance) { m_orbitDistance = p_orbitDistance; }
 	void ResetSmoothedSpeed() { m_smoothedSpeed = 0.0f; }
+	bool HasAppliedView() const { return m_hasAppliedView; }
 
 	static constexpr float DEFAULT_ORBIT_YAW = 0.0f;
 	static constexpr float DEFAULT_ORBIT_PITCH = 0.3f;
@@ -63,6 +65,7 @@ public:
 	static constexpr float SWITCH_TO_FIRST_PERSON_DISTANCE = 0.5f;
 	static constexpr float MAX_DISTANCE = 15.0f;
 	static constexpr float CHARACTER_TURN_RATE = 10.0f;
+	static constexpr float MIN_GROUND_NORMAL_Y = 0.1f;
 	static constexpr float JOYSTICK_CENTER = 50.0f;
 	static constexpr float JOYSTICK_DEAD_ZONE = 0.1f;
 	static constexpr float MOVEMENT_DIR_EPSILON = 0.001f;
@@ -78,6 +81,9 @@ private:
 	float m_orbitDistance;
 	float m_absoluteYaw;
 	float m_smoothedSpeed;
+	float m_lastMoveDirX;
+	float m_lastMoveDirZ;
+	bool m_moveOpposesFacing;
 	Mx3DPointFloat m_appliedView;
 	bool m_hasAppliedView;
 };
