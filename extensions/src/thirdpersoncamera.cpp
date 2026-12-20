@@ -7,6 +7,7 @@
 #include "islepathactor.h"
 #include "legoeventnotificationparam.h"
 #include "legoinputmanager.h"
+#include "legomain.h"
 #include "legonavcontroller.h"
 #include "legopathactor.h"
 #include "legovideomanager.h"
@@ -14,6 +15,7 @@
 #include "mxcore.h"
 #include "mxmisc.h"
 #include "mxticklemanager.h"
+#include "mxtransitionmanager.h"
 #include "realtime/vector.h"
 #include "roi/legoroi.h"
 
@@ -180,6 +182,10 @@ MxBool ThirdPersonCameraExt::HandleWorldEnable(LegoWorld* p_world, MxBool p_enab
 void ThirdPersonCameraExt::HandleActorEnter(IslePathActor* p_actor)
 {
 	if (s_camera) {
+		if (static_cast<LegoPathActor*>(p_actor) == UserActor() &&
+			GameState()->GetCurrentAct() != LegoGameState::e_act3) {
+			s_inIsleWorld = true;
+		}
 		s_camera->OnActorEnter(p_actor);
 	}
 }
@@ -216,7 +222,21 @@ MxBool ThirdPersonCameraExt::HandleListenerVelocity(float* p_velocity)
 
 void ThirdPersonCameraExt::OnSDLEvent(SDL_Event* p_event)
 {
-	if (!s_camera || !s_inIsleWorld || IsRestrictedArea(GameState()->m_currentArea)) {
+	bool isRelease = p_event->type == SDL_EVENT_MOUSE_BUTTON_UP || p_event->type == SDL_EVENT_FINGER_UP ||
+					 p_event->type == SDL_EVENT_FINGER_CANCELED;
+	if (!s_camera) {
+		return;
+	}
+
+	bool blocked = TransitionManager()->GetTransitionType() != MxTransitionManager::e_idle || Lego()->IsPaused();
+	bool excluded = !s_inIsleWorld || IsRestrictedArea(GameState()->m_currentArea);
+	if ((excluded || blocked) && !isRelease) {
+		if (p_event->type == SDL_EVENT_FINGER_DOWN && !excluded) {
+			s_camera->TryClaimFinger(p_event->tfinger);
+		}
+		else if (p_event->type == SDL_EVENT_FINGER_MOTION) {
+			s_camera->TrackTouchMotion(p_event->tfinger);
+		}
 		return;
 	}
 
@@ -254,9 +274,13 @@ void ThirdPersonCameraExt::OnSDLEvent(SDL_Event* p_event)
 		// a camera jump from stale positions carried through the transition.
 		s_camera->SuppressGestures();
 
+		if (s_camera->IsEnabled() || !s_camera->CanActivate()) {
+			return;
+		}
+
 		s_camera->SetOrbitDistance(ThirdPersonCamera::Controller::MIN_DISTANCE);
 		s_camera->Enable();
-		if (s_camera->IsLeftButtonHeld()) {
+		if (s_camera->IsActive() && s_camera->IsLeftButtonHeld()) {
 			s_camera->SetLmbForwardEngaged(true);
 		}
 	}

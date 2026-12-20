@@ -30,6 +30,7 @@ public:
 
 	void ResetTouchState() { m_touch = {}; }
 	void SuppressGestures();
+	void TrackTouchMotion(const SDL_TouchFingerEvent& p_event, bool p_active);
 
 	static constexpr float CAMERA_ZONE_X = 0.5f;
 	static constexpr float PINCH_TRANSITION_THRESHOLD = 0.03f;

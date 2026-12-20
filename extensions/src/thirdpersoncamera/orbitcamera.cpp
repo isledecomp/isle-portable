@@ -5,6 +5,7 @@
 #include "legoinputmanager.h"
 #include "legonavcontroller.h"
 #include "legopathactor.h"
+#include "legopathboundary.h"
 #include "legovideomanager.h"
 #include "legoworld.h"
 #include "misc.h"
@@ -16,7 +17,8 @@ using namespace Extensions::ThirdPersonCamera;
 
 OrbitCamera::OrbitCamera()
 	: m_orbitPitch(DEFAULT_ORBIT_PITCH), m_orbitDistance(DEFAULT_ORBIT_DISTANCE), m_absoluteYaw(DEFAULT_ORBIT_YAW),
-	  m_smoothedSpeed(0.0f), m_hasAppliedView(false)
+	  m_smoothedSpeed(0.0f), m_lastMoveDirX(0.0f), m_lastMoveDirZ(0.0f), m_moveOpposesFacing(false),
+	  m_hasAppliedView(false)
 {
 }
 
@@ -165,6 +167,11 @@ MxBool OrbitCamera::HandleCameraRelativeMovement(
 	if (hasInput) {
 		moveDirX /= moveDirLen;
 		moveDirZ /= moveDirLen;
+		m_lastMoveDirX = moveDirX;
+		m_lastMoveDirZ = moveDirZ;
+	}
+	else if (m_lastMoveDirX * p_curDir[0] + m_lastMoveDirZ * p_curDir[2] < 0.0f) {
+		m_smoothedSpeed = 0.0f;
 	}
 
 	float maxSpeed = p_nav->m_maxLinearVel;
@@ -195,6 +202,15 @@ MxBool OrbitCamera::HandleCameraRelativeMovement(
 			p_newPos[1] = p_curPos[1] + p_curDir[1] * speed;
 			p_newPos[2] = p_curPos[2] + moveDirZ * speed;
 
+			LegoPathActor* userActor = UserActor();
+			LegoPathBoundary* boundary = userActor ? userActor->GetBoundary() : nullptr;
+			if (boundary) {
+				Mx4DPointFloat& plane = *boundary->GetUp();
+				if (SDL_fabsf(plane[1]) >= MIN_GROUND_NORMAL_Y) {
+					p_newPos[1] = p_curPos[1] - (plane[0] * moveDirX + plane[2] * moveDirZ) * speed / plane[1];
+				}
+			}
+
 			float targetYaw = SDL_atan2f(-moveDirX, moveDirZ);
 			float currentYaw = SDL_atan2f(-p_curDir[0], p_curDir[2]);
 			float angleDiff = targetYaw - currentYaw;
@@ -224,6 +240,7 @@ MxBool OrbitCamera::HandleCameraRelativeMovement(
 		}
 	}
 
+	m_moveOpposesFacing = hasInput && moveDirX * p_newDir[0] + moveDirZ * p_newDir[2] < 0.0f;
 	p_nav->m_linearVel = m_smoothedSpeed;
 	p_nav->m_rotationalVel = 0.0f;
 
@@ -331,4 +348,18 @@ float OrbitCamera::ReadMovementInput(bool p_lmbHeld, float& p_moveDirX, float& p
 	}
 
 	return SDL_sqrtf(p_moveDirX * p_moveDirX + p_moveDirZ * p_moveDirZ);
+}
+
+void OrbitCamera::ReleaseNavigation(LegoNavController* p_nav)
+{
+	if (p_nav->m_targetLinearVel == 0.0f) {
+		p_nav->m_linearAccel = p_nav->m_maxLinearDeccel;
+	}
+	if (p_nav->m_targetRotationalVel == 0.0f) {
+		p_nav->m_rotationalAccel = p_nav->m_maxRotationalDeccel;
+	}
+	if (m_moveOpposesFacing) {
+		p_nav->m_linearVel = 0.0f;
+	}
+	m_moveOpposesFacing = false;
 }

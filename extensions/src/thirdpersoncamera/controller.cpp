@@ -45,7 +45,6 @@ using namespace Extensions::ThirdPersonCamera;
 static constexpr float SPEED_EPSILON = 0.01f;
 static constexpr MxLong CAM_ANIM_HOLD_MS = 100;
 static constexpr MxLong SCENE_QUIET_MS = 250;
-static constexpr float MIN_GROUND_NORMAL_Y = 0.1f;
 
 static void ReaddROI(LegoROI& p_roi)
 {
@@ -62,7 +61,7 @@ static void PlaceOnBoundaryGround(LegoPathActor* p_actor)
 	}
 
 	Mx4DPointFloat& plane = *boundary->GetUp();
-	if (SDL_fabsf(plane[1]) < MIN_GROUND_NORMAL_Y) {
+	if (SDL_fabsf(plane[1]) < OrbitCamera::MIN_GROUND_NORMAL_Y) {
 		return;
 	}
 
@@ -74,10 +73,10 @@ static void PlaceOnBoundaryGround(LegoPathActor* p_actor)
 
 Controller::Controller()
 	: m_animator(CharacterAnimatorConfig{/*.saveExtraAnimTransform=*/true, /*.propSuffix=*/0}), m_enabled(false),
-	  m_active(false), m_pendingWorldTransition(false), m_animPlaying(false), m_animLockDisplay(false),
-	  m_lmbForwardEngaged(false), m_playerROI(nullptr), m_mouseLookEnabled(true), m_window(nullptr),
-	  m_camAnimTransformed(false), m_camAnimTime(0), m_hiddenByScene(false), m_keepingSceneView(false),
-	  m_sceneQuietSince(-1)
+	  m_active(false), m_pendingWorldTransition(false), m_yawReseedPending(false), m_animPlaying(false),
+	  m_animLockDisplay(false), m_lmbForwardEngaged(false), m_playerROI(nullptr), m_mouseLookEnabled(true),
+	  m_window(nullptr), m_camAnimTransformed(false), m_camAnimTime(0), m_hiddenByScene(false),
+	  m_keepingSceneView(false), m_sceneQuietSince(-1)
 {
 }
 
@@ -152,8 +151,13 @@ void Controller::Deactivate()
 		m_orbit.RestoreFirstPersonCamera();
 	}
 
+	if (m_active && NavController()) {
+		m_orbit.ReleaseNavigation(NavController());
+	}
+
 	m_active = false;
 	m_pendingWorldTransition = false;
+	m_yawReseedPending = false;
 	m_keepingSceneView = false;
 	m_lmbForwardEngaged = false;
 	m_animator.StopROISounds();
@@ -205,6 +209,7 @@ void Controller::OnActorEnter(IslePathActor* p_actor)
 	}
 
 	if (m_animator.GetCurrentVehicleType() != VEHICLE_NONE) {
+		m_animator.ResetAnimState();
 		if (IsLargeVehicle(m_animator.GetCurrentVehicleType()) ||
 			m_animator.GetCurrentVehicleType() == VEHICLE_HELICOPTER) {
 			if (m_playerROI) {
@@ -243,6 +248,7 @@ void Controller::OnActorEnter(IslePathActor* p_actor)
 	m_animator.ApplyIdleFrame0(m_playerROI);
 
 	m_orbit.SetupCamera(userActor);
+	m_yawReseedPending = true;
 }
 
 void Controller::OnActorExit(IslePathActor* p_actor)
@@ -343,8 +349,9 @@ void Controller::Tick(float p_deltaTime)
 		return;
 	}
 
-	if (m_pendingWorldTransition) {
+	if (m_pendingWorldTransition || m_yawReseedPending) {
 		m_pendingWorldTransition = false;
+		m_yawReseedPending = false;
 		LegoPathActor* actor = UserActor();
 		if (actor && actor->GetROI()) {
 			m_orbit.InitAbsoluteYaw(actor->GetROI());
@@ -608,6 +615,14 @@ MxBool Controller::HandleFirstPersonForward(
 	float p_deltaTime
 )
 {
+	if (IsMovementBlocked()) {
+		p_nav->m_linearVel = 0.0f;
+		p_nav->m_rotationalVel = 0.0f;
+		p_newPos = p_curPos;
+		p_newDir = p_curDir;
+		return TRUE;
+	}
+
 	float accel = p_nav->m_maxLinearAccel;
 	p_nav->m_linearVel += accel * p_deltaTime;
 	if (p_nav->m_linearVel > p_nav->m_maxLinearVel) {
@@ -621,6 +636,12 @@ MxBool Controller::HandleFirstPersonForward(
 	p_newDir = p_curDir;
 
 	p_nav->m_rotationalVel = 0.0f;
+	if (p_nav->m_targetLinearVel == 0.0f) {
+		p_nav->m_linearAccel = p_nav->m_maxLinearDeccel;
+	}
+	if (p_nav->m_targetRotationalVel == 0.0f) {
+		p_nav->m_rotationalAccel = p_nav->m_maxRotationalDeccel;
+	}
 	return TRUE;
 }
 
@@ -646,6 +667,7 @@ void Controller::ReinitForCharacter(bool p_preserveCamera)
 	}
 
 	int8_t vehicleType = DetectVehicleType(userActor);
+	m_animator.SetCurrentVehicleType(vehicleType);
 
 	if (vehicleType == VEHICLE_HELICOPTER || (vehicleType != VEHICLE_NONE && IsLargeVehicle(vehicleType))) {
 		m_active = false;
@@ -654,7 +676,6 @@ void Controller::ReinitForCharacter(bool p_preserveCamera)
 	}
 
 	PlaceOnBoundaryGround(userActor);
-	m_animator.SetCurrentVehicleType(vehicleType);
 
 	if (vehicleType != VEHICLE_NONE) {
 		if (!m_display.EnsureDisplayROI()) {
@@ -695,7 +716,7 @@ void Controller::ReinitForCharacter(bool p_preserveCamera)
 	m_animator.ApplyIdleFrame0(m_playerROI);
 
 	if (!m_pendingWorldTransition) {
-		if (p_preserveCamera) {
+		if (p_preserveCamera && m_orbit.HasAppliedView()) {
 			m_orbit.ResetSmoothedSpeed();
 			m_orbit.ApplyOrbitCamera();
 		}
@@ -757,7 +778,8 @@ bool Controller::IsDrivingCamera() const
 
 bool Controller::IsMovementBlocked() const
 {
-	return m_animator.IsExtraAnimBlocking() || (m_animPlaying && m_animLockDisplay);
+	return m_animator.IsExtraAnimBlocking() || (m_animPlaying && m_animLockDisplay) ||
+		   TransitionManager()->GetTransitionType() != MxTransitionManager::e_idle;
 }
 
 bool Controller::WantsMouseLook() const
@@ -858,4 +880,18 @@ bool Controller::IsSceneSequenceOver() const
 	PizzaMissionState* pizzaState = (PizzaMissionState*) GameState()->GetState("PizzaMissionState");
 	return act1State->m_state == Act1State::e_pizza && pizzaState &&
 		   pizzaState->m_state == PizzaMissionState::e_delivering;
+}
+
+bool Controller::CanActivate() const
+{
+	if (!GameState() || IsRestrictedArea(GameState()->m_currentArea)) {
+		return false;
+	}
+
+	LegoPathActor* userActor = UserActor();
+	if (!userActor || !userActor->GetROI()) {
+		return false;
+	}
+
+	return !IsLargeVehicle(DetectVehicleType(userActor));
 }
