@@ -6,6 +6,13 @@
 
 typedef D3DVALUE Matrix3x3[3][3];
 
+inline Uint32 WrappedTextureCoordinate(float value)
+{
+	// A 1024-pixel texture exceeds signed 16.16 after only 32 repeats.
+	// Truncate before wrapping. The texture masks only need the low bits.
+	return static_cast<Uint32>(static_cast<Sint64>(value));
+}
+
 inline D3DVECTOR TransformNormal(const D3DVECTOR& v, const Matrix3x3& m)
 {
 	return {

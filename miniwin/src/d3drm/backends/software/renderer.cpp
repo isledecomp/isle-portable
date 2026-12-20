@@ -612,10 +612,10 @@ void Direct3DRMSoftwareRenderer::DrawTriangleProjected(
 				float invBlock = SW_BLOCK_INV[blockLen];
 
 				if (fastTex) {
-					Sint32 uFix = static_cast<Sint32>(u0 * texWFix);
-					Sint32 vFix = static_cast<Sint32>(vv0 * texHFix);
-					Sint32 uStepFix = static_cast<Sint32>((u1 - u0) * invBlock * texWFix);
-					Sint32 vStepFix = static_cast<Sint32>((vv1 - vv0) * invBlock * texHFix);
+					Uint32 uFix = WrappedTextureCoordinate(u0 * texWFix);
+					Uint32 vFix = WrappedTextureCoordinate(vv0 * texHFix);
+					Uint32 uStepFix = WrappedTextureCoordinate((u1 - u0) * invBlock * texWFix);
+					Uint32 vStepFix = WrappedTextureCoordinate((vv1 - vv0) * invBlock * texHFix);
 
 					for (int i = 0; i < blockLen; ++i, ++x) {
 						if (z < *zPtr) {

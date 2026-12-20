@@ -791,13 +791,10 @@ void Direct3DRMPaletteSWRenderer::DrawTriangleProjected(
 				float invBlock = PAL_BLOCK_INV[blockLen];
 
 				if (fastTex) {
-					// 16.16 texel-space coordinates; arithmetic shift + mask
-					// wraps correctly for negative UVs too.  No FPU in the
-					// pixel loop.
-					Sint32 uFix = static_cast<Sint32>(u0 * texWFix);
-					Sint32 vFix = static_cast<Sint32>(v0 * texHFix);
-					Sint32 uStepFix = static_cast<Sint32>((u1 - u0) * invBlock * texWFix);
-					Sint32 vStepFix = static_cast<Sint32>((v1 - v0) * invBlock * texHFix);
+					Uint32 uFix = WrappedTextureCoordinate(u0 * texWFix);
+					Uint32 vFix = WrappedTextureCoordinate(v0 * texHFix);
+					Uint32 uStepFix = WrappedTextureCoordinate((u1 - u0) * invBlock * texWFix);
+					Uint32 vStepFix = WrappedTextureCoordinate((v1 - v0) * invBlock * texHFix);
 
 					if (transparent) {
 						for (int i = 0; i < blockLen; ++i, ++x) {
@@ -928,8 +925,8 @@ void Direct3DRMPaletteSWRenderer::AddTextureDestroyCallback(Uint32 id, IDirect3D
 				SDL_DestroySurface(cacheEntry.cached);
 			}
 			cacheEntry.cached = nullptr;
-			cacheEntry.texture = nullptr;
 		}
+		cacheEntry.texture = nullptr;
 	});
 }
 
@@ -993,29 +990,31 @@ static void RemapSurfacePixels(SDL_Surface* surf, const Uint8* remap)
 	}
 }
 
-// Remap an already-duplicated surface's pixels from its own palette to the
-// given target palette.  Called from BeginFrame so the remap always uses the
-// palette that will be active for this frame's Flip.
-static void RemapSurfaceToTargetPalette(SDL_Surface* surf, SDL_Palette* targetPal)
+static SDL_Surface* PreparePaletteTexture(SDL_Surface* source, SDL_Palette* palette)
 {
-	SDL_Palette* srcPal = SDL_GetSurfacePalette(surf);
-	if (!srcPal || !targetPal || srcPal == targetPal) {
-		return;
+	// The sampler reads one palette index per texel. HD replacements can
+	// contain RGB pixels, which must be converted before sampling.
+	const bool indexed = source->format == SDL_PIXELFORMAT_INDEX8;
+	SDL_Surface* texture =
+		indexed ? SDL_DuplicateSurface(source)
+				: SDL_ConvertSurfaceAndColorspace(source, SDL_PIXELFORMAT_INDEX8, palette, SDL_COLORSPACE_SRGB, 0);
+	if (!texture) {
+		return nullptr;
 	}
-
-	Uint8 remap[256];
-	BuildPaletteRemap(remap, srcPal, targetPal);
-
-	bool wasLocked = (surf->flags & SDL_SURFACE_LOCKED) != 0;
-	if (!wasLocked) {
-		SDL_LockSurface(surf);
+	if (!SDL_LockSurface(texture)) {
+		SDL_DestroySurface(texture);
+		return nullptr;
 	}
-	RemapSurfacePixels(surf, remap);
-	if (!wasLocked) {
-		SDL_UnlockSurface(surf);
+	if (indexed && palette) {
+		SDL_Palette* sourcePalette = SDL_GetSurfacePalette(source);
+		if (sourcePalette && sourcePalette != palette) {
+			Uint8 remap[256];
+			BuildPaletteRemap(remap, sourcePalette, palette);
+			RemapSurfacePixels(texture, remap);
+			SDL_SetSurfacePalette(texture, palette);
+		}
 	}
-
-	SDL_SetSurfacePalette(surf, targetPal);
+	return texture;
 }
 
 Uint32 Direct3DRMPaletteSWRenderer::GetTextureId(IDirect3DRMTexture* iTexture, bool isUI, float scaleX, float scaleY)
@@ -1027,40 +1026,24 @@ Uint32 Direct3DRMPaletteSWRenderer::GetTextureId(IDirect3DRMTexture* iTexture, b
 	for (Uint32 i = 0; i < m_textures.size(); ++i) {
 		auto& texRef = m_textures[i];
 		if (texRef.texture == texture) {
-			if (isUI) {
-				// UI textures: always use the original surface directly.
-				// The game modifies these in-place (e.g. mosaic transition),
-				// so a cached duplicate would be stale.
-				texRef.cached = surface->m_surface;
+			// UI draws use the live surface. Only 3D draws own a converted copy.
+			const bool direct = texRef.cached == surface->m_surface;
+			if (texRef.cached && direct == isUI && (isUI || texRef.version == texture->m_version)) {
+				return i;
 			}
-			else if (texRef.version != texture->m_version || !texRef.cached) {
-				if (texRef.cached) {
-					SDL_DestroySurface(texRef.cached);
-				}
-				// 3D textures: duplicate and remap to the flip palette.
-				texRef.cached = SDL_DuplicateSurface(surface->m_surface);
-				SDL_LockSurface(texRef.cached);
-				if (m_flipPalette) {
-					RemapSurfaceToTargetPalette(texRef.cached, m_flipPalette);
-				}
-				texRef.version = texture->m_version;
+			if (texRef.cached && !direct) {
+				SDL_UnlockSurface(texRef.cached);
+				SDL_DestroySurface(texRef.cached);
 			}
-			return i;
+			texRef.cached = isUI ? surface->m_surface : PreparePaletteTexture(surface->m_surface, m_flipPalette);
+			texRef.version = texture->m_version;
+			return texRef.cached ? i : NO_TEXTURE_ID;
 		}
 	}
 
-	SDL_Surface* converted;
-	if (isUI) {
-		// Use the original surface directly — no duplicate.
-		converted = surface->m_surface;
-	}
-	else {
-		// 3D textures: duplicate and remap to the flip palette.
-		converted = SDL_DuplicateSurface(surface->m_surface);
-		SDL_LockSurface(converted);
-		if (m_flipPalette) {
-			RemapSurfaceToTargetPalette(converted, m_flipPalette);
-		}
+	SDL_Surface* converted = isUI ? surface->m_surface : PreparePaletteTexture(surface->m_surface, m_flipPalette);
+	if (!converted) {
+		return NO_TEXTURE_ID;
 	}
 
 	// Reuse freed slot
