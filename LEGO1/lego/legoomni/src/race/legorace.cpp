@@ -3,6 +3,7 @@
 #include "carrace.h"
 #include "carrace_actions.h"
 #include "dunebuggy.h"
+#include "extensions/kiosk.h"
 #include "isle.h"
 #include "jetrace_actions.h"
 #include "jetski_actions.h"
@@ -319,7 +320,9 @@ void JetskiRace::ReadyWorld()
 
 	VariableTable()->SetVariable("DISTANCE", "0.036");
 
-	InvokeAction(Extra::e_start, *g_jetraceScript, JetraceScript::c_AirHorn_PlayWav, NULL);
+	if (!Extensions::Extension<Extensions::KioskExt>::Call(Extensions::Kiosk::HandleRaceStart).value_or(FALSE)) {
+		InvokeAction(Extra::e_start, *g_jetraceScript, JetraceScript::c_AirHorn_PlayWav, NULL);
+	}
 }
 
 // FUNCTION: LEGO1 0x10016520

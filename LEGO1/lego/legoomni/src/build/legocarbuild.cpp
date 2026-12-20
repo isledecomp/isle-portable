@@ -1251,7 +1251,9 @@ MxLong LegoCarBuild::HandleType0Notification(MxNotificationParam* p_param)
 
 		m_jukeboxPresenter = SoundManager()->FindPresenter(*g_jukeboxScript, jukeboxScript);
 
-		if (m_jukeboxPresenter) {
+		if (m_jukeboxPresenter &&
+			!Extensions::Extension<Extensions::KioskExt>::Call(Extensions::Kiosk::HandleBuildIntro, m_jukeboxPresenter)
+				 .value_or(FALSE)) {
 			BackgroundAudioManager()->SetPendingPresenter(m_jukeboxPresenter, 5, MxPresenter::e_repeating);
 			StartIntroduction();
 		}

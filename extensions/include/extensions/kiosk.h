@@ -11,6 +11,7 @@
 class LegoControlManagerNotificationParam;
 class LegoWorld;
 class MxNotificationParam;
+class MxPresenter;
 
 namespace Extensions
 {
@@ -24,6 +25,8 @@ public:
 	static MxBool HandleCameraTrigger();
 	static MxBool HandleRegistered();
 	static MxBool HandleTickleControl(const char* p_controlName);
+	static MxBool HandleBuildIntro(MxPresenter* p_music);
+	static MxBool HandleRaceStart();
 	static void HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param);
 	static MxBool HandleControl(const LegoControlManagerNotificationParam& p_param);
 	static MxBool HandleROIClick();
@@ -54,6 +57,8 @@ constexpr auto HandleSaveLoad = &KioskExt::HandleSaveLoad;
 constexpr auto HandleCameraTrigger = &KioskExt::HandleCameraTrigger;
 constexpr auto HandleRegistered = &KioskExt::HandleRegistered;
 constexpr auto HandleTickleControl = &KioskExt::HandleTickleControl;
+constexpr auto HandleBuildIntro = &KioskExt::HandleBuildIntro;
+constexpr auto HandleRaceStart = &KioskExt::HandleRaceStart;
 constexpr auto HandleNotifyCurrentEntity = &KioskExt::HandleNotifyCurrentEntity;
 constexpr auto HandleControl = &KioskExt::HandleControl;
 constexpr auto HandleROIClick = &KioskExt::HandleROIClick;
@@ -66,6 +71,8 @@ constexpr decltype(&KioskExt::HandleSaveLoad) HandleSaveLoad = nullptr;
 constexpr decltype(&KioskExt::HandleCameraTrigger) HandleCameraTrigger = nullptr;
 constexpr decltype(&KioskExt::HandleRegistered) HandleRegistered = nullptr;
 constexpr decltype(&KioskExt::HandleTickleControl) HandleTickleControl = nullptr;
+constexpr decltype(&KioskExt::HandleBuildIntro) HandleBuildIntro = nullptr;
+constexpr decltype(&KioskExt::HandleRaceStart) HandleRaceStart = nullptr;
 constexpr decltype(&KioskExt::HandleNotifyCurrentEntity) HandleNotifyCurrentEntity = nullptr;
 constexpr decltype(&KioskExt::HandleControl) HandleControl = nullptr;
 constexpr decltype(&KioskExt::HandleROIClick) HandleROIClick = nullptr;

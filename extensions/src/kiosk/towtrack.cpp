@@ -30,10 +30,9 @@ void TowTrackStep(Uint64 p_now)
 		SetStep(1, p_now);
 		break;
 	case 1:
-		if (Settled(
-				DrivingMissionVehicle(Act1State::e_towtrack, "TowTrack") && mission &&
-					mission->m_state == TowTrackMissionState::e_started,
-				p_now
+		if (ReadyToShow(
+				IsleReady() && GetAct1State()->GetState() == Act1State::e_towtrack && mission &&
+				mission->m_state == TowTrackMissionState::e_started
 			)) {
 			Playing("findCar", p_now);
 			SetStep(2, p_now);

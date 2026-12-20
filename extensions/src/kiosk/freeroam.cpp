@@ -20,18 +20,23 @@ void FreeRoamStep(Uint64 p_now)
 	case 0:
 		BeginSetup();
 		if (KioskExt::PickInfocenterDestination(LegoActor::e_pepper, LegoGameState::e_pizzeriaExterior)) {
-			Playing("welcome", p_now);
 			SetStep(1, p_now);
 		}
 		break;
 	case 1:
+		if (ReadyToShow(WorldReady("Infocenter"))) {
+			Playing("welcome", p_now);
+			SetStep(2, p_now);
+		}
+		break;
+	case 2:
 		if (Settled(
 				IsleReady() && !InputManager()->IsInputProcessingDisabled() &&
 					UserActor()->GetActorState() != LegoPathActor::c_disabled,
 				p_now
 			)) {
 			Playing("explore", p_now);
-			SetStep(2, p_now);
+			SetStep(3, p_now);
 		}
 		break;
 	}
