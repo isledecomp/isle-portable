@@ -222,6 +222,7 @@ struct DirectSoundImpl : public IDirectSound {
 
 	ma_engine* GetEngine();
 	void SetChannels(ma_uint32 channels);
+	void SetVolume(float volume);
 	void Set3D(bool enabled) { m_3d = enabled; }
 	bool Is3D() const { return m_3d; }
 	void Register(DirectSoundBufferImpl* buffer);
@@ -245,6 +246,7 @@ private:
 	ma_engine m_engine;
 	bool m_engineInit;
 	ma_uint32 m_channels;
+	float m_volume;
 	float m_speedOfSound;
 	bool m_3d;
 	SDL_AudioStream* m_stream;

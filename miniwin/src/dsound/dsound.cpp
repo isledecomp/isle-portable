@@ -78,8 +78,8 @@ HRESULT DirectSoundCreate(LPGUID pcGuidDevice, LPDIRECTSOUND* ppDS, LPUNKNOWN pU
 // --- DirectSoundImpl ---
 
 DirectSoundImpl::DirectSoundImpl()
-	: m_listenerDirty(false), m_engineInit(false), m_channels(2), m_speedOfSound(343.3f), m_3d(false), m_stream(NULL),
-	  m_pumpTimer(0), m_pumpTicks(0), m_pumpRemainder(0)
+	: m_listenerDirty(false), m_engineInit(false), m_channels(2), m_volume(1.0f), m_speedOfSound(343.3f), m_3d(false),
+	  m_stream(NULL), m_pumpTimer(0), m_pumpTicks(0), m_pumpRemainder(0)
 {
 	m_mutex = SDL_CreateMutex();
 
@@ -180,6 +180,7 @@ ma_engine* DirectSoundImpl::GetEngine()
 	}
 
 	m_engineInit = true;
+	ma_engine_set_volume(&m_engine, m_volume);
 	m_speedOfSound = ma_spatializer_listener_get_speed_of_sound(&m_engine.listeners[0]);
 	ApplyListener();
 
@@ -211,6 +212,14 @@ void DirectSoundImpl::SetChannels(ma_uint32 channels)
 {
 	if (!m_engineInit && (channels == 1 || channels == 2)) {
 		m_channels = channels;
+	}
+}
+
+void DirectSoundImpl::SetVolume(float volume)
+{
+	m_volume = volume;
+	if (m_engineInit) {
+		ma_engine_set_volume(&m_engine, m_volume);
 	}
 }
 
@@ -415,6 +424,12 @@ HRESULT DirectSoundPrimaryBufferImpl::SetFormat(LPCWAVEFORMATEX pcfxFormat)
 
 HRESULT DirectSoundPrimaryBufferImpl::SetVolume(LONG lVolume)
 {
+	if (!(m_flags & DSBCAPS_CTRLVOLUME)) {
+		return DSERR_CONTROLUNAVAIL;
+	}
+
+	MixerLock lock(m_ds->m_mutex);
+	m_ds->SetVolume(VolumeToLinear(lVolume));
 	return DS_OK;
 }
 

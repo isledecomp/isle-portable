@@ -5,6 +5,7 @@
 #include "actions/isle_actions.h"
 #include "actions/jetrace_actions.h"
 #include "actions/jetski_actions.h"
+#include "actions/jukebox_actions.h"
 #include "extensions/kiosk/scenarios.h"
 #include "extensions/kiosk/session.h"
 #include "infocenter.h"
@@ -12,6 +13,7 @@
 #include "legocontrolmanager.h"
 #include "legoinputmanager.h"
 #include "legomain.h"
+#include "legosoundmanager.h"
 #include "legoworld.h"
 #include "misc.h"
 #include "mxactionnotificationparam.h"
@@ -52,6 +54,8 @@ const Uint64 c_settleTime = 750;
 const Uint64 c_setupTimeout = 60000;
 const Uint64 c_quitDelay = 1500;
 const Uint64 c_idleWarning = 10000;
+const MxS32 c_maxSeconds = 86400;
+const MxS32 c_maxLaps = 9;
 
 const Scenario* g_scenario = NULL;
 Phase g_phase = e_booting;
@@ -124,6 +128,10 @@ MxBool IsAllowedKey(SDL_Keycode p_key)
 	case SDLK_A:
 	case SDLK_S:
 	case SDLK_D:
+	case SDLK_KP_8:
+	case SDLK_KP_2:
+	case SDLK_KP_4:
+	case SDLK_KP_6:
 	case SDLK_SPACE:
 		return TRUE;
 	default:
@@ -153,7 +161,11 @@ MxBool InputHeld()
 			SDL_SCANCODE_W,
 			SDL_SCANCODE_A,
 			SDL_SCANCODE_S,
-			SDL_SCANCODE_D
+			SDL_SCANCODE_D,
+			SDL_SCANCODE_KP_8,
+			SDL_SCANCODE_KP_2,
+			SDL_SCANCODE_KP_4,
+			SDL_SCANCODE_KP_6
 		};
 
 		for (SDL_Scancode scancode : held) {
@@ -189,6 +201,25 @@ void TrackIdle(Uint64 p_now)
 			(unsigned long long) ((g_idleTimeout - (p_now - g_lastActivity) + 999) / 1000)
 		);
 		Emit("idleWarning", extra);
+	}
+}
+
+void SetMixVolume(LONG p_volume)
+{
+	LPDIRECTSOUND directSound = SoundManager()->GetDirectSound();
+	if (!directSound) {
+		return;
+	}
+
+	DSBUFFERDESC desc;
+	SDL_zero(desc);
+	desc.dwSize = sizeof(desc);
+	desc.dwFlags = DSBCAPS_PRIMARYBUFFER | DSBCAPS_CTRLVOLUME;
+
+	LPDIRECTSOUNDBUFFER primary;
+	if (directSound->CreateSoundBuffer(&desc, &primary, NULL) == DS_OK) {
+		primary->SetVolume(p_volume);
+		primary->Release();
 	}
 }
 } // namespace
@@ -264,8 +295,8 @@ void BeginFinale(const char* p_phase, Uint64 p_now, Uint64 p_timeout)
 	g_finaleStart = p_now;
 	g_finaleTimeout = p_timeout;
 
-	char extra[64];
-	SDL_snprintf(extra, sizeof(extra), "\"phase\":\"%s\"", p_phase);
+	char extra[96];
+	SDL_snprintf(extra, sizeof(extra), "\"phase\":\"%s\",\"finale\":true", p_phase);
 	Emit("phase", extra);
 }
 
@@ -307,6 +338,10 @@ void End(const char* p_reason, const char* p_result)
 			BackgroundAudioManager()->Stop();
 		}
 
+		if (SoundManager()) {
+			SetMixVolume(DSBVOLUME_MIN);
+		}
+
 		Lego()->Pause();
 	}
 }
@@ -332,14 +367,20 @@ void KioskExt::Initialize()
 	}
 
 	const char* timeLimit = GetOption("kiosk:time limit");
+	if (timeLimit && !IsValidNumber("time limit", timeLimit, 0, c_maxSeconds)) {
+		timeLimit = NULL;
+	}
 	g_timeLimit = (Uint64) (timeLimit ? SDL_atoi(timeLimit) : g_scenario->timeLimit) * 1000;
 
 	const char* idleTimeout = GetOption("kiosk:idle timeout");
-	if (idleTimeout) {
+	if (idleTimeout && IsValidNumber("idle timeout", idleTimeout, 0, c_maxSeconds)) {
 		g_idleTimeout = (Uint64) SDL_atoi(idleTimeout) * 1000;
 	}
 
 	const char* laps = GetOption("kiosk:laps");
+	if (laps && !IsValidNumber("laps", laps, 1, c_maxLaps)) {
+		laps = NULL;
+	}
 	g_laps = laps ? SDL_atoi(laps) : g_scenario->laps;
 	if (g_laps > 0) {
 		g_lapsCount = g_laps;
@@ -414,6 +455,12 @@ MxBool KioskExt::HandleCameraTrigger()
 MxBool KioskExt::HandleRegistered()
 {
 	return g_phase == e_setup || g_phase == e_playing;
+}
+
+MxBool KioskExt::HandleTickleControl(const char* p_controlName)
+{
+	return (g_phase == e_setup || g_phase == e_playing) && !g_scenario->allowsExits &&
+		   !SDL_strcasecmp(p_controlName, "Exit_Ctl");
 }
 
 void KioskExt::HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param)
@@ -508,6 +555,7 @@ MxBool KioskExt::FilterSDLEvent(SDL_Event* p_event)
 
 	MxBool input = TRUE;
 	MxBool block = FALSE;
+	MxBool activity = TRUE;
 
 	switch (p_event->type) {
 	case SDL_EVENT_WINDOW_FOCUS_GAINED:
@@ -516,9 +564,20 @@ MxBool KioskExt::FilterSDLEvent(SDL_Event* p_event)
 	case SDL_EVENT_KEY_DOWN:
 	case SDL_EVENT_KEY_UP:
 		block = !IsAllowedKey(p_event->key.key);
+#ifndef __EMSCRIPTEN__
+		if (g_phase == e_waitingForStart && p_event->type == SDL_EVENT_KEY_DOWN &&
+			(p_event->key.key == SDLK_RETURN || p_event->key.key == SDLK_KP_ENTER || p_event->key.key == SDLK_SPACE)) {
+			KioskExt::RequestStart();
+		}
+#endif
 		break;
 	case SDL_EVENT_FINGER_DOWN:
 		g_fingersDown++;
+#ifndef __EMSCRIPTEN__
+		if (g_phase == e_waitingForStart) {
+			KioskExt::RequestStart();
+		}
+#endif
 		break;
 	case SDL_EVENT_FINGER_UP:
 	case SDL_EVENT_FINGER_CANCELED:
@@ -539,7 +598,9 @@ MxBool KioskExt::FilterSDLEvent(SDL_Event* p_event)
 		break;
 	case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
 		MxU32 bit = 1u << p_event->gaxis.axis;
-		if (p_event->gaxis.value < -8000 || p_event->gaxis.value > 8000) {
+		MxBool outside = p_event->gaxis.value < -8000 || p_event->gaxis.value > 8000;
+		activity = outside || (g_gamepadAxes & bit);
+		if (outside) {
 			g_gamepadAxes |= bit;
 		}
 		else {
@@ -547,8 +608,14 @@ MxBool KioskExt::FilterSDLEvent(SDL_Event* p_event)
 		}
 		break;
 	}
-	case SDL_EVENT_MOUSE_MOTION:
 	case SDL_EVENT_MOUSE_BUTTON_DOWN:
+#ifndef __EMSCRIPTEN__
+		if (g_phase == e_waitingForStart) {
+			KioskExt::RequestStart();
+		}
+#endif
+		break;
+	case SDL_EVENT_MOUSE_MOTION:
 	case SDL_EVENT_MOUSE_BUTTON_UP:
 	case SDL_EVENT_MOUSE_WHEEL:
 	case SDL_EVENT_FINGER_MOTION:
@@ -562,12 +629,11 @@ MxBool KioskExt::FilterSDLEvent(SDL_Event* p_event)
 		return FALSE;
 	}
 
-	if (g_phase == e_playing && !block) {
+	if (g_phase == e_playing && activity) {
 		g_lastActivity = SDL_GetTicks();
-		return FALSE;
 	}
 
-	return TRUE;
+	return g_phase != e_playing || block;
 }
 
 bool KioskExt::IsKnownScenario(const char* p_id)
@@ -619,7 +685,7 @@ MxBool KioskExt::HandleControl(const LegoControlManagerNotificationParam& p_para
 	MxBool lockExits = !g_scenario->allowsExits;
 	MxBool block = FALSE;
 	if (is(g_jetraceScript)) {
-		block = id == JetraceScript::c_JetskiArms_Ctl || id == JetraceScript::c_JetskiInfo_Ctl;
+		block = (lockExits && id == JetraceScript::c_JetskiArms_Ctl) || id == JetraceScript::c_JetskiInfo_Ctl;
 	}
 	else if (is(g_isleScript)) {
 		switch (id) {
@@ -691,10 +757,28 @@ MxBool KioskExt::PickInfocenterDestination(MxU8 p_actorId, LegoGameState::Area p
 	infocenter->m_destLocation = p_destination;
 	infocenter->m_state->m_step = InfocenterState::e_selectedCharacterAndDestination;
 	GameState()->SetActorId(p_actorId);
-	InputManager()->DisableInputProcessing();
-	InputManager()->SetSpaceKeyEnabled(TRUE);
+	Disable(FALSE, LegoOmni::c_disableInput | LegoOmni::c_disable3d | LegoOmni::c_clearScreen);
 	PlayMusic(JukeboxScript::c_InformationCenter_Music);
 	infocenter->PlayAction(dialogue);
-	Disable(FALSE, LegoOmni::c_disableInput | LegoOmni::c_disable3d | LegoOmni::c_clearScreen);
+	InputManager()->DisableInputProcessing();
+	InputManager()->SetSpaceKeyEnabled(TRUE);
+	return TRUE;
+}
+
+MxBool KioskExt::IsValidNumber(const char* p_name, const char* p_value, MxS32 p_min, MxS32 p_max)
+{
+	char* end = NULL;
+	long value = p_value && *p_value ? SDL_strtol(p_value, &end, 10) : -1;
+	if (!end || *end != '\0' || value < p_min || value > p_max) {
+		SDL_Log(
+			"[Kiosk] Invalid value for %s: '%s' (expected a whole number from %d to %d)",
+			p_name,
+			p_value ? p_value : "",
+			(int) p_min,
+			(int) p_max
+		);
+		return FALSE;
+	}
+
 	return TRUE;
 }

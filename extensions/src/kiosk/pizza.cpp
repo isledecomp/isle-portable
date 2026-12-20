@@ -80,7 +80,11 @@ void PizzaStep(Uint64 p_now)
 		if (!mission || mission->m_state == PizzaMissionState::e_none) {
 			End("failed", "{\"delivered\":false}");
 		}
-		else if (mission->m_state >= PizzaMissionState::e_delivering) {
+		else if (
+			mission->m_state > PizzaMissionState::e_delivering ||
+			(mission->m_state == PizzaMissionState::e_delivering &&
+			 DrivingMissionVehicle(Act1State::e_pizza, "SkateBoard"))
+		) {
 			Playing("delivery", p_now);
 			SetStep(6, p_now);
 		}

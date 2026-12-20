@@ -420,7 +420,12 @@ MxResult IsleApp::SetupWindow()
 	MxTransitionManager::configureMxTransitionManager(m_transitionType);
 	RealtimeView::SetUserMaxLOD(m_maxLod);
 	if (LegoOmni::GetInstance()) {
-		if (LegoOmni::GetInstance()->GetVideoManager() && m_drawCursor) {
+		if (
+			LegoOmni::GetInstance()->GetVideoManager()
+#ifdef EXTENSIONS
+			&& (m_drawCursor || g_kioskOptions.empty())
+#endif
+		) {
 			LegoOmni::GetInstance()->GetVideoManager()->SetCursorBitmap(m_cursorCurrentBitmap);
 		}
 		MxDirect3D* d3d = LegoOmni::GetInstance()->GetVideoManager()->GetDirect3D();
