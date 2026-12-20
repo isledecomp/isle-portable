@@ -98,6 +98,8 @@ public:
 	// Vehicle ride animation
 	void BuildRideAnimation(int8_t p_vehicleType, LegoROI* p_playerROI);
 	void ClearRideAnimation();
+	void ReleaseRideAnimation();
+	void RebindRideAnimation(LegoROI* p_playerROI);
 	int8_t GetCurrentVehicleType() const { return m_currentVehicleType; }
 	void SetCurrentVehicleType(int8_t p_currentVehicleType) { m_currentVehicleType = p_currentVehicleType; }
 	bool IsInVehicle() const { return m_currentVehicleType != VEHICLE_NONE; }

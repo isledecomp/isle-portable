@@ -220,7 +220,7 @@ private:
 	std::string BuildCompletionJson(uint16_t p_animIndex, uint64_t p_eventId);
 
 	void TickAnimation();
-	void StopScenePlayback(uint16_t p_animIndex, bool p_unlockRemotes);
+	void StopScenePlayback(uint16_t p_animIndex);
 	void StopAllPlayback();
 	void NotifyAnimationsROIDestroyed(RemotePlayer* p_player);
 	void UnlockRemotesForAnim(uint16_t p_animIndex);

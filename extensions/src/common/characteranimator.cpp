@@ -475,3 +475,44 @@ void CharacterAnimator::ApplyIdleFrame0(LegoROI* p_roi)
 	MxMatrix transform(p_roi->GetLocal2World());
 	AnimUtils::ApplyTree(m_idleAnimCache->anim, transform, (LegoTime) 0.0f, m_idleAnimCache->roiMap);
 }
+
+void CharacterAnimator::ReleaseRideAnimation()
+{
+	m_ridePropGroup.anim = nullptr;
+	delete[] m_ridePropGroup.roiMap;
+	m_ridePropGroup.roiMap = nullptr;
+	m_ridePropGroup.roiMapSize = 0;
+}
+
+void CharacterAnimator::RebindRideAnimation(LegoROI* p_playerROI)
+{
+	if (m_ridePropGroup.anim || m_ridePropGroup.propCount == 0 || m_currentVehicleType < 0 ||
+		m_currentVehicleType >= VEHICLE_COUNT) {
+		return;
+	}
+
+	const char* rideAnimName = g_rideAnimNames[m_currentVehicleType];
+	LegoWorld* world = CurrentWorld();
+	if (!rideAnimName || !world) {
+		return;
+	}
+
+	MxCore* presenter = world->Find("LegoAnimPresenter", rideAnimName);
+	if (!presenter) {
+		return;
+	}
+
+	m_ridePropGroup.anim = static_cast<LegoAnimPresenter*>(presenter)->GetAnimation();
+	if (!m_ridePropGroup.anim) {
+		return;
+	}
+
+	AnimUtils::BuildROIMap(
+		m_ridePropGroup.anim,
+		p_playerROI,
+		m_ridePropGroup.propROIs,
+		m_ridePropGroup.propCount,
+		m_ridePropGroup.roiMap,
+		m_ridePropGroup.roiMapSize
+	);
+}

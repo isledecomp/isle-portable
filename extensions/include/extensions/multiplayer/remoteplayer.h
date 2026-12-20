@@ -35,6 +35,8 @@ public:
 	void UpdateFromNetwork(const PlayerStateMsg& p_msg);
 	void Tick(float p_deltaTime);
 	void ReAddToScene();
+	void ReleaseWorldAnimations();
+	void RefreshWorldAnimations();
 
 	uint32_t GetPeerId() const { return m_peerId; }
 	const char* GetUniqueName() const { return m_uniqueName; }
@@ -127,6 +129,7 @@ private:
 	Extensions::Common::CustomizeState m_customizeState;
 	bool m_allowRemoteCustomize;
 	uint16_t m_lockedForAnimIndex;
+	bool m_worldAnimsReleased;
 };
 
 } // namespace Multiplayer
