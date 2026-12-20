@@ -7,6 +7,23 @@ to GitHub Pages from `master` by `.github/workflows/pages.yml` (the workflow
 enables Pages on first run; the site is served from the repository's Pages URL
 with all asset paths relative, so it works under any sub-path).
 
+## Using the guide
+
+The Welcome text, including both occurrences of “the LEGO Island”, matches
+the English 1.0 installer. The platform picker adapts its directory prompt.
+The Ready and Completed dialogs retain the original headings and instructions
+where applicable. Keep that wording when updating the platform steps.
+
+On Windows, macOS, Linux and Nintendo 3DS, following a download link selects
+the matching instructions. The Build list also works for an existing download.
+Back and Next keep the selection. Start Over or a change of platform resets it.
+Use **Copy** to copy a path or command. If clipboard access is unavailable,
+the guide selects the text for manual copying.
+
+The percentage counts required steps the player has advanced past. It starts
+at zero and stays at 100% through any optional steps. Finish skips the remaining
+optional steps. Next continues through them.
+
 ## Assets
 
 * `background.png`, `welcome.png`, `select.png`, `ready.png`, `complete.png` are
@@ -36,27 +53,31 @@ Useful URL parameters while editing:
 * `#windows`, `#switch`, ... preselects a platform, so a platform-specific link
   can be shared. The wizard never writes to the URL itself.
 * `?page=welcome|select|ready|install|complete&step=N` jumps to a page.
+  Steps are zero-based. For example, `?page=install&step=5#xbox` opens the
+  Xbox settings path. Check it in portrait WebKit when changing line wrapping.
 * `?help=1` opens the help box, `?exit=1` the exit confirmation.
 * `?vw=412&vh=915&dpr=2.625` pretends the viewport has that size and pixel
   density (headless Chrome cannot go below 500px wide), which is how the
-  portrait phone layout is tested. `?keytest=1` and `?dragtest=1` exercise the
-  keyboard mnemonics and window dragging with synthetic events and print the
-  result in a `<pre>`.
+  portrait phone layout is tested.
+* `?keytest=1` exercises keyboard navigation, focus recovery, build selection
+  and Finish. It prevents the test download. `?dragtest=1` tests window dragging.
+  Both print their results in a `<pre>`.
+* `?check=1` renders every platform and build in both layouts. Inspect
+  `<pre id="check">` for overflow, clipping, short last lines or unexpected
+  progress values. `SCROLL` is expected for the taller phone list.
 
-Layout notes: the 640×480 scene is scaled by whole device pixels whenever the
-dialogs fit (cropping only the background margins) so the bitmap font stays
-crisp; phones in portrait get a narrower single-column variant of the same
-dialogs (`#stage.portrait`) filled to the screen width. Text areas must not
-use `overflow` clipping: under a fractional `zoom` Chrome rounds the clip
+The 640×480 scene favors whole device pixels for crisp text and scales
+continuously near the next whole size. Narrow screens use a single column
+(`#stage.portrait`). Text areas must not use `overflow` clipping.
+Under a fractional `zoom` Chrome rounds the clip
 edge and the first glyph column differently and cuts the column off. Any box
 that does clip must keep 2px between its edge and its text; `?check=1`
-reports violations as `CLIPRISK`. Windows are draggable
-by their title bar; underlined letters work as Windows-style mnemonics, Esc is
-Cancel, Enter is the default button, F1 is help.
-* `?check=1` renders every page of every platform and appends a report
-  (`<pre id="check">`) of any text that would overflow its box or leave a
-  lone short word on its last line. Run it in a fresh (incognito) headless
-  browser so a cached copy of the page is not measured.
+reports violations as `CLIPRISK`. Drag a window by its title bar. The platform
+list takes focus when it opens. Arrow keys and typing a letter select an item.
+Use Alt with an underlined letter for button shortcuts while the list is
+focused. Esc cancels, Enter activates the focused control and F1 opens Help.
 
-All platform instructions live in the `PLATFORMS` array in `index.html`.
-Download links point at the `continuous` release, so they never go stale.
+Platform instructions live in `PLATFORMS` in `index.html`. A step can be an
+object or a function of the selected build. Use `path` for a copyable path,
+`detail` for other subtitles and `command()` for copyable shell commands.
+Keep optional steps at the end. Download links target the `continuous` release.
