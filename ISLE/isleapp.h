@@ -16,7 +16,6 @@
 #else
 #include <windows.h>
 #endif
-#include "miniwin/miniwindevice.h"
 
 // SIZE 0x8c
 class IsleApp {
@@ -44,8 +43,6 @@ public:
 	bool Tick();
 	void SetupCursor(Cursor p_cursor);
 
-	static MxU8 MapMouseButtonFlagsToModifier(SDL_MouseButtonFlags p_flags);
-
 	HWND GetWindowHandle() { return m_windowHandle; }
 	MxLong GetFrameDelta() { return m_frameDelta; }
 	MxS32 GetFullScreen() { return m_fullScreen; }
@@ -54,6 +51,7 @@ public:
 	SDL_Cursor* GetCursorNo() { return m_cursorNo; }
 	MxS32 GetDrawCursor() { return m_drawCursor; }
 	MxS32 GetGameStarted() { return m_gameStarted; }
+	const CursorBitmap* GetCursorCurrentBitmap() { return m_cursorCurrentBitmap; }
 	MxFloat GetCursorSensitivity() { return m_cursorSensitivity; }
 	LegoInputDevices::TouchScheme GetTouchScheme() { return m_touchScheme; }
 	MxBool GetHaptic() { return m_haptic; }
@@ -66,10 +64,10 @@ public:
 	SDL_AppResult ParseArguments(int argc, char** argv);
 	MxResult VerifyFilesystem();
 	void DetectGameVersion();
-	void MoveVirtualMouseViaJoystick();
-	void DetectDoubleTap(const SDL_TouchFingerEvent& p_event);
 
 private:
+	struct Config;
+
 	char* m_hdPath;              // 0x00
 	char* m_cdPath;              // 0x04
 	char* m_deviceId;            // 0x08
@@ -125,8 +123,12 @@ private:
 };
 
 extern IsleApp* g_isle;
+extern unsigned char g_mousedown;
+extern unsigned char g_mousemoved;
 extern MxS32 g_closed;
-
-extern IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice();
+extern int g_targetWidth;
+extern int g_targetHeight;
+extern SDL_Window* window;
+extern char g_startupError[1024];
 
 #endif // ISLEAPP_H

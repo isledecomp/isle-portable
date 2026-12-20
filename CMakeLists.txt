@@ -745,7 +745,9 @@ if (ISLE_BUILD_APP)
   add_executable(isle WIN32
     ISLE/res/isle.rc
     ISLE/isleapp.cpp
+    ISLE/isleconfig.cpp
     ISLE/islefiles.cpp
+    ISLE/isleinput.cpp
     ${CMAKE_SOURCE_DIR}/ISLE/res/arrow_bmp.h
     ${CMAKE_SOURCE_DIR}/ISLE/res/busy_bmp.h
     ${CMAKE_SOURCE_DIR}/ISLE/res/no_bmp.h
