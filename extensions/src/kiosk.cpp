@@ -724,6 +724,21 @@ MxBool KioskExt::HandleControl(const LegoControlManagerNotificationParam& p_para
 	return block;
 }
 
+MxBool KioskExt::HandleROIClick()
+{
+	if (!g_scenario || g_scenario->allowsExits) {
+		return FALSE;
+	}
+
+	LegoWorld* world = CurrentWorld();
+	if (world && world->IsA("LegoCarBuild")) {
+		return FALSE;
+	}
+
+	SDL_Log("[Kiosk] Blocked a click in the world");
+	return TRUE;
+}
+
 MxBool KioskExt::PickInfocenterDestination(MxU8 p_actorId, LegoGameState::Area p_destination)
 {
 	LegoWorld* world = CurrentWorld();

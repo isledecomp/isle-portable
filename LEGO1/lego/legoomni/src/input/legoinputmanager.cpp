@@ -1,5 +1,6 @@
 #include "legoinputmanager.h"
 
+#include "extensions/kiosk.h"
 #include "extensions/multiplayer.h"
 #include "extensions/thirdpersoncamera.h"
 #include "legocameracontroller.h"
@@ -487,6 +488,10 @@ MxBool LegoInputManager::ProcessOneEvent(LegoEventNotificationParam& p_param)
 					if (roi && roi->GetVisibility() == TRUE) {
 						for (OrientableROI* parent = roi->GetParentROI(); parent; parent = parent->GetParentROI()) {
 							roi = (LegoROI*) parent;
+						}
+
+						if (Extension<KioskExt>::Call(Kiosk::HandleROIClick).value_or(FALSE)) {
+							return TRUE;
 						}
 
 						LegoEntity* entity = roi->GetEntity();
