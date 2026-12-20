@@ -39,6 +39,7 @@ Uint64 g_buildTime = 90000;
 Uint64 g_buildStart = 0;
 Uint64 g_lastAssist = 0;
 MxS32 g_racePlace = 0;
+MxBool g_leavingBuild = FALSE;
 
 MxBool HasIsleJetski()
 {
@@ -53,7 +54,7 @@ void StartJetskiRace()
 	GetIsle()->SetDestLocation(LegoGameState::e_jetrace);
 	VideoManager()->SetRender3D(FALSE);
 	AnimationManager()->StopAnimations(FALSE);
-	TransitionManager()->StartTransition(MxTransitionManager::e_mosaic, 50, FALSE, FALSE);
+	TransitionManager()->StartTransition(MxTransitionManager::e_noAnimation, 50, FALSE, FALSE);
 }
 
 void StartJetskiBuild()
@@ -169,6 +170,7 @@ void JetskiBuildRaceStep(Uint64 p_now)
 		}
 
 		BeginSetup();
+		g_leavingBuild = FALSE;
 		LeaveInfocenter(LegoGameState::e_jetskibuildExited);
 		SetStep(1, p_now);
 		break;
@@ -190,13 +192,21 @@ void JetskiBuildRaceStep(Uint64 p_now)
 		AssistBuild(p_now);
 		FinishVersion10Build();
 
+		if (!g_leavingBuild && !TransitionIdle() && CurrentWorld() && CurrentWorld()->IsA("LegoCarBuild")) {
+			g_leavingBuild = TRUE;
+			Playing("toRace", p_now);
+		}
+
 		if (Settled(IsleReady(), p_now)) {
 			if (!HasIsleJetski()) {
 				End("left", "{\"built\":false}");
 				break;
 			}
 
-			Playing("toRace", p_now);
+			if (!g_leavingBuild) {
+				g_leavingBuild = TRUE;
+				Playing("toRace", p_now);
+			}
 			StartJetskiRace();
 			SetStep(c_raceWaitWorld, p_now);
 		}
