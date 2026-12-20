@@ -265,7 +265,8 @@ void MxVideoPresenter::PutFrame()
 				rect.GetLeft(),
 				rect.GetTop(),
 				m_frameBitmap->GetBmiWidth(),
-				m_frameBitmap->GetBmiHeightAbs()
+				m_frameBitmap->GetBmiHeightAbs(),
+				TRUE
 			);
 		}
 	}
@@ -291,7 +292,7 @@ void MxVideoPresenter::PutFrame()
 				}
 			}
 			else {
-				displaySurface->VTable0x30(m_frameBitmap, 0, 0, GetX(), GetY(), GetWidth(), GetHeight());
+				displaySurface->VTable0x30(m_frameBitmap, 0, 0, GetX(), GetY(), GetWidth(), GetHeight(), FALSE);
 			}
 		}
 		else if (m_surface) {

@@ -13,6 +13,9 @@
 #include "mxvideopresenter.h"
 
 #include <SDL3/SDL_stdinc.h>
+#ifndef MINIWIN
+#include <initguid.h>
+#endif
 #include <miniwin/miniwind3d.h>
 #include <vector>
 
@@ -672,6 +675,7 @@ void MxTransitionManager::SetupCopyRect(LPDDSURFACEDESC p_ddsc)
 
 	// Setup display surface
 	if ((m_waitIndicator->GetAction()->GetFlags() & MxDSAction::c_bit5) != 0) {
+		MxBool und = FALSE;
 		VideoManager()->GetDisplaySurface()->VTable0x2c(
 			p_ddsc,
 			m_waitIndicator->GetBitmap(),
@@ -680,7 +684,8 @@ void MxTransitionManager::SetupCopyRect(LPDDSURFACEDESC p_ddsc)
 			m_waitIndicator->GetX(),
 			m_waitIndicator->GetY(),
 			m_waitIndicator->GetWidth(),
-			m_waitIndicator->GetHeight()
+			m_waitIndicator->GetHeight(),
+			und
 		);
 	}
 	else {

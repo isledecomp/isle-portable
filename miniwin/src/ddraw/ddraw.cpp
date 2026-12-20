@@ -6,6 +6,7 @@
 #include "dummysurface_impl.h"
 #include "miniwin.h"
 #include "miniwin/d3d.h"
+#include "miniwin/miniwindevice.h"
 
 #include <SDL3/SDL.h>
 #include <assert.h>
@@ -140,38 +141,21 @@ HRESULT DirectDrawImpl::EnumDisplayModes(
 	LPDDENUMMODESCALLBACK lpEnumModesCallback
 )
 {
-	SDL_DisplayID displayID = SDL_GetPrimaryDisplay();
-	if (!displayID) {
-		return DDERR_GENERIC;
-	}
+	const SDL_PixelFormat formats[] = {SDL_PIXELFORMAT_INDEX8, SDL_PIXELFORMAT_RGB565, SDL_PIXELFORMAT_XRGB8888};
 
-	int count_modes;
-	SDL_DisplayMode** modes = SDL_GetFullscreenDisplayModes(displayID, &count_modes);
-	if (!modes) {
-		return DDERR_GENERIC;
-	}
-
-	SDL_PixelFormat format;
-	HRESULT status = S_OK;
-
-	for (int i = 0; i < count_modes; i++) {
-#ifdef MINIWIN_PIXELFORMAT
-		format = MINIWIN_PIXELFORMAT;
-#else
-		format = modes[i]->format;
-#endif
-
+	for (SDL_PixelFormat format : formats) {
 		const SDL_PixelFormatDetails* details = SDL_GetPixelFormatDetails(format);
 		if (!details) {
 			continue;
 		}
+
 		DDSURFACEDESC ddsd = {};
 		ddsd.dwSize = sizeof(DDSURFACEDESC);
-		ddsd.dwFlags = DDSD_WIDTH | DDSD_HEIGHT;
-		ddsd.dwWidth = modes[i]->w;
-		ddsd.dwHeight = modes[i]->h;
+		ddsd.dwFlags = DDSD_WIDTH | DDSD_HEIGHT | DDSD_PIXELFORMAT;
+		ddsd.dwWidth = 640;
+		ddsd.dwHeight = 480;
 		ddsd.ddpfPixelFormat.dwSize = sizeof(DDPIXELFORMAT);
-		ddsd.ddpfPixelFormat.dwFlags = DDPF_RGB | DDPF_ALPHAPIXELS;
+		ddsd.ddpfPixelFormat.dwFlags = DDPF_RGB;
 		ddsd.ddpfPixelFormat.dwRGBBitCount = details->bits_per_pixel;
 		if (details->bits_per_pixel == 8) {
 			ddsd.ddpfPixelFormat.dwFlags |= DDPF_PALETTEINDEXED8;
@@ -179,15 +163,13 @@ HRESULT DirectDrawImpl::EnumDisplayModes(
 		ddsd.ddpfPixelFormat.dwRBitMask = details->Rmask;
 		ddsd.ddpfPixelFormat.dwGBitMask = details->Gmask;
 		ddsd.ddpfPixelFormat.dwBBitMask = details->Bmask;
-		ddsd.ddpfPixelFormat.dwRGBAlphaBitMask = details->Amask;
 
-		if (!lpEnumModesCallback(&ddsd, lpContext)) {
-			status = DDERR_GENERIC;
+		if (lpEnumModesCallback(&ddsd, lpContext) != DDENUMRET_OK) {
+			break;
 		}
 	}
-	SDL_free(modes);
 
-	return status;
+	return DD_OK;
 }
 
 HRESULT DirectDrawImpl::FlipToGDISurface()
@@ -310,6 +292,12 @@ HRESULT DirectDrawImpl::SetCooperativeLevel(HWND hWnd, DDSCLFlags dwFlags)
 		}
 #endif
 		DDWindow = sdlWindow;
+
+		SDL_PropertiesID props = SDL_GetWindowProperties(sdlWindow);
+		m_msaaSamples = (DWORD) SDL_GetNumberProperty(props, MINIWIN_PROP_WINDOW_MSAA_SAMPLES_NUMBER, 0);
+		m_anisotropic = SDL_GetFloatProperty(props, MINIWIN_PROP_WINDOW_ANISOTROPIC_FLOAT, 0.0f);
+		m_lightingModel = (D3DLightingModel) SDL_GetNumberProperty(props, MINIWIN_PROP_WINDOW_LIGHTING_MODEL_NUMBER, 0);
+		m_renderStyle = (D3DRenderStyle) SDL_GetNumberProperty(props, MINIWIN_PROP_WINDOW_RENDER_STYLE_NUMBER, 0);
 	}
 	return DD_OK;
 }

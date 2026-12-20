@@ -1,9 +1,6 @@
 #include "mxdirectxinfo.h"
 
-#include "omni/include/mxvideoparam.h"
-
 #include <assert.h>
-#include <miniwin/miniwind3d.h>
 #include <stdio.h> // for vsprintf
 
 DECOMP_SIZE_ASSERT(MxAssignedDevice, 0xe4)
@@ -225,30 +222,13 @@ BOOL MxDeviceEnumerate::EnumDirectDrawCallback(LPGUID p_guid, LPSTR p_driverDesc
 #endif
 	MxDriver& newDevice = m_ddInfo.back();
 	HRESULT result = DirectDrawCreate(newDevice.m_guid, &lpDD, NULL);
-	IDirect3DMiniwin* miniwind3d = nullptr;
 
 	if (result != DD_OK) {
 		BuildErrorString("DirectDraw Create failed: %s\n", EnumerateErrorToString(result));
 		goto done;
 	}
 
-	result = lpDD->QueryInterface(IID_IDirect3DMiniwin, (void**) &miniwind3d);
-	if (result == DD_OK) {
-		MxVideoParam* videoParam = (MxVideoParam*) SDL_GetPointerProperty(
-			SDL_GetWindowProperties(reinterpret_cast<SDL_Window*>(m_hWnd)),
-			ISLE_PROP_WINDOW_CREATE_VIDEO_PARAM,
-			nullptr
-		);
-#ifndef MXDIRECTX_FOR_CONFIG
-		assert(videoParam);
-#endif
-		if (videoParam) {
-			miniwind3d->RequestMSAA(videoParam->GetMSAASamples());
-			miniwind3d->RequestAnisotropic(videoParam->GetAnisotropic());
-			miniwind3d->RequestLightingModel(static_cast<D3DLightingModel>(videoParam->GetLightingModel()));
-			miniwind3d->RequestRenderStyle(static_cast<D3DRenderStyle>(videoParam->GetRenderStyle()));
-		}
-	}
+	lpDD->EnumDisplayModes(0, NULL, this, DisplayModesEnumerateCallback);
 
 	result = lpDD->SetCooperativeLevel(m_hWnd, DDSCL_NORMAL);
 	if (result != DD_OK) {
@@ -283,10 +263,6 @@ BOOL MxDeviceEnumerate::EnumDirectDrawCallback(LPGUID p_guid, LPSTR p_driverDesc
 	}
 
 done:
-	if (miniwind3d) {
-		miniwind3d->Release();
-	}
-
 	if (lpDirect3d2) {
 		lpDirect3d2->Release();
 	}
@@ -313,6 +289,15 @@ void MxDeviceEnumerate::BuildErrorString(const char* p_format, ...)
 	OutputDebugString(buf);
 }
 
+// FUNCTION: CONFIG 0x00401bf0
+// FUNCTION: LEGO1 0x1009c4f0
+// FUNCTION: BETA10 0x1011e1dd
+HRESULT CALLBACK MxDeviceEnumerate::DisplayModesEnumerateCallback(LPDDSURFACEDESC p_ddsd, LPVOID p_d)
+{
+	assert(p_d);
+	return ((MxDeviceEnumerate*) p_d)->EnumDisplayModesCallback(p_ddsd);
+}
+
 // FUNCTION: CONFIG 0x00401c10
 // FUNCTION: LEGO1 0x1009c510
 // FUNCTION: BETA10 0x1011e226
@@ -330,6 +315,26 @@ HRESULT CALLBACK MxDeviceEnumerate::DevicesEnumerateCallback(
 	}
 
 	return ((MxDeviceEnumerate*) p_d)->EnumDevicesCallback(p_guid, p_deviceDesc, p_deviceName, p_HWDesc, p_HELDesc);
+}
+
+// FUNCTION: CONFIG 0x00401c40
+// FUNCTION: LEGO1 0x1009c540
+// FUNCTION: BETA10 0x1011e27f
+HRESULT MxDeviceEnumerate::EnumDisplayModesCallback(LPDDSURFACEDESC p_ddsd)
+{
+	assert(m_ddInfo.size() > 0);
+	assert(p_ddsd);
+
+#ifdef COMPAT_MODE
+	MxDisplayMode displayMode(p_ddsd->dwWidth, p_ddsd->dwHeight, p_ddsd->ddpfPixelFormat.dwRGBBitCount);
+	m_ddInfo.back().m_displayModes.push_back(displayMode);
+#else
+	m_ddInfo.back().m_displayModes.push_back(
+		MxDisplayMode(p_ddsd->dwWidth, p_ddsd->dwHeight, p_ddsd->ddpfPixelFormat.dwRGBBitCount)
+	);
+#endif
+
+	return DDENUMRET_OK;
 }
 
 // FUNCTION: CONFIG 0x00401cd0
@@ -602,6 +607,10 @@ DeviceModesInfo::~DeviceModesInfo()
 {
 	if (m_guid != NULL) {
 		delete m_guid;
+	}
+
+	if (m_modeArray != NULL) {
+		delete[] m_modeArray;
 	}
 }
 #else

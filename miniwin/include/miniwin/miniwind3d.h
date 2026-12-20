@@ -13,13 +13,9 @@ enum class D3DRenderStyle : DWORD {
 };
 
 struct IDirect3DMiniwin : virtual public IUnknown {
-	virtual HRESULT RequestMSAA(DWORD msaaSamples) = 0;
 	virtual DWORD GetMSAASamples() const = 0;
-	virtual HRESULT RequestAnisotropic(float anisotropic) = 0;
 	virtual float GetAnisotropic() const = 0;
-	virtual HRESULT RequestLightingModel(D3DLightingModel lightingModel) = 0;
 	virtual D3DLightingModel GetLightingModel() const = 0;
-	virtual HRESULT RequestRenderStyle(D3DRenderStyle renderStyle) = 0;
 	virtual D3DRenderStyle GetRenderStyle() const = 0;
 	virtual HRESULT GetFrameRect(LPRECT lpRect) const = 0;
 };
