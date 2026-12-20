@@ -22,7 +22,12 @@ class NameBubbleRenderer;
 
 class RemotePlayer {
 public:
-	RemotePlayer(uint32_t p_peerId, uint8_t p_actorId, uint8_t p_displayActorIndex);
+	RemotePlayer(
+		uint32_t p_peerId,
+		uint8_t p_actorId,
+		uint8_t p_displayActorIndex,
+		const Animation::Catalog* p_catalog
+	);
 	~RemotePlayer();
 
 	void Spawn(LegoWorld* p_isleWorld);
@@ -86,6 +91,7 @@ private:
 	void ExitVehicle();
 
 	uint32_t m_peerId;
+	const Animation::Catalog* m_catalog;
 	uint8_t m_actorId;
 	uint8_t m_displayActorIndex;
 	char m_uniqueName[32];
