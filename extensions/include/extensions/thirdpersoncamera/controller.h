@@ -147,6 +147,7 @@ private:
 	bool IsMovementBlocked() const;
 	bool WantsMouseLook() const;
 	void ReleaseSceneView();
+	bool IsSceneSequenceOver() const;
 	void SetDisplayVisibility(MxBool p_visible);
 
 	OrbitCamera m_orbit;
@@ -168,6 +169,7 @@ private:
 	MxLong m_camAnimTime;
 	bool m_hiddenByScene;
 	bool m_keepingSceneView;
+	MxLong m_sceneQuietSince;
 };
 
 } // namespace ThirdPersonCamera

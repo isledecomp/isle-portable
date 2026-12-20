@@ -182,6 +182,7 @@ public:
 private:
 	friend class Extensions::MultiplayerExt;
 	friend class Extensions::ThirdPersonCameraExt;
+	friend class Extensions::ThirdPersonCamera::Controller;
 
 	void InitializeHaptics();
 
