@@ -748,6 +748,8 @@ if (ISLE_BUILD_APP)
     ISLE/isleconfig.cpp
     ISLE/islefiles.cpp
     ISLE/isleinput.cpp
+    ISLE/islemain.cpp
+    ISLE/platform/platform.cpp
     ${CMAKE_SOURCE_DIR}/ISLE/res/arrow_bmp.h
     ${CMAKE_SOURCE_DIR}/ISLE/res/busy_bmp.h
     ${CMAKE_SOURCE_DIR}/ISLE/res/no_bmp.h
@@ -814,6 +816,25 @@ if (ISLE_BUILD_APP)
       COMMENT "Patching sourceMappingURL with build-time git hash"
     )
     set_property(TARGET isle PROPERTY SUFFIX ".html")
+  endif()
+  if(EMSCRIPTEN)
+    target_sources(isle PRIVATE ISLE/platform/emscripten.cpp)
+  elseif(NINTENDO_3DS)
+    target_sources(isle PRIVATE ISLE/platform/n3ds.cpp)
+  elseif(NINTENDO_SWITCH)
+    target_sources(isle PRIVATE ISLE/platform/switch.cpp)
+  elseif(WINDOWS_STORE)
+    target_sources(isle PRIVATE ISLE/platform/xboxone.cpp)
+  elseif(IOS)
+    target_sources(isle PRIVATE ISLE/platform/ios.cpp)
+  elseif(ANDROID)
+    target_sources(isle PRIVATE ISLE/platform/android.cpp)
+  elseif(VITA)
+    target_sources(isle PRIVATE ISLE/platform/vita.cpp)
+  elseif(DOS)
+    target_sources(isle PRIVATE ISLE/platform/dos.cpp)
+  else()
+    target_sources(isle PRIVATE ISLE/platform/desktop.cpp)
   endif()
   if(NINTENDO_3DS)
     target_sources(isle PRIVATE

@@ -15,15 +15,12 @@
 #include "legovideomanager.h"
 #include "misc.h"
 #include "mxutilities.h"
+#include "platform/platform.h"
 
 #include <array>
 #include <miniwin/miniwindevice.h>
 #include <utility>
 #include <vec.h>
-
-#ifdef __EMSCRIPTEN__
-#include "emscripten/window.h"
-#endif
 
 static MxFloat g_lastJoystickMouseX = 0;
 static MxFloat g_lastJoystickMouseY = 0;
@@ -35,6 +32,11 @@ bool g_dpadUp = false;
 bool g_dpadDown = false;
 bool g_dpadLeft = false;
 bool g_dpadRight = false;
+
+static MxS32 g_cpadX = 0;
+static MxS32 g_cpadY = 0;
+static MxS32 g_cstickX = 0;
+static MxS32 g_cstickY = 0;
 
 IDirect3DRMMiniwinDevice* GetD3DRMMiniwinDevice()
 {
@@ -224,9 +226,7 @@ void IsleInput::ConvertEventToRenderCoordinates(SDL_Event* p_event)
 			device->Release();
 		}
 
-#ifdef __EMSCRIPTEN__
-		Emscripten_ConvertEventToRenderCoordinates(p_event);
-#endif
+		Platform()->ConvertEventToRenderCoordinates(p_event);
 		break;
 	}
 }
@@ -287,13 +287,11 @@ void IsleInput::HandleGamepadButtonDown(const SDL_GamepadButtonEvent& p_event)
 			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_ESCAPE);
 		}
 		break;
-#ifndef __vita__ // conflicts with screenshot button combination
 	case SDL_GAMEPAD_BUTTON_START:
-		if (InputManager()) {
+		if (Platform()->GetInputProfile().m_startIsPause && InputManager()) {
 			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_PAUSE);
 		}
 		break;
-#endif
 	}
 }
 
@@ -338,37 +336,37 @@ void IsleInput::HandleGamepadAxisMotion(const SDL_GamepadAxisEvent& p_event)
 		axisValue = p_event.value;
 	}
 
-#ifdef __3DS__
 	// The circle pad (left stick) doubles as a cursor stick since only
 	// New 3DS models have a C-stick; both contribute to cursor movement
-	static MxS32 g_cpadX = 0, g_cpadY = 0, g_cstickX = 0, g_cstickY = 0;
-	switch (p_event.axis) {
-	case SDL_GAMEPAD_AXIS_LEFTX:
-		g_cpadX = axisValue;
-		break;
-	case SDL_GAMEPAD_AXIS_LEFTY:
-		g_cpadY = axisValue;
-		break;
-	case SDL_GAMEPAD_AXIS_RIGHTX:
-		g_cstickX = axisValue;
-		break;
-	case SDL_GAMEPAD_AXIS_RIGHTY:
-		g_cstickY = axisValue;
-		break;
+	if (Platform()->GetInputProfile().m_leftStickMovesCursor) {
+		switch (p_event.axis) {
+		case SDL_GAMEPAD_AXIS_LEFTX:
+			g_cpadX = axisValue;
+			break;
+		case SDL_GAMEPAD_AXIS_LEFTY:
+			g_cpadY = axisValue;
+			break;
+		case SDL_GAMEPAD_AXIS_RIGHTX:
+			g_cstickX = axisValue;
+			break;
+		case SDL_GAMEPAD_AXIS_RIGHTY:
+			g_cstickY = axisValue;
+			break;
+		}
+		MxS32 combinedX = SDL_clamp(g_cpadX + g_cstickX, -SDL_JOYSTICK_AXIS_MAX, SDL_JOYSTICK_AXIS_MAX);
+		MxS32 combinedY = SDL_clamp(g_cpadY + g_cstickY, -SDL_JOYSTICK_AXIS_MAX, SDL_JOYSTICK_AXIS_MAX);
+		g_lastJoystickMouseX = ((MxFloat) combinedX) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+		g_lastJoystickMouseY = ((MxFloat) combinedY) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
 	}
-	MxS32 combinedX = SDL_clamp(g_cpadX + g_cstickX, -SDL_JOYSTICK_AXIS_MAX, SDL_JOYSTICK_AXIS_MAX);
-	MxS32 combinedY = SDL_clamp(g_cpadY + g_cstickY, -SDL_JOYSTICK_AXIS_MAX, SDL_JOYSTICK_AXIS_MAX);
-	g_lastJoystickMouseX = ((MxFloat) combinedX) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
-	g_lastJoystickMouseY = ((MxFloat) combinedY) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
-#endif
-#ifndef __3DS__
-	if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHTX) {
-		g_lastJoystickMouseX = ((MxFloat) axisValue) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+	else {
+		if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHTX) {
+			g_lastJoystickMouseX = ((MxFloat) axisValue) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+		}
+		else if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHTY) {
+			g_lastJoystickMouseY = ((MxFloat) axisValue) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
+		}
 	}
-	else if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHTY) {
-		g_lastJoystickMouseY = ((MxFloat) axisValue) / SDL_JOYSTICK_AXIS_MAX * g_isle->GetCursorSensitivity();
-	}
-#endif
+
 	if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
 		if (axisValue != 0 && !g_mousedown) {
 			g_mousedown = TRUE;
@@ -421,13 +419,14 @@ void IsleInput::HandleMouseMotion(const SDL_MouseMotionEvent& p_event)
 	g_lastMouseX = p_event.x;
 	g_lastMouseY = p_event.y;
 
-#ifdef __DJGPP__
-	if (VideoManager()) {
-		VideoManager()->MoveCursor(Min((MxS32) g_lastMouseX, 639), Min((MxS32) g_lastMouseY, 479));
+	if (Platform()->GetInputProfile().m_drawCursorOnly) {
+		if (VideoManager()) {
+			VideoManager()->MoveCursor(Min((MxS32) g_lastMouseX, 639), Min((MxS32) g_lastMouseY, 479));
+		}
 	}
-#else
-	ShowSystemCursor();
-#endif
+	else {
+		ShowSystemCursor();
+	}
 }
 
 void IsleInput::HandleMouseButtonDown(const SDL_MouseButtonEvent& p_event)
@@ -466,11 +465,7 @@ void IsleInput::HandleFingerMotion(SDL_Event* p_event)
 
 	float x = p_event->tfinger.x * g_targetWidth;
 	float y = p_event->tfinger.y * g_targetHeight;
-	bool emulateMouse = true;
-#ifdef __EMSCRIPTEN__
-	Emscripten_ClampToRenderArea(x, y);
-	emulateMouse = Emscripten_DidTouchStartInRenderArea(p_event);
-#endif
+	bool emulateMouse = Platform()->MapTouchPoint(p_event, x, y);
 
 	if (InputManager()) {
 		MxU8 modifier = LegoEventNotificationParam::c_lButtonState;
@@ -495,11 +490,7 @@ void IsleInput::HandleFingerDown(SDL_Event* p_event)
 
 	float x = p_event->tfinger.x * g_targetWidth;
 	float y = p_event->tfinger.y * g_targetHeight;
-	bool emulateMouse = true;
-#ifdef __EMSCRIPTEN__
-	Emscripten_ClampToRenderArea(x, y);
-	emulateMouse = Emscripten_DidTouchStartInRenderArea(p_event);
-#endif
+	bool emulateMouse = Platform()->MapTouchPoint(p_event, x, y);
 
 	if (InputManager()) {
 		InputDevices()->HandleTouchEvent(p_event, g_isle->GetTouchScheme());
@@ -520,11 +511,7 @@ void IsleInput::HandleFingerUp(SDL_Event* p_event)
 
 	float x = p_event->tfinger.x * g_targetWidth;
 	float y = p_event->tfinger.y * g_targetHeight;
-	bool emulateMouse = true;
-#ifdef __EMSCRIPTEN__
-	Emscripten_ClampToRenderArea(x, y);
-	emulateMouse = Emscripten_DidTouchStartInRenderArea(p_event);
-#endif
+	bool emulateMouse = Platform()->MapTouchPoint(p_event, x, y);
 
 	DetectDoubleTap(p_event->tfinger);
 
@@ -550,20 +537,20 @@ void IsleInput::MoveVirtualMouseViaJoystick()
 	float dpadX = 0.0f;
 	float dpadY = 0.0f;
 
-#ifndef __3DS__
-	if (g_dpadLeft) {
-		dpadX -= g_isle->GetCursorSensitivity();
+	if (Platform()->GetInputProfile().m_dpadMovesCursor) {
+		if (g_dpadLeft) {
+			dpadX -= g_isle->GetCursorSensitivity();
+		}
+		if (g_dpadRight) {
+			dpadX += g_isle->GetCursorSensitivity();
+		}
+		if (g_dpadUp) {
+			dpadY -= g_isle->GetCursorSensitivity();
+		}
+		if (g_dpadDown) {
+			dpadY += g_isle->GetCursorSensitivity();
+		}
 	}
-	if (g_dpadRight) {
-		dpadX += g_isle->GetCursorSensitivity();
-	}
-	if (g_dpadUp) {
-		dpadY -= g_isle->GetCursorSensitivity();
-	}
-	if (g_dpadDown) {
-		dpadY += g_isle->GetCursorSensitivity();
-	}
-#endif
 
 	// Use joystick axis if non-zero, else fall back to dpad
 	float moveX = ((g_lastJoystickMouseX != 0) ? g_lastJoystickMouseX : dpadX) * frames;

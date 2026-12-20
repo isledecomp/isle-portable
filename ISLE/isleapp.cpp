@@ -7,10 +7,8 @@
 #include "legoanimationmanager.h"
 #include "3dmanager/lego3dmanager.h"
 #include "decomp.h"
-#include "isleinput.h"
 #include "legobuildingmanager.h"
 #include "legogamestate.h"
-#include "legoinputdevices.h"
 #include "legoinputmanager.h"
 #include "legomain.h"
 #include "legomodelpresenter.h"
@@ -30,46 +28,19 @@
 #include "mxtimer.h"
 #include "mxtransitionmanager.h"
 #include "mxvariabletable.h"
-#include "res/arrow_bmp.h"
-#include "res/busy_bmp.h"
-#include "res/isle_bmp.h"
-#include "res/no_bmp.h"
 #include "res/resource.h"
 #include "roi/legoroi.h"
 #include "viewmanager/viewmanager.h"
 
+#include "platform/platform.h"
+#include "res/arrow_bmp.h"
+#include "res/busy_bmp.h"
+#include "res/isle_bmp.h"
+#include "res/no_bmp.h"
+
 #include <extensions/multiplayer.h>
-#include <extensions/thirdpersoncamera.h>
 #include <miniwin/miniwindevice.h>
-
-#define SDL_MAIN_USE_CALLBACKS
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>
-#include <SDL3/SDL_revision.h>
-#include <stdlib.h>
 #include <time.h>
-
-#ifdef __EMSCRIPTEN__
-#include "emscripten/events.h"
-#include "emscripten/filesystem.h"
-#include "emscripten/haptic.h"
-#include "emscripten/messagebox.h"
-#include "emscripten/window.h"
-
-#include <emscripten/html5.h>
-#include <emscripten/threading.h>
-#endif
-
-#ifdef __3DS__
-#include "3ds/apthooks.h"
-#endif
-
-#ifdef __vita__
-#include "vita/messagebox.h"
-
-#include <psp2/appmgr.h>
-#include <psp2/kernel/clib.h>
-#endif
 
 DECOMP_SIZE_ASSERT(IsleApp, 0x8c)
 
@@ -95,60 +66,37 @@ enum {
 IsleApp* g_isle = NULL;
 
 // GLOBAL: ISLE 0x410034
-MxU8 g_mousedown = FALSE;
+unsigned char g_mousedown = 0;
 
 // GLOBAL: ISLE 0x410038
-MxU8 g_mousemoved = FALSE;
+unsigned char g_mousemoved = 0;
 
 // GLOBAL: ISLE 0x41003c
-MxS32 g_closed = FALSE;
+BOOL g_closed = FALSE;
 
-char g_startupError[1024] = "";
-
-#ifdef __EMSCRIPTEN__
-static SDL_Mutex* g_gameStateMutex = NULL;
-
-struct GameStateLock {
-	GameStateLock() { SDL_LockMutex(g_gameStateMutex); }
-	~GameStateLock() { SDL_UnlockMutex(g_gameStateMutex); }
-};
-
-static void SaveOnTerminate()
-{
-	Uint64 deadline = SDL_GetTicks() + 1500;
-	while (!SDL_TryLockMutex(g_gameStateMutex)) {
-		if (SDL_GetTicks() >= deadline) {
-			return;
-		}
-
-		emscripten_current_thread_process_queued_calls();
-	}
-
-	if (g_isle && g_isle->GetGameStarted()) {
-		GameState()->Save(0);
-	}
-
-	SDL_UnlockMutex(g_gameStateMutex);
-}
-#endif
+// GLOBAL: ISLE 0x410040
+RECT g_windowRect = {0, 0, c_defaultWidth, c_defaultHeight};
 
 // GLOBAL: ISLE 0x410050
-MxS32 g_rmDisabled = FALSE;
+BOOL g_rmDisabled = FALSE;
 
 // GLOBAL: ISLE 0x410054
-MxS32 g_waitingForTargetDepth = TRUE;
+BOOL g_waitingForTargetDepth = TRUE;
 
 // GLOBAL: ISLE 0x410058
-MxS32 g_targetWidth = c_defaultWidth;
+int g_targetWidth = c_defaultWidth;
 
 // GLOBAL: ISLE 0x41005c
-MxS32 g_targetHeight = c_defaultHeight;
+int g_targetHeight = c_defaultHeight;
 
 // GLOBAL: ISLE 0x410060
-MxS32 g_targetDepth = c_defaultDepth;
+int g_targetDepth = c_defaultDepth;
 
 // GLOBAL: ISLE 0x410064
-MxS32 g_reqEnableRMDevice = FALSE;
+BOOL g_reqEnableRMDevice = FALSE;
+
+// STRING: ISLE 0x4101c4
+#define WNDCLASS_NAME "Lego Island MainNoM App"
 
 // STRING: ISLE 0x4101dc
 #define WINDOW_TITLE "LEGO®"
@@ -168,19 +116,13 @@ IsleApp::IsleApp()
 	m_using8bit = FALSE;
 	m_using16bit = TRUE;
 	m_hasLightSupport = FALSE;
-#ifdef __DJGPP__
-	m_drawCursor = TRUE;
-#else
 	m_drawCursor = FALSE;
-#endif
 	m_use3dSound = TRUE;
 	m_useMusic = TRUE;
+	m_useJoystick = FALSE;
+	m_joystickIndex = 0;
 	m_wideViewAngle = TRUE;
-#ifdef __DJGPP__
-	m_islandQuality = 1;
-#else
 	m_islandQuality = 2;
-#endif
 	m_islandTexture = 1;
 	m_gameStarted = FALSE;
 	m_frameDelta = c_frameDelta;
@@ -202,42 +144,17 @@ IsleApp::IsleApp()
 	m_cursorBusy = NULL;
 	m_cursorNo = NULL;
 	m_cursorCurrent = NULL;
-	m_cursorArrowBitmap = NULL;
-	m_cursorBusyBitmap = NULL;
-	m_cursorNoBitmap = NULL;
-	m_cursorCurrentBitmap = NULL;
 
 	LegoOmni::CreateInstance();
 
-	m_mediaPath = NULL;
-	m_iniPath = NULL;
-	m_maxLod = RealtimeView::GetUserMaxLOD();
-#ifdef __DJGPP__
-	m_maxLod = 1.0f;
-#endif
+	IslePlatform::Defaults defaults = {m_drawCursor, m_islandQuality, RealtimeView::GetUserMaxLOD(), 640, 480};
+	Platform()->SetDefaults(defaults);
+	m_drawCursor = defaults.m_drawCursor;
+	m_islandQuality = defaults.m_islandQuality;
+	m_maxLod = defaults.m_maxLod;
 	m_maxAllowedExtras = m_islandQuality <= 1 ? 10 : 20;
-	m_transitionType = MxTransitionManager::e_mosaic;
-	m_cursorSensitivity = 4;
-	m_touchScheme = LegoInputDevices::e_gamepad;
-	m_haptic = TRUE;
-	m_wasd = FALSE;
-#ifdef __DJGPP__
-	m_xRes = 320;
-	m_yRes = 200;
-#else
-	m_xRes = 640;
-	m_yRes = 480;
-#endif
-	m_exclusiveXRes = m_xRes;
-	m_exclusiveYRes = m_yRes;
-	m_exclusiveFrameRate = 60.00f;
-	m_frameRate = 100.0f;
-	m_exclusiveFullScreen = FALSE;
-	m_msaaSamples = 0;
-	m_anisotropic = 16.0f;
-	m_lightingModel = 0;
-	m_renderStyle = 0;
-	m_activeInBackground = FALSE;
+	m_exclusiveXRes = m_xRes = defaults.m_xRes;
+	m_exclusiveYRes = m_yRes = defaults.m_yRes;
 }
 
 // FUNCTION: ISLE 0x4011a0
@@ -289,19 +206,21 @@ void IsleApp::Close()
 }
 
 // FUNCTION: ISLE 0x4013b0
-MxS32 IsleApp::SetupLegoOmni()
+BOOL IsleApp::SetupLegoOmni()
 {
-	MxS32 result = FALSE;
+	BOOL result = FALSE;
 
 #ifdef COMPAT_MODE
-	MxS32 failure;
+	BOOL failure;
 	{
-		MxOmniCreateParam param(m_mediaPath, m_windowHandle, m_videoParam, MxOmniCreateFlags());
+		MxOmniCreateParam param(m_mediaPath, (struct HWND__*) m_windowHandle, m_videoParam, MxOmniCreateFlags());
 		failure = Lego()->Create(param) == FAILURE;
 	}
 #else
-	MxS32 failure =
-		Lego()->Create(MxOmniCreateParam(m_mediaPath, m_windowHandle, m_videoParam, MxOmniCreateFlags())) == FAILURE;
+	BOOL failure =
+		Lego()->Create(
+			MxOmniCreateParam(m_mediaPath, (struct HWND__*) m_windowHandle, m_videoParam, MxOmniCreateFlags())
+		) == FAILURE;
 #endif
 
 	if (!failure) {
@@ -315,14 +234,14 @@ MxS32 IsleApp::SetupLegoOmni()
 
 // FUNCTION: ISLE 0x401560
 void IsleApp::SetupVideoFlags(
-	MxS32 fullScreen,
-	MxS32 flipSurfaces,
-	MxS32 backBuffers,
-	MxS32 using8bit,
-	MxS32 using16bit,
-	MxS32 hasLightSupport,
-	MxS32 param_7,
-	MxS32 wideViewAngle,
+	BOOL fullScreen,
+	BOOL flipSurfaces,
+	BOOL backBuffers,
+	BOOL using8bit,
+	BOOL using16bit,
+	BOOL hasLightSupport,
+	BOOL param_7,
+	BOOL wideViewAngle,
 	char* deviceId
 )
 {
@@ -340,447 +259,6 @@ void IsleApp::SetupVideoFlags(
 	if (using16bit) {
 		m_videoParam.Flags().Set16Bit(1);
 	}
-}
-
-static void ShowFatalError(const char* p_message)
-{
-	if (g_isle) {
-		MxOmni::DestroyInstance();
-		delete g_isle;
-		g_isle = NULL;
-	}
-	if (window) {
-#ifdef __EMSCRIPTEN__
-		Emscripten_ClearDroppedFiles();
-#endif
-		SDL_DestroyWindow(window);
-		window = NULL;
-	}
-	Any_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "LEGO® Island Error", p_message, NULL);
-}
-
-static void FinishLoadingWorlds()
-{
-	if (!Lego() || !Lego()->IsWorldLoading()) {
-		return;
-	}
-
-	Lego()->Resume();
-
-	do {
-		Timer()->GetRealTime();
-		TickleManager()->Tickle();
-	} while (Lego()->IsWorldLoading());
-}
-
-static void ShowStartupError()
-{
-	ShowFatalError(
-		g_startupError[0] != '\0'
-			? g_startupError
-			: "\"LEGO® Island\" failed to start.\nPlease quit all other applications and try again."
-			  "\nFailed to initialize; see logs for details"
-	);
-}
-
-static void HandleWindowMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
-{
-	switch (p_message) {
-	case WM_ISLE_SETCURSOR:
-		g_isle->SetupCursor((Cursor) p_wParam);
-		break;
-	case WM_TIMER:
-		if (InputManager()) {
-			InputManager()->QueueEvent(c_notificationTimer, (MxU8) p_wParam, 0, 0, 0);
-		}
-		break;
-	case WM_CLOSE:
-		if (!g_closed) {
-			FinishLoadingWorlds();
-			delete g_isle;
-			g_isle = NULL;
-			g_closed = TRUE;
-		}
-		break;
-	default:
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Unknown window message: 0x%x", p_message);
-		break;
-	}
-}
-
-#if defined(_WIN32) && !defined(MINIWIN)
-static bool SDLCALL FilterWindowsMessage(void* p_userdata, MSG* p_msg)
-{
-	if (g_isle && p_msg->hwnd == g_isle->GetWindowHandle() &&
-		((p_msg->message == WM_TIMER && p_msg->wParam == 1) || p_msg->message == WM_ISLE_SETCURSOR)) {
-		HandleWindowMessage(p_msg->message, p_msg->wParam, p_msg->lParam);
-		return false;
-	}
-
-	return true;
-}
-#endif
-
-SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
-{
-	*appstate = NULL;
-
-	{
-		int version = SDL_GetVersion();
-		SDL_Log(
-			"SDL version %d.%d.%d (%s)",
-			SDL_VERSIONNUM_MAJOR(version),
-			SDL_VERSIONNUM_MINOR(version),
-			SDL_VERSIONNUM_MICRO(version),
-			SDL_GetRevision()
-		);
-	}
-
-	SDL_SetAppMetadata("Isle Portable", NULL, "org.legoisland.Isle");
-
-	SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
-	SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
-#ifdef __DJGPP__
-	SDL_SetHint("SDL_DOS_ALLOW_DIRECT_FRAMEBUFFER", "1");
-#endif
-
-	Uint32 initFlags = SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD;
-#ifndef __DJGPP__
-	initFlags |= SDL_INIT_HAPTIC;
-#endif
-
-	if (!SDL_Init(initFlags)) {
-		char buffer[256];
-		SDL_snprintf(
-			buffer,
-			sizeof(buffer),
-			"\"LEGO® Island\" failed to start.\nPlease quit all other applications and try again.\nSDL error: %s",
-			SDL_GetError()
-		);
-		Any_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "LEGO® Island Error", buffer, NULL);
-		return SDL_APP_FAILURE;
-	}
-
-#ifdef __EMSCRIPTEN__
-	SDL_SetEventEnabled(SDL_EVENT_PINCH_UPDATE, false);
-#endif
-
-	// [library:window]
-	// Original game checks for an existing instance here.
-	// We don't really need that.
-
-	// Create global app instance
-	g_isle = new IsleApp();
-
-#ifdef __vita__
-	SceAppUtilInitParam appUtilInitParam = {0};
-	SceAppUtilBootParam appUtilBootParam = {0};
-	sceAppUtilInit(&appUtilInitParam, &appUtilBootParam);
-	SceAppUtilAppEventParam eventParam = {0};
-	sceAppUtilReceiveAppEvent(&eventParam);
-	if (eventParam.type == 0x05) {
-		g_isle->LoadConfig();
-		char buffer[2048];
-		sceAppUtilAppEventParseLiveArea(&eventParam, buffer);
-		if (strstr(buffer, "-config")) {
-			sceClibPrintf("Loading Config App.\n");
-			sceAppMgrLoadExec("app0:/isle-config.self", NULL, NULL);
-		}
-	}
-#endif
-
-	switch (g_isle->ParseArguments(argc, argv)) {
-	case SDL_APP_FAILURE:
-		Any_ShowSimpleMessageBox(
-			SDL_MESSAGEBOX_ERROR,
-			"LEGO® Island Error",
-			"\"LEGO® Island\" failed to start.  Invalid CLI arguments.",
-			window
-		);
-		return SDL_APP_FAILURE;
-	case SDL_APP_SUCCESS:
-		return SDL_APP_SUCCESS;
-	case SDL_APP_CONTINUE:
-		break;
-	}
-
-	// Create window
-	if (g_isle->SetupWindow() != SUCCESS) {
-		ShowStartupError();
-		return SDL_APP_FAILURE;
-	}
-
-	// Get reference to window
-	*appstate = g_isle->GetWindowHandle();
-
-#if defined(_WIN32) && !defined(MINIWIN)
-	SDL_SetWindowsMessageHook(FilterWindowsMessage, NULL);
-#endif
-
-#ifdef __EMSCRIPTEN__
-	g_gameStateMutex = SDL_CreateMutex();
-	emscripten_set_beforeunload_callback(NULL, NULL);
-	emscripten_set_beforeunload_callback(NULL, [](int, const void*, void*) -> const char* {
-		if (g_isle && g_isle->GetGameStarted()) {
-			SaveOnTerminate();
-		}
-
-		return NULL;
-	});
-#endif
-#ifdef __3DS__
-	N3DS_SetupAptHooks();
-#endif
-	return SDL_APP_CONTINUE;
-}
-
-SDL_AppResult SDL_AppIterate(void* appstate)
-{
-#ifdef __EMSCRIPTEN__
-	GameStateLock lock;
-#endif
-	if (g_closed) {
-		return SDL_APP_SUCCESS;
-	}
-
-	if (!g_isle->Tick()) {
-		ShowStartupError();
-		return SDL_APP_FAILURE;
-	}
-
-	if (!g_closed) {
-		if (g_reqEnableRMDevice) {
-			g_reqEnableRMDevice = FALSE;
-			VideoManager()->EnableRMDevice();
-			g_rmDisabled = FALSE;
-			Lego()->Resume();
-		}
-
-		if (g_closed) {
-			return SDL_APP_SUCCESS;
-		}
-
-		if (g_mousedown && g_mousemoved && g_isle) {
-			if (!g_isle->Tick()) {
-				ShowStartupError();
-				return SDL_APP_FAILURE;
-			}
-		}
-
-		if (g_mousemoved) {
-			g_mousemoved = FALSE;
-		}
-
-		IsleInput::MoveVirtualMouseViaJoystick();
-	}
-
-	return SDL_APP_CONTINUE;
-}
-
-SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
-{
-#ifdef __EMSCRIPTEN__
-	if (emscripten_is_main_browser_thread()) {
-		return SDL_APP_CONTINUE;
-	}
-
-	GameStateLock lock;
-#endif
-	if (!g_isle) {
-		return SDL_APP_CONTINUE;
-	}
-
-	if (InputManager()) {
-		InputDevices()->UpdateLastInputMethod(event);
-	}
-
-	IsleInput::ConvertEventToRenderCoordinates(event);
-
-#ifdef __vita__
-	// reject back touch panel
-	switch (event->type) {
-	case SDL_EVENT_FINGER_MOTION:
-	case SDL_EVENT_FINGER_DOWN:
-	case SDL_EVENT_FINGER_UP:
-	case SDL_EVENT_FINGER_CANCELED:
-		if (event->tfinger.touchID == 2) {
-			return SDL_APP_CONTINUE;
-		}
-	}
-#endif
-
-	switch (event->type) {
-	case SDL_EVENT_WINDOW_FOCUS_GAINED:
-		if (!g_isle->GetActiveInBackground()) {
-			g_isle->SetWindowActive(TRUE);
-			Lego()->Resume();
-		}
-		break;
-	case SDL_EVENT_WINDOW_FOCUS_LOST:
-		if (!g_isle->GetActiveInBackground() && g_isle->GetGameStarted()) {
-			g_isle->SetWindowActive(FALSE);
-			Lego()->Pause();
-#ifdef __EMSCRIPTEN__
-			GameState()->Save(0);
-#endif
-		}
-		break;
-	case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-	case SDL_EVENT_QUIT:
-		if (!g_closed) {
-			FinishLoadingWorlds();
-			delete g_isle;
-			g_isle = NULL;
-			g_closed = TRUE;
-		}
-		break;
-	case SDL_EVENT_KEY_DOWN:
-		IsleInput::HandleKeyDown(event->key);
-		break;
-	case SDL_EVENT_MOUSE_ADDED:
-		if (InputManager()) {
-			InputDevices()->AddMouse(event->mdevice.which);
-		}
-		break;
-	case SDL_EVENT_MOUSE_REMOVED:
-		if (InputManager()) {
-			InputDevices()->RemoveMouse(event->mdevice.which);
-		}
-		break;
-	case SDL_EVENT_GAMEPAD_ADDED:
-		if (InputManager()) {
-			InputDevices()->AddJoystick(event->jdevice.which);
-		}
-		break;
-	case SDL_EVENT_GAMEPAD_REMOVED:
-		if (InputManager()) {
-			InputDevices()->RemoveJoystick(event->jdevice.which);
-		}
-		break;
-	case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-		IsleInput::HandleGamepadButtonDown(event->gbutton);
-		break;
-	case SDL_EVENT_GAMEPAD_BUTTON_UP:
-		IsleInput::HandleGamepadButtonUp(event->gbutton);
-		break;
-	case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-		IsleInput::HandleGamepadAxisMotion(event->gaxis);
-		break;
-	case SDL_EVENT_MOUSE_MOTION:
-		IsleInput::HandleMouseMotion(event->motion);
-		break;
-	case SDL_EVENT_FINGER_MOTION:
-		IsleInput::HandleFingerMotion(event);
-		break;
-	case SDL_EVENT_MOUSE_BUTTON_DOWN:
-		IsleInput::HandleMouseButtonDown(event->button);
-		break;
-	case SDL_EVENT_FINGER_DOWN:
-		IsleInput::HandleFingerDown(event);
-		break;
-	case SDL_EVENT_MOUSE_BUTTON_UP:
-		IsleInput::HandleMouseButtonUp(event->button);
-		break;
-	case SDL_EVENT_FINGER_UP:
-	case SDL_EVENT_FINGER_CANCELED:
-		IsleInput::HandleFingerUp(event);
-		break;
-	}
-
-#ifdef MINIWIN
-	MSG msg;
-	if (Miniwin_TranslateEvent(event, &msg)) {
-		HandleWindowMessage(msg.message, msg.wParam, msg.lParam);
-	}
-	else
-#endif
-		if (event->user.type == g_legoSdlEvents.m_presenterProgress) {
-		MxDSAction* action = static_cast<MxDSAction*>(event->user.data1);
-		MxPresenter::TickleState state = static_cast<MxPresenter::TickleState>(event->user.code);
-
-#ifdef __EMSCRIPTEN__
-		if (!g_isle->GetGameStarted()) {
-			Emscripten_SendPresenterProgress(action, state);
-		}
-#endif
-
-		if (!g_isle->GetGameStarted() && action && state == MxPresenter::e_ready &&
-			!SDL_strncmp(action->GetObjectName(), "Lego_Smk", 8)) {
-			g_isle->SetGameStarted(TRUE);
-
-#ifdef __EMSCRIPTEN__
-			Emscripten_SetupWindow((SDL_Window*) g_isle->GetWindowHandle());
-#endif
-
-			SDL_Log("Game started");
-		}
-	}
-	else if (event->user.type == g_legoSdlEvents.m_gameEvent) {
-		auto rumble = [](float p_strength, float p_lowFrequencyRumble, float p_highFrequencyRumble, MxU32 p_milliseconds
-					  ) {
-			if (g_isle->GetHaptic() &&
-				!InputDevices()
-					 ->HandleRumbleEvent(p_strength, p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds)) {
-// Platform-specific handling
-#ifdef __EMSCRIPTEN__
-				Emscripten_HandleRumbleEvent(p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds);
-#endif
-			}
-		};
-
-		switch (event->user.code) {
-		case e_hitActor:
-			rumble(0.5f, 0.5f, 0.5f, 700);
-			break;
-		case e_skeletonKick:
-			rumble(0.8f, 0.8f, 0.8f, 2500);
-			break;
-		case e_raceFinished:
-		case e_goodEnding:
-		case e_badEnding:
-			rumble(1.0f, 1.0f, 1.0f, 3000);
-			break;
-#ifdef __EMSCRIPTEN__
-		case e_saveSlotWritten:
-			Emscripten_SendSaveSlotWritten((MxS32) (intptr_t) event->user.data1);
-			break;
-		case e_saveStateChanged:
-			Emscripten_SendSaveStateChanged();
-			break;
-#endif
-		}
-	}
-
-#ifdef EXTENSIONS
-	if (g_isle) {
-		Extensions::ThirdPersonCameraExt::HandleSDLEvent(event);
-	}
-#endif
-
-	return SDL_APP_CONTINUE;
-}
-
-void SDL_AppQuit(void* appstate, SDL_AppResult result)
-{
-	if (Lego() && InputManager()) {
-		InputManager()->StopAutoDragTimer();
-	}
-
-#ifdef MINIWIN
-	Miniwin_KillTimers();
-#endif
-
-	LegoInputDevices::DestroyInstance();
-
-	if (window) {
-#ifdef __EMSCRIPTEN__
-		Emscripten_ClearDroppedFiles();
-#endif
-		SDL_DestroyWindow(window);
-		window = NULL;
-	}
-
-	SDL_Quit();
 }
 
 // FUNCTION: ISLE 0x4023e0
@@ -836,22 +314,13 @@ MxResult IsleApp::SetupWindow()
 	SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, g_targetHeight);
 	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, m_fullScreen);
 	SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, WINDOW_TITLE);
-#ifndef __EMSCRIPTEN__
-	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
-#endif
-#if defined(MINIWIN) && !defined(__EMSCRIPTEN__)
-	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
-#endif
+	Platform()->SetWindowProperties(props);
 #ifdef MINIWIN
 	Miniwin_SetupWindowCreateProperties(props);
 #endif
 
 	window = SDL_CreateWindowWithProperties(props);
-
-#ifdef __EMSCRIPTEN__
-	// Force correct window size since SDL3 may have picked up CSS dimensions
-	SDL_SetWindowSize(window, g_targetWidth, g_targetHeight);
-#endif
+	bool displayModeSet = Platform()->OnWindowCreated(window);
 
 	SDL_PropertiesID windowProps = SDL_GetWindowProperties(window);
 	SDL_SetNumberProperty(windowProps, MINIWIN_PROP_WINDOW_MSAA_SAMPLES_NUMBER, m_msaaSamples);
@@ -859,18 +328,7 @@ MxResult IsleApp::SetupWindow()
 	SDL_SetNumberProperty(windowProps, MINIWIN_PROP_WINDOW_LIGHTING_MODEL_NUMBER, m_lightingModel);
 	SDL_SetNumberProperty(windowProps, MINIWIN_PROP_WINDOW_RENDER_STYLE_NUMBER, m_renderStyle);
 
-#ifdef __DJGPP__
-	// DOS: request an 8-bit (INDEX8) fullscreen mode so the VESA
-	// framebuffer is paletted and we can blit INDEX8 surfaces directly.
-	{
-		SDL_DisplayMode mode = {};
-		mode.w = g_targetWidth;
-		mode.h = g_targetHeight;
-		mode.format = SDL_PIXELFORMAT_INDEX8;
-		SDL_SetWindowFullscreenMode(window, &mode);
-	}
-#else
-	if (m_exclusiveFullScreen && m_fullScreen) {
+	if (!displayModeSet && m_exclusiveFullScreen && m_fullScreen) {
 		SDL_DisplayMode closestMode;
 		SDL_DisplayID displayID = SDL_GetDisplayForWindow(window);
 		if (SDL_GetClosestFullscreenDisplayMode(
@@ -884,7 +342,6 @@ MxResult IsleApp::SetupWindow()
 			SDL_SetWindowFullscreenMode(window, &closestMode);
 		}
 	}
-#endif
 
 #ifdef MINIWIN
 	m_windowHandle = reinterpret_cast<HWND>(window);
@@ -933,7 +390,7 @@ MxResult IsleApp::SetupWindow()
 	GameState()->SerializePlayersInfo(LegoStorage::c_read);
 	GameState()->SerializeScoreHistory(LegoStorage::c_read);
 
-	MxS32 iVar10;
+	int iVar10;
 	switch (m_islandQuality) {
 	case 0:
 		iVar10 = 1;
@@ -945,7 +402,7 @@ MxResult IsleApp::SetupWindow()
 		iVar10 = c_defaultPartsThreshold;
 	}
 
-	MxS32 uVar1 = (m_islandTexture == 0);
+	int uVar1 = (m_islandTexture == 0);
 	LegoModelPresenter::configureLegoModelPresenter(uVar1);
 	LegoPartPresenter::configureLegoPartPresenter(uVar1, iVar10);
 	LegoWorldPresenter::configureLegoWorldPresenter(m_islandQuality);
@@ -970,6 +427,8 @@ MxResult IsleApp::SetupWindow()
 			SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to get D3D device name and description");
 		}
 		if (LegoOmni::GetInstance()->GetInputManager()) {
+			LegoOmni::GetInstance()->GetInputManager()->SetUseJoystick(m_useJoystick);
+			LegoOmni::GetInstance()->GetInputManager()->SetJoystickIndex(m_joystickIndex);
 			InputDevices()->SetWasd(m_wasd);
 		}
 	}
@@ -978,13 +437,13 @@ MxResult IsleApp::SetupWindow()
 }
 
 // FUNCTION: ISLE 0x402c20
-inline bool IsleApp::Tick()
+bool IsleApp::Tick(BOOL sleepIfNotNextFrame)
 {
 	// GLOBAL: ISLE 0x4101c0
 	static MxLong g_lastFrameTime = 0;
 
 	// GLOBAL: ISLE 0x4101bc
-	static MxS32 g_startupDelay = 1;
+	static int g_startupDelay = 1;
 
 	if (!m_windowActive) {
 		SDL_Delay(1);
@@ -994,14 +453,12 @@ inline bool IsleApp::Tick()
 	if (!Lego()) {
 		return true;
 	}
-
 #ifdef EXTENSIONS
 	if (Extensions::IsMultiplayerRejected()) {
 		g_closed = TRUE;
 		return true;
 	}
 #endif
-
 	if (!TickleManager()) {
 		return true;
 	}
@@ -1014,73 +471,68 @@ inline bool IsleApp::Tick()
 		g_lastFrameTime = -m_frameDelta;
 	}
 
-	if (m_frameDelta + g_lastFrameTime >= currentTime) {
-		SDL_Delay(1);
-		return true;
-	}
+	if (m_frameDelta + g_lastFrameTime < currentTime) {
+		if (!Lego()->IsPaused()) {
+			TickleManager()->Tickle();
+		}
+		g_lastFrameTime = currentTime;
 
-	if (!Lego()->IsPaused()) {
-		TickleManager()->Tickle();
-	}
-	g_lastFrameTime = currentTime;
+		if (g_startupDelay == 0) {
+			return true;
+		}
 
-	if (g_startupDelay == 0) {
-		return true;
-	}
+		g_startupDelay--;
+		if (g_startupDelay != 0) {
+			return true;
+		}
 
-	g_startupDelay--;
-	if (g_startupDelay != 0) {
-		return true;
-	}
+		LegoOmni::GetInstance()->CreateBackgroundAudio();
+		BackgroundAudioManager()->Enable(this->m_useMusic);
 
-	LegoOmni::GetInstance()->CreateBackgroundAudio();
-	BackgroundAudioManager()->Enable(m_useMusic);
+		MxStreamController* stream = Streamer()->Open("\\lego\\scripts\\isle\\isle", MxStreamer::e_diskStream);
+		MxDSAction ds;
 
-	MxStreamController* stream = Streamer()->Open("\\lego\\scripts\\isle\\isle", MxStreamer::e_diskStream);
-	MxDSAction ds;
-
-	if (!stream) {
-		stream = Streamer()->Open("\\lego\\scripts\\nocd", MxStreamer::e_diskStream);
 		if (!stream) {
-			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open NOCD.si: Streamer failed to load");
-#ifdef __EMSCRIPTEN__
-			SDL_strlcpy(
-				g_startupError,
-				"\"LEGO® Island\" failed to start.\nThe game data could not be downloaded. Please check your internet "
-				"connection and reload the page.",
-				sizeof(g_startupError)
-			);
-#endif
-			return false;
+			stream = Streamer()->Open("\\lego\\scripts\\nocd", MxStreamer::e_diskStream);
+			if (!stream) {
+				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open NOCD.si: Streamer failed to load");
+				if (Platform()->GetDataErrorMessage()) {
+					SDL_strlcpy(g_startupError, Platform()->GetDataErrorMessage(), sizeof(g_startupError));
+				}
+				return false;
+			}
+
+			ds.SetAtomId(stream->GetAtom());
+			ds.SetInstance(-1);
+			ds.SetObjectId(0);
+			VideoManager()->EnableFullScreenMovie(TRUE, TRUE);
+
+			if (Start(&ds) != SUCCESS) {
+				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open NOCD.si: Failed to start initial action");
+				return false;
+			}
 		}
-
-		ds.SetAtomId(stream->GetAtom());
-		ds.SetInstance(-1);
-		ds.SetObjectId(0);
-		VideoManager()->EnableFullScreenMovie(TRUE, TRUE);
-
-		if (Start(&ds) != SUCCESS) {
-			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open NOCD.si: Failed to start initial action");
-			return false;
+		else {
+			ds.SetAtomId(stream->GetAtom());
+			ds.SetInstance(-1);
+			ds.SetObjectId(0);
+			if (Start(&ds) != SUCCESS) {
+				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open ISLE.si: Failed to start initial action");
+				return false;
+			}
 		}
 	}
-	else {
-		ds.SetAtomId(stream->GetAtom());
-		ds.SetInstance(-1);
-		ds.SetObjectId(0);
-		if (Start(&ds) != SUCCESS) {
-			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to open ISLE.si: Failed to start initial action");
-			return false;
-		}
+	else if (sleepIfNotNextFrame != 0) {
+		SDL_Delay(1);
 	}
 
 	return true;
 }
 
 // FUNCTION: ISLE 0x402e80
-void IsleApp::SetupCursor(Cursor p_cursor)
+void IsleApp::SetupCursor(WPARAM wParam)
 {
-	switch (p_cursor) {
+	switch (wParam) {
 	case e_cursorArrow:
 		m_cursorCurrent = m_cursorArrow;
 		m_cursorCurrentBitmap = m_cursorArrowBitmap;
@@ -1119,35 +571,4 @@ void IsleApp::SetupCursor(Cursor p_cursor)
 			SDL_HideCursor();
 		}
 	}
-}
-
-SDL_AppResult IsleApp::ParseArguments(int argc, char** argv)
-{
-	for (int i = 1, consumed; i < argc; i += consumed) {
-		consumed = -1;
-
-		if (strcmp(argv[i], "--ini") == 0 && i + 1 < argc) {
-			m_iniPath = argv[i + 1];
-			consumed = 2;
-		}
-		else if (strcmp(argv[i], "--help") == 0) {
-			DisplayArgumentHelp(argv[0]);
-			return SDL_APP_SUCCESS;
-		}
-		if (consumed <= 0) {
-			SDL_Log("Invalid argument(s): %s", argv[i]);
-			DisplayArgumentHelp(argv[0]);
-			return SDL_APP_FAILURE;
-		}
-	}
-
-	return SDL_APP_CONTINUE;
-}
-
-void IsleApp::DisplayArgumentHelp(const char* p_execName)
-{
-	SDL_Log("Usage: %s [options]", p_execName);
-	SDL_Log("Options:");
-	SDL_Log("	--ini <path>		Set custom path to .ini config");
-	SDL_Log("	--help			Show this help message");
 }
