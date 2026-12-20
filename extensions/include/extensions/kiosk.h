@@ -26,6 +26,7 @@ public:
 	static MxBool HandleTickleControl(const char* p_controlName);
 	static void HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param);
 	static MxBool HandleControl(const LegoControlManagerNotificationParam& p_param);
+	static MxBool HandleROIClick();
 
 	LEGO1_EXPORT static bool IsEnabled();
 	LEGO1_EXPORT static bool IsBooted();
@@ -55,6 +56,7 @@ constexpr auto HandleRegistered = &KioskExt::HandleRegistered;
 constexpr auto HandleTickleControl = &KioskExt::HandleTickleControl;
 constexpr auto HandleNotifyCurrentEntity = &KioskExt::HandleNotifyCurrentEntity;
 constexpr auto HandleControl = &KioskExt::HandleControl;
+constexpr auto HandleROIClick = &KioskExt::HandleROIClick;
 constexpr auto Tick = &KioskExt::Tick;
 constexpr auto FilterSDLEvent = &KioskExt::FilterSDLEvent;
 #else
@@ -66,6 +68,7 @@ constexpr decltype(&KioskExt::HandleRegistered) HandleRegistered = nullptr;
 constexpr decltype(&KioskExt::HandleTickleControl) HandleTickleControl = nullptr;
 constexpr decltype(&KioskExt::HandleNotifyCurrentEntity) HandleNotifyCurrentEntity = nullptr;
 constexpr decltype(&KioskExt::HandleControl) HandleControl = nullptr;
+constexpr decltype(&KioskExt::HandleROIClick) HandleROIClick = nullptr;
 constexpr decltype(&KioskExt::Tick) Tick = nullptr;
 constexpr decltype(&KioskExt::FilterSDLEvent) FilterSDLEvent = nullptr;
 #endif
