@@ -135,7 +135,7 @@ void RaceSteps(Uint64 p_now)
 {
 	switch (GetStep()) {
 	case c_raceWaitWorld:
-		if (WorldReady("JetskiRace")) {
+		if (ReadyToShow(WorldReady("JetskiRace"))) {
 			Playing("race", p_now);
 			SetStep(c_raceRacing, p_now);
 		}
@@ -182,7 +182,7 @@ void JetskiBuildRaceStep(Uint64 p_now)
 		}
 		break;
 	case 2:
-		if (WorldReady("LegoCarBuild")) {
+		if (ReadyToShow(WorldReady("LegoCarBuild") && VideoManager()->GetRender3D())) {
 			Playing("build", p_now);
 			g_buildStart = 0;
 			SetStep(3, p_now);
@@ -194,7 +194,7 @@ void JetskiBuildRaceStep(Uint64 p_now)
 
 		if (!g_leavingBuild && !TransitionIdle() && CurrentWorld() && CurrentWorld()->IsA("LegoCarBuild")) {
 			g_leavingBuild = TRUE;
-			Playing("toRace", p_now);
+			Cover("toRace");
 		}
 
 		if (Settled(IsleReady(), p_now)) {
@@ -205,7 +205,7 @@ void JetskiBuildRaceStep(Uint64 p_now)
 
 			if (!g_leavingBuild) {
 				g_leavingBuild = TRUE;
-				Playing("toRace", p_now);
+				Cover("toRace");
 			}
 			StartJetskiRace();
 			SetStep(c_raceWaitWorld, p_now);
@@ -288,11 +288,6 @@ MxBool BuildBusy()
 	return FALSE;
 }
 
-MxBool IsJetskiHandover(LegoGameState::Area p_area)
-{
-	return p_area == LegoGameState::e_jetraceExterior || p_area == LegoGameState::e_jetskibuildExited;
-}
-
 MxBool IsRaceResult(MxS32 p_objectId)
 {
 	switch (p_objectId) {
@@ -316,9 +311,7 @@ const Scenario g_jetskiBuildRace = {
 	LegoGameState::e_undefined,
 	NULL,
 	BuildBusy,
-	IsRaceResult,
-	FALSE,
-	IsJetskiHandover
+	IsRaceResult
 };
 
 const Scenario g_jetskiRace = {
@@ -331,9 +324,7 @@ const Scenario g_jetskiRace = {
 	LegoGameState::e_undefined,
 	NULL,
 	NULL,
-	IsRaceResult,
-	FALSE,
-	IsJetskiHandover
+	IsRaceResult
 };
 } // namespace KioskScenarios
 } // namespace Extensions

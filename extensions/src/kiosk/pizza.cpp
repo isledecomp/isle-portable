@@ -50,8 +50,7 @@ void PizzaStep(Uint64 p_now)
 	case 2:
 		if (Settled(IsleReady(), p_now)) {
 			Playing("pizzeria", p_now);
-			ClickEntity(GetIsle(), *g_isleScript, IsleScript::c_Pizzeria_Actor);
-			g_lastClick = p_now;
+			g_lastClick = 0;
 			SetStep(3, p_now);
 		}
 		break;

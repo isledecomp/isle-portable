@@ -5,6 +5,7 @@
 #include "isle.h"
 #include "legoactor.h"
 #include "misc.h"
+#include "roi/legoroi.h"
 
 namespace Extensions
 {
@@ -30,6 +31,12 @@ MxS32 CountPatients()
 	return (g_ambulance->GetAtPoliceTask() != 0) + (g_ambulance->GetAtBeachTask() != 0);
 }
 
+MxBool IntroVisible()
+{
+	LegoROI* roi = FindROI("ambul");
+	return !roi || roi->GetVisibility();
+}
+
 void AmbulanceStep(Uint64 p_now)
 {
 	AmbulanceMissionState* mission = GetMission();
@@ -41,7 +48,7 @@ void AmbulanceStep(Uint64 p_now)
 		SetStep(1, p_now);
 		break;
 	case 1:
-		if (Settled(IsleReady() && GetAct1State()->GetState() == Act1State::e_ambulance, p_now)) {
+		if (ReadyToShow(IsleReady() && GetAct1State()->GetState() == Act1State::e_ambulance && IntroVisible())) {
 			Playing("doctor", p_now);
 			SetStep(2, p_now);
 		}
