@@ -162,6 +162,7 @@ const IsleApp::Config::Entry IsleApp::Config::g_entries[] = {
 	CONFIG_INT("isle:Lighting Model", m_lightingModel),
 	CONFIG_INT("isle:Render Style", m_renderStyle),
 	CONFIG_BOOL("isle:Active in Background", m_activeInBackground),
+	CONFIG_BOOL("isle:System Cursors", m_systemCursors),
 	{"isle:3D Device ID", NULL, &ReadDeviceId},
 };
 

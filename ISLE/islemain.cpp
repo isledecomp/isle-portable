@@ -345,6 +345,11 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 	case SDL_EVENT_QUIT:
 		CloseIsle();
 		break;
+	case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+		if (g_isle) {
+			g_isle->UpdateCursorScale(SDL_GetWindowDisplayScale(window));
+		}
+		break;
 	case SDL_EVENT_KEY_DOWN:
 		IsleInput::HandleKeyDown(event->key);
 		break;
