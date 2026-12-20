@@ -12,9 +12,11 @@
 	X(MxSmkPresenter)                                                                                                  \
 	X(MxStillPresenter)                                                                                                \
 	X(MxWavePresenter)                                                                                                 \
+	X(MxMIDIPresenter)                                                                                                 \
 	X(MxEventPresenter)                                                                                                \
 	X(MxLoopingFlcPresenter)                                                                                           \
-	X(MxLoopingSmkPresenter)
+	X(MxLoopingSmkPresenter)                                                                                           \
+	X(MxLoopingMIDIPresenter)
 
 // VTABLE: LEGO1 0x100dc220
 // VTABLE: BETA10 0x101c2280

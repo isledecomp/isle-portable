@@ -261,3 +261,71 @@ BOOL WINAPI QueryPerformanceFrequency(LARGE_INTEGER* lpFrequency)
 	lpFrequency->QuadPart = 10000000;
 	return TRUE;
 }
+
+UINT midiOutGetNumDevs()
+{
+	return 0;
+}
+
+MMRESULT midiOutGetDevCaps(UINT_PTR uDeviceID, MIDIOUTCAPS* pmoc, UINT cbmoc)
+{
+	return MMSYSERR_BADDEVICEID;
+}
+
+MMRESULT midiOutGetVolume(HMIDIOUT hmo, LPDWORD pdwVolume)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiOutSetVolume(HMIDIOUT hmo, DWORD dwVolume)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiOutPrepareHeader(HMIDIOUT hmo, LPMIDIHDR pmh, UINT cbmh)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiOutUnprepareHeader(HMIDIOUT hmo, LPMIDIHDR pmh, UINT cbmh)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiStreamOpen(
+	HMIDISTRM* phms,
+	UINT* puDeviceID,
+	DWORD cMidi,
+	DWORD_PTR dwCallback,
+	DWORD_PTR dwInstance,
+	DWORD fdwOpen
+)
+{
+	*phms = NULL;
+	return MMSYSERR_BADDEVICEID;
+}
+
+MMRESULT midiStreamClose(HMIDISTRM hms)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiStreamOut(HMIDISTRM hms, LPMIDIHDR pmh, UINT cbmh)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiStreamProperty(HMIDISTRM hms, LPBYTE lppropdata, DWORD dwProperty)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiStreamRestart(HMIDISTRM hms)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiStreamStop(HMIDISTRM hms)
+{
+	return MMSYSERR_INVALHANDLE;
+}
