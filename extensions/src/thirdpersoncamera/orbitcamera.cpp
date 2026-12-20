@@ -331,7 +331,8 @@ float OrbitCamera::ReadMovementInput(bool p_lmbHeld, float& p_moveDirX, float& p
 
 	if (keyFlags == 0 && !p_lmbHeld && inputManager) {
 		MxU32 joystickX, joystickY, povPosition;
-		if (inputManager->GetJoystickState(&joystickX, &joystickY, &povPosition) == SUCCESS) {
+		DWORD buttonState;
+		if (inputManager->GetJoystickState(&joystickX, &joystickY, &buttonState, &povPosition) == SUCCESS) {
 			float jx = (joystickX - JOYSTICK_CENTER) / JOYSTICK_CENTER;
 			float jy = -(joystickY - JOYSTICK_CENTER) / JOYSTICK_CENTER;
 

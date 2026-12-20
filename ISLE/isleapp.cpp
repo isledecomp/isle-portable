@@ -426,6 +426,44 @@ static void ShowStartupError()
 	);
 }
 
+static void HandleWindowMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
+{
+	switch (p_message) {
+	case WM_ISLE_SETCURSOR:
+		g_isle->SetupCursor((Cursor) p_wParam);
+		break;
+	case WM_TIMER:
+		if (InputManager()) {
+			InputManager()->QueueEvent(c_notificationTimer, (MxU8) p_wParam, 0, 0, 0);
+		}
+		break;
+	case WM_CLOSE:
+		if (!g_closed) {
+			FinishLoadingWorlds();
+			delete g_isle;
+			g_isle = NULL;
+			g_closed = TRUE;
+		}
+		break;
+	default:
+		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Unknown window message: 0x%x", p_message);
+		break;
+	}
+}
+
+#if defined(_WIN32) && !defined(MINIWIN)
+static bool SDLCALL FilterWindowsMessage(void* p_userdata, MSG* p_msg)
+{
+	if (g_isle && p_msg->hwnd == g_isle->GetWindowHandle() &&
+		((p_msg->message == WM_TIMER && p_msg->wParam == 1) || p_msg->message == WM_ISLE_SETCURSOR)) {
+		HandleWindowMessage(p_msg->message, p_msg->wParam, p_msg->lParam);
+		return false;
+	}
+
+	return true;
+}
+#endif
+
 static const struct {
 	SDL_Keycode m_keycode;
 	MxU8 m_virtualKey;
@@ -612,6 +650,10 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 
 	// Get reference to window
 	*appstate = g_isle->GetWindowHandle();
+
+#if defined(_WIN32) && !defined(MINIWIN)
+	SDL_SetWindowsMessageHook(FilterWindowsMessage, NULL);
+#endif
 
 #ifdef __EMSCRIPTEN__
 	g_gameStateMutex = SDL_CreateMutex();
@@ -1091,22 +1133,14 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 	}
 	}
 
-	if (event->user.type == g_legoSdlEvents.m_windowsMessage) {
-		switch (event->user.code) {
-		case WM_ISLE_SETCURSOR:
-			g_isle->SetupCursor((Cursor) (uintptr_t) event->user.data1);
-			break;
-		case WM_TIMER:
-			if (InputManager()) {
-				InputManager()->QueueEvent(c_notificationTimer, (MxU8) (uintptr_t) event->user.data1, 0, 0, 0);
-			}
-			break;
-		default:
-			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Unknown SDL Windows message: 0x%" SDL_PRIx32, event->user.code);
-			break;
-		}
+#ifdef MINIWIN
+	MSG msg;
+	if (Miniwin_TranslateEvent(event, &msg)) {
+		HandleWindowMessage(msg.message, msg.wParam, msg.lParam);
 	}
-	else if (event->user.type == g_legoSdlEvents.m_presenterProgress) {
+	else
+#endif
+		if (event->user.type == g_legoSdlEvents.m_presenterProgress) {
 		MxDSAction* action = static_cast<MxDSAction*>(event->user.data1);
 		MxPresenter::TickleState state = static_cast<MxPresenter::TickleState>(event->user.code);
 
@@ -1177,6 +1211,10 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result)
 	if (Lego() && InputManager()) {
 		InputManager()->StopAutoDragTimer();
 	}
+
+#ifdef MINIWIN
+	Miniwin_KillTimers();
+#endif
 
 	LegoInputDevices::DestroyInstance();
 

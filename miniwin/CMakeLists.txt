@@ -3,6 +3,9 @@ target_include_directories(miniwin-headers INTERFACE $<BUILD_INTERFACE:${CMAKE_C
 
 add_library(miniwin STATIC EXCLUDE_FROM_ALL
   # Core
+  src/windows/dinput.cpp
+  src/windows/joystick.cpp
+  src/windows/message.cpp
   src/windows/windows.cpp
   src/windows/gdi.cpp
   src/windows/kernel.cpp

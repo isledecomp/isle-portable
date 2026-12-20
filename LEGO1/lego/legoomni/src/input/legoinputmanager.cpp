@@ -4,7 +4,6 @@
 #include "extensions/thirdpersoncamera.h"
 #include "legocameracontroller.h"
 #include "legocontrolmanager.h"
-#include "legoinputdevices.h"
 #include "legomain.h"
 #include "legoutils.h"
 #include "legovideomanager.h"
@@ -39,7 +38,13 @@ LegoInputManager::LegoInputManager()
 	m_controlManager = NULL;
 	m_leftButtonDown = FALSE;
 	m_inputProcessingDisabled = FALSE;
+	m_directInput = NULL;
+	m_directInputDevice = NULL;
+	m_kbStateSuccess = FALSE;
 	m_shiftDrag = 0;
+	m_joyid = -1;
+	m_joystickIndex = -1;
+	m_useJoystick = FALSE;
 	m_buttonDownAsSpace = FALSE;
 	m_spaceKeyEnabled = FALSE;
 	m_dragThreshold = 0x19;
@@ -69,7 +74,10 @@ MxResult LegoInputManager::Create(HWND p_hwnd)
 		m_eventQueue = new LegoEventQueue;
 	}
 
-	if (!m_keyboardNotifyList || !m_eventQueue) {
+	CreateAndAcquireKeyboard(p_hwnd);
+	GetJoystickId();
+
+	if (!m_keyboardNotifyList || !m_eventQueue || !m_directInputDevice) {
 		Destroy();
 		result = FAILURE;
 	}
@@ -81,7 +89,7 @@ MxResult LegoInputManager::Create(HWND p_hwnd)
 // FUNCTION: BETA10 0x10088e8f
 void LegoInputManager::Destroy()
 {
-	StopAutoDragTimer();
+	ReleaseDX();
 
 	if (m_keyboardNotifyList) {
 		delete m_keyboardNotifyList;
@@ -96,13 +104,62 @@ void LegoInputManager::Destroy()
 	if (m_controlManager) {
 		delete m_controlManager;
 	}
+	m_controlManager = NULL;
+}
+
+// FUNCTION: LEGO1 0x1005c030
+// FUNCTION: BETA10 0x10088f6e
+void LegoInputManager::CreateAndAcquireKeyboard(HWND p_hwnd)
+{
+	HINSTANCE hinstance = (HINSTANCE) GetWindowLong(p_hwnd, GWL_HINSTANCE);
+
+	// 0x500 for DX5
+	if (DirectInputCreate(hinstance, 0x500, &m_directInput, NULL) == DI_OK) {
+		if (m_directInput->CreateDevice(GUID_SysKeyboard, &m_directInputDevice, NULL) == DI_OK) {
+			m_directInputDevice->SetCooperativeLevel(p_hwnd, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
+			m_directInputDevice->SetDataFormat(&c_dfDIKeyboard);
+			if (m_directInputDevice->Acquire()) {
+				MxTrace("Can't acquire the keyboard!\n");
+			}
+		}
+	}
+}
+
+// FUNCTION: LEGO1 0x1005c0a0
+// FUNCTION: BETA10 0x1008904e
+void LegoInputManager::ReleaseDX()
+{
+	if (m_directInputDevice != NULL) {
+		m_directInputDevice->Unacquire();
+		m_directInputDevice->Release();
+		m_directInputDevice = NULL;
+	}
+
+	if (m_directInput != NULL) {
+		m_directInput->Release();
+		m_directInput = NULL;
+	}
 }
 
 // FUNCTION: LEGO1 0x1005c0f0
 // FUNCTION: BETA10 0x100890e6
 void LegoInputManager::GetKeyboardState()
 {
-	m_keyboardState = SDL_GetKeyboardState(NULL);
+	m_kbStateSuccess = FALSE;
+
+	if (m_directInputDevice) {
+		HRESULT hr = m_directInputDevice->GetDeviceState(sizeOfArray(m_keyboardState), &m_keyboardState);
+
+		if (hr == DIERR_INPUTLOST || hr == DIERR_NOTACQUIRED) {
+			if (m_directInputDevice->Acquire() == S_OK) {
+				hr = m_directInputDevice->GetDeviceState(sizeOfArray(m_keyboardState), &m_keyboardState);
+			}
+		}
+
+		if (hr == S_OK) {
+			m_kbStateSuccess = TRUE;
+		}
+	}
 }
 
 // FUNCTION: LEGO1 0x1005c160
@@ -111,119 +168,134 @@ MxResult LegoInputManager::GetNavigationKeyStates(MxU32& p_keyFlags)
 {
 	GetKeyboardState();
 
+	if (!m_kbStateSuccess) {
+		return FAILURE;
+	}
+
 	if (g_unk0x100f67b8) {
-		// [library:input] Figure out if we still need the logic that was here.
+		if (m_keyboardState[DIK_LEFT] & 0x80 && GetAsyncKeyState(VK_LEFT) == 0) {
+			m_keyboardState[DIK_LEFT] = 0;
+		}
+
+		if (m_keyboardState[DIK_RIGHT] & 0x80 && GetAsyncKeyState(VK_RIGHT) == 0) {
+			m_keyboardState[DIK_RIGHT] = 0;
+		}
 	}
 
 	MxU32 keyFlags = 0;
 
-	if (!InputDevices()->GetWasd()) {
-		if (m_keyboardState[SDL_SCANCODE_KP_8] || m_keyboardState[SDL_SCANCODE_UP]) {
-			keyFlags |= c_up;
-		}
-
-		if ((m_keyboardState[SDL_SCANCODE_KP_2] || m_keyboardState[SDL_SCANCODE_DOWN])) {
-			keyFlags |= c_down;
-		}
-
-		if ((m_keyboardState[SDL_SCANCODE_KP_4] || m_keyboardState[SDL_SCANCODE_LEFT])) {
-			keyFlags |= c_left;
-		}
-
-		if ((m_keyboardState[SDL_SCANCODE_KP_6] || m_keyboardState[SDL_SCANCODE_RIGHT])) {
-			keyFlags |= c_right;
-		}
-	}
-	else {
-		if (m_keyboardState[SDL_SCANCODE_W]) {
-			keyFlags |= c_up;
-		}
-
-		if (m_keyboardState[SDL_SCANCODE_S]) {
-			keyFlags |= c_down;
-		}
-
-		if (m_keyboardState[SDL_SCANCODE_A]) {
-			keyFlags |= c_left;
-		}
-
-		if (m_keyboardState[SDL_SCANCODE_D]) {
-			keyFlags |= c_right;
-		}
+	if ((m_keyboardState[DIK_NUMPAD8] | m_keyboardState[DIK_UP]) & 0x80) {
+		keyFlags |= c_up;
 	}
 
-	if (m_keyboardState[SDL_SCANCODE_LCTRL] || m_keyboardState[SDL_SCANCODE_RCTRL]) {
+	if ((m_keyboardState[DIK_NUMPAD2] | m_keyboardState[DIK_DOWN]) & 0x80) {
+		keyFlags |= c_down;
+	}
+
+	if ((m_keyboardState[DIK_NUMPAD4] | m_keyboardState[DIK_LEFT]) & 0x80) {
+		keyFlags |= c_left;
+	}
+
+	if ((m_keyboardState[DIK_NUMPAD6] | m_keyboardState[DIK_RIGHT]) & 0x80) {
+		keyFlags |= c_right;
+	}
+
+	if ((m_keyboardState[DIK_LCONTROL] | m_keyboardState[DIK_RCONTROL]) & 0x80) {
 		keyFlags |= c_ctrl;
 	}
-
-	GetNavigationTouchStates(keyFlags);
 
 	p_keyFlags = keyFlags;
 
 	return SUCCESS;
 }
 
+// FUNCTION: LEGO1 0x1005c240
+// FUNCTION: BETA10 0x10089298
+MxResult LegoInputManager::GetJoystickId()
+{
+	JOYINFOEX joyinfoex;
+
+	if (m_useJoystick != FALSE) {
+		MxS32 joyid = m_joystickIndex;
+		if (joyid >= 0) {
+			joyinfoex.dwSize = 0x34;
+			joyinfoex.dwFlags = 0xFF;
+
+			if (joyGetPosEx(joyid, &joyinfoex) == JOYERR_NOERROR &&
+				joyGetDevCaps(joyid, &m_joyCaps, 0x194) == JOYERR_NOERROR) {
+				m_joyid = joyid;
+				return SUCCESS;
+			}
+		}
+
+		for (joyid = JOYSTICKID1; joyid < 16; joyid++) {
+			joyinfoex.dwSize = 0x34;
+			joyinfoex.dwFlags = 0xFF;
+			if (joyGetPosEx(joyid, &joyinfoex) == JOYERR_NOERROR &&
+				joyGetDevCaps(joyid, &m_joyCaps, 0x194) == JOYERR_NOERROR) {
+				m_joyid = joyid;
+				return SUCCESS;
+			}
+		}
+	}
+
+	return FAILURE;
+}
+
 // FUNCTION: LEGO1 0x1005c320
 // FUNCTION: BETA10 0x100893ae
-MxResult LegoInputManager::GetJoystickState(MxU32* p_joystickX, MxU32* p_joystickY, MxU32* p_povPosition)
+MxResult LegoInputManager::GetJoystickState(
+	MxU32* p_joystickX,
+	MxU32* p_joystickY,
+	DWORD* p_buttonsState,
+	MxU32* p_povPosition
+)
 {
-	LegoInputDevices* devices = InputDevices();
+	if (m_useJoystick != FALSE) {
+		if (m_joyid < 0 && GetJoystickId() == -1) {
+			m_useJoystick = FALSE;
+			return FAILURE;
+		}
 
-	if (!std::holds_alternative<LegoInputDevices::SDL_JoystickID_v>(devices->m_lastInputMethod) &&
-		!(std::holds_alternative<LegoInputDevices::SDL_TouchID_v>(devices->m_lastInputMethod) &&
-		  devices->m_touchScheme == LegoInputDevices::e_gamepad)) {
-		return FAILURE;
+		JOYINFOEX joyinfoex;
+		joyinfoex.dwSize = 0x34;
+		joyinfoex.dwFlags = JOY_RETURNX | JOY_RETURNY | JOY_RETURNBUTTONS;
+		MxU32 capabilities = m_joyCaps.wCaps;
+
+		if ((capabilities & JOYCAPS_HASPOV) != 0) {
+			joyinfoex.dwFlags = JOY_RETURNX | JOY_RETURNY | JOY_RETURNPOV | JOY_RETURNBUTTONS;
+
+			if ((capabilities & JOYCAPS_POVCTS) != 0) {
+				joyinfoex.dwFlags = JOY_RETURNX | JOY_RETURNY | JOY_RETURNPOV | JOY_RETURNBUTTONS | JOY_RETURNPOVCTS;
+			}
+		}
+
+		MMRESULT mmresult = joyGetPosEx(m_joyid, &joyinfoex);
+
+		if (mmresult == MMSYSERR_NOERROR) {
+			*p_buttonsState = joyinfoex.dwButtons;
+			MxU32 xmin = m_joyCaps.wXmin;
+			MxU32 ymax = m_joyCaps.wYmax;
+			MxU32 ymin = m_joyCaps.wYmin;
+			MxS32 ydiff = ymax - ymin;
+			*p_joystickX = ((joyinfoex.dwXpos - xmin) * 100) / (m_joyCaps.wXmax - xmin);
+			*p_joystickY = ((joyinfoex.dwYpos - m_joyCaps.wYmin) * 100) / ydiff;
+			if ((m_joyCaps.wCaps & (JOYCAPS_POV4DIR | JOYCAPS_POVCTS)) != 0) {
+				if (joyinfoex.dwPOV == JOY_POVCENTERED) {
+					*p_povPosition = (MxU32) -1;
+					return SUCCESS;
+				}
+				*p_povPosition = joyinfoex.dwPOV / 100;
+				return SUCCESS;
+			}
+			else {
+				*p_povPosition = (MxU32) -1;
+				return SUCCESS;
+			}
+		}
 	}
 
-	MxS16 xPos = 0, yPos = 0;
-#ifndef __3DS__
-	for (const auto& [id, joystick] : devices->m_joysticks) {
-		xPos = SDL_GetGamepadAxis(joystick.first, SDL_GAMEPAD_AXIS_LEFTX);
-		yPos = SDL_GetGamepadAxis(joystick.first, SDL_GAMEPAD_AXIS_LEFTY);
-		if (xPos > -8000 && xPos < 8000) {
-			xPos = 0;
-		}
-		if (yPos > -8000 && yPos < 8000) {
-			yPos = 0;
-		}
-
-		if (xPos || yPos) {
-			break;
-		}
-	}
-#else
-	// The circle pad doubles as the cursor stick, so the d-pad is used for
-	// direct movement instead
-	for (const auto& [id, joystick] : devices->m_joysticks) {
-		if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) {
-			xPos = SDL_JOYSTICK_AXIS_MIN;
-		}
-		else if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) {
-			xPos = SDL_JOYSTICK_AXIS_MAX;
-		}
-
-		if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_UP)) {
-			yPos = SDL_JOYSTICK_AXIS_MIN;
-		}
-		else if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) {
-			yPos = SDL_JOYSTICK_AXIS_MAX;
-		}
-
-		if (xPos || yPos) {
-			break;
-		}
-	}
-#endif
-
-	if (!xPos && !yPos) {
-		xPos = devices->m_touchVirtualThumb.x;
-		yPos = devices->m_touchVirtualThumb.y;
-	}
-
-	*p_joystickX = ((xPos + 32768) * 100) / 65535;
-	*p_joystickY = ((yPos + 32768) * 100) / 65535;
-	*p_povPosition = -1;
-	return SUCCESS;
+	return FAILURE;
 }
 
 // FUNCTION: LEGO1 0x1005c470
@@ -501,7 +573,7 @@ MxBool LegoInputManager::HandleInputEvent(LegoEventNotificationParam& p_param)
 		}
 		break;
 	case c_notificationTimer:
-		if (p_param.GetModifier() == (MxU8) m_autoDragTimerID) {
+		if (p_param.GetModifier() == m_autoDragTimerID) {
 			StopAutoDragTimer();
 
 			if (m_leftButtonDown) {
@@ -522,24 +594,11 @@ MxBool LegoInputManager::HandleInputEvent(LegoEventNotificationParam& p_param)
 	return result;
 }
 
-static Uint32 SDLCALL LegoInputManagerTimerCallback(void* userdata, SDL_TimerID timerID, Uint32 interval)
-{
-	LegoInputManager* inputManager = (LegoInputManager*) userdata;
-	SDL_Event event;
-	event.type = g_legoSdlEvents.m_windowsMessage;
-	event.user.code = WM_TIMER;
-	event.user.data1 = (void*) (uintptr_t) timerID;
-	event.user.data2 = NULL;
-	SDL_PushEvent(&event);
-	return interval;
-}
-
 // FUNCTION: LEGO1 0x1005cfb0
 // FUNCTION: BETA10 0x10089fc5
 void LegoInputManager::StartAutoDragTimer()
 {
-	StopAutoDragTimer();
-	m_autoDragTimerID = SDL_AddTimer(m_autoDragTime, LegoInputManagerTimerCallback, this);
+	m_autoDragTimerID = ::SetTimer(LegoOmni::GetInstance()->GetWindowHandle(), 1, m_autoDragTime, NULL);
 }
 
 // FUNCTION: LEGO1 0x1005cfd0
@@ -547,8 +606,7 @@ void LegoInputManager::StartAutoDragTimer()
 void LegoInputManager::StopAutoDragTimer()
 {
 	if (m_autoDragTimerID) {
-		SDL_RemoveTimer(m_autoDragTimerID);
-		m_autoDragTimerID = 0;
+		::KillTimer(LegoOmni::GetInstance()->GetWindowHandle(), m_autoDragTimerID);
 	}
 }
 
@@ -559,17 +617,4 @@ void LegoInputManager::EnableInputProcessing()
 	m_inputProcessingDisabled = FALSE;
 	g_clickedObjectId = -1;
 	g_clickedAtom = NULL;
-}
-
-MxResult LegoInputManager::GetNavigationTouchStates(MxU32& p_keyStates)
-{
-	LegoInputDevices* devices = InputDevices();
-
-	if (devices->m_touchScheme == LegoInputDevices::e_arrowKeys) {
-		for (auto& [fingerID, touchFlags] : devices->m_touchFlags) {
-			p_keyStates |= touchFlags;
-		}
-	}
-
-	return SUCCESS;
 }

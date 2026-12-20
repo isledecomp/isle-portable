@@ -37,7 +37,11 @@ public:
 	LEGO1_EXPORT static LegoInputDevices* GetInstance();
 	LEGO1_EXPORT static void DestroyInstance();
 
+#ifdef MINIWIN
 	MxBool GetWasd() { return m_wasd; }
+#else
+	MxBool GetWasd() { return FALSE; }
+#endif
 	void SetWasd(MxBool p_wasd) { m_wasd = p_wasd; }
 
 	LEGO1_EXPORT void AddMouse(SDL_MouseID p_mouseID);
@@ -52,9 +56,10 @@ public:
 	const auto& GetLastInputMethod() { return m_lastInputMethod; }
 
 private:
-	friend class LegoInputManager;
+	friend struct LegoInputDevicesCallbacks;
 
 	void InitializeHaptics();
+	void UpdateUseJoystick();
 
 	MxBool m_wasd;
 	TouchScheme m_touchScheme;

@@ -6,6 +6,8 @@
 #define MMSYSERR_NOERROR 0
 #define MMSYSERR_BADDEVICEID 2
 #define MMSYSERR_INVALHANDLE 5
+#define MMSYSERR_NODRIVER 6
+#define MMSYSERR_INVALPARAM 11
 
 #define CALLBACK_FUNCTION 0x00030000l
 #define MOM_DONE 0x3C9
@@ -56,6 +58,37 @@
 
 #define WAVE_FORMAT_PCM 1
 
+#define JOYERR_NOERROR 0
+#define JOYERR_PARMS 165
+#define JOYERR_NOCANDO 166
+#define JOYERR_UNPLUGGED 167
+
+#define JOYSTICKID1 0
+#define JOYSTICKID2 1
+
+#define JOY_RETURNX 0x00000001l
+#define JOY_RETURNY 0x00000002l
+#define JOY_RETURNZ 0x00000004l
+#define JOY_RETURNR 0x00000008l
+#define JOY_RETURNU 0x00000010l
+#define JOY_RETURNV 0x00000020l
+#define JOY_RETURNPOV 0x00000040l
+#define JOY_RETURNBUTTONS 0x00000080l
+#define JOY_RETURNPOVCTS 0x00000200l
+#define JOY_RETURNALL                                                                                                  \
+	(JOY_RETURNX | JOY_RETURNY | JOY_RETURNZ | JOY_RETURNR | JOY_RETURNU | JOY_RETURNV | JOY_RETURNPOV |               \
+	 JOY_RETURNBUTTONS)
+
+#define JOY_POVCENTERED ((WORD) -1)
+
+#define JOYCAPS_HASZ 0x0001
+#define JOYCAPS_HASR 0x0002
+#define JOYCAPS_HASU 0x0004
+#define JOYCAPS_HASV 0x0008
+#define JOYCAPS_HASPOV 0x0010
+#define JOYCAPS_POV4DIR 0x0020
+#define JOYCAPS_POVCTS 0x0040
+
 // --- Typedefs ---
 typedef UINT MMRESULT;
 typedef struct HDRVR__* HDRVR;
@@ -92,6 +125,51 @@ struct MIDIOUTCAPS {
 	WORD wChannelMask;
 	DWORD dwSupport;
 };
+
+struct JOYCAPS {
+	WORD wMid;
+	WORD wPid;
+	char szPname[32];
+	UINT wXmin;
+	UINT wXmax;
+	UINT wYmin;
+	UINT wYmax;
+	UINT wZmin;
+	UINT wZmax;
+	UINT wNumButtons;
+	UINT wPeriodMin;
+	UINT wPeriodMax;
+	UINT wRmin;
+	UINT wRmax;
+	UINT wUmin;
+	UINT wUmax;
+	UINT wVmin;
+	UINT wVmax;
+	UINT wCaps;
+	UINT wMaxAxes;
+	UINT wNumAxes;
+	UINT wMaxButtons;
+	char szRegKey[32];
+	char szOEMVxD[260];
+};
+typedef JOYCAPS* LPJOYCAPS;
+
+struct JOYINFOEX {
+	DWORD dwSize;
+	DWORD dwFlags;
+	DWORD dwXpos;
+	DWORD dwYpos;
+	DWORD dwZpos;
+	DWORD dwRpos;
+	DWORD dwUpos;
+	DWORD dwVpos;
+	DWORD dwButtons;
+	DWORD dwButtonNumber;
+	DWORD dwPOV;
+	DWORD dwReserved1;
+	DWORD dwReserved2;
+};
+typedef JOYINFOEX* LPJOYINFOEX;
 
 struct MIDIPROPTIMEDIV {
 	DWORD cbStruct;
@@ -187,3 +265,11 @@ MMRESULT midiStreamProperty(HMIDISTRM hms, LPBYTE lppropdata, DWORD dwProperty);
 MMRESULT midiStreamRestart(HMIDISTRM hms);
 
 MMRESULT midiStreamStop(HMIDISTRM hms);
+
+MMRESULT joyGetDevCaps(UINT_PTR uJoyID, LPJOYCAPS pjc, UINT cbjc);
+
+MMRESULT joyGetPosEx(UINT uJoyID, LPJOYINFOEX pji);
+
+typedef MMRESULT (*MiniwinJoystickSource)(UINT p_joyID, LPJOYINFOEX p_info, void* p_userdata);
+
+void Miniwin_SetJoystickSource(MiniwinJoystickSource p_source, void* p_userdata);
