@@ -29,6 +29,7 @@
 **/*.svg text eol=lf
 **/*.desktop text eol=lf
 assets/widescreen/** filter=lfs diff=lfs merge=lfs -text
+assets/hdtextures/** filter=lfs diff=lfs merge=lfs -text
 assets/hdmusic/** filter=lfs diff=lfs merge=lfs -text
 assets/rabbits/** filter=lfs diff=lfs merge=lfs -text
 assets/hdaudio/orig/** filter=lfs diff=lfs merge=lfs -text

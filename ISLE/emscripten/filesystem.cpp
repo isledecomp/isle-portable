@@ -16,7 +16,7 @@ static backend_t opfs = nullptr;
 static backend_t fetchfs = nullptr;
 
 extern const char* g_files[46];
-extern const char* g_textures[120];
+extern const char* g_textures[114];
 
 bool Emscripten_OPFSDisabled()
 {
