@@ -93,14 +93,14 @@ void MxString::Reverse()
 // FUNCTION: BETA10 0x1012c537
 void MxString::ToUpperCase()
 {
-	SDL_strupr(this->m_data);
+	strupr(this->m_data);
 }
 
 // FUNCTION: LEGO1 0x100ae4a0
 // FUNCTION: BETA10 0x1012c55c
 void MxString::ToLowerCase()
 {
-	SDL_strlwr(this->m_data);
+	strlwr(this->m_data);
 }
 
 // FUNCTION: LEGO1 0x100ae4b0

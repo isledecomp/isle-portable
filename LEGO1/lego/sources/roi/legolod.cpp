@@ -9,8 +9,6 @@
 #include "shape/legomesh.h"
 #include "tgl/d3drm/tglimpl.h"
 
-#include <SDL3/SDL_stdinc.h>
-
 using namespace Tgl;
 
 DECOMP_SIZE_ASSERT(LODObject, 0x04)
@@ -546,7 +544,7 @@ LegoResult LegoLOD::GetTextureInfo(LegoTextureInfo*& p_textureInfo)
 // FUNCTION: BETA10 0x1018e46d
 LegoBool LegoLOD::HasInhPrefix(const LegoChar* p_name)
 {
-	if (p_name != NULL && !SDL_strncasecmp(p_name, g_InhPrefix, strlen(g_InhPrefix))) {
+	if (p_name != NULL && !strnicmp(p_name, g_InhPrefix, strlen(g_InhPrefix))) {
 		return TRUE;
 	}
 	else {

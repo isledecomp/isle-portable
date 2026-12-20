@@ -6,8 +6,12 @@
 // Identical functions at BETA10 0x100ec9fe and 0x101741b5 are more limited in scope.
 // This is the most widely used version.
 
-#include <SDL3/SDL_log.h>
 #include <stdio.h>
+#ifdef MINIWIN
+#include "miniwin/windows.h"
+#else
+#include <windows.h>
+#endif
 
 // FUNCTION: BETA10 0x10124cb9
 int DebugHeapState()
@@ -19,9 +23,11 @@ int DebugHeapState()
 void _MxTrace(const char* format, ...)
 {
 	va_list args;
+	char buffer[256];
 
 	va_start(args, format);
-	SDL_LogMessageV(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_TRACE, format, args);
+	_vsnprintf(buffer, 256, format, args);
+	OutputDebugString(buffer);
 	va_end(args);
 }
 

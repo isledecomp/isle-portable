@@ -20,7 +20,6 @@
 #include "roi/legolod.h"
 #include "viewmanager/viewmanager.h"
 
-#include <SDL3/SDL_stdinc.h>
 #include <assert.h>
 #include <stdio.h>
 #include <vec.h>
@@ -1725,7 +1724,7 @@ LegoROI* LegoCharacterManager::CreateActorROI(const char* p_key)
 		goto done;
 	}
 
-	if (!SDL_strcasecmp(p_key, "pep")) {
+	if (!strcmpi(p_key, "pep")) {
 		LegoActorInfo* pepper = GetActorInfo("pepper");
 
 		info->m_sound = pepper->m_sound;
@@ -1917,7 +1916,7 @@ MxBool LegoCharacterManager::IsActor(const char* p_name)
 	for (MxU32 i = 0; i < sizeOfArray(g_actorInfo); i++) {
 		const char* name = g_actorInfo[i].m_name;
 
-		if (!SDL_strcasecmp(name, p_name)) {
+		if (!strcmpi(name, p_name)) {
 			return TRUE;
 		}
 	}
@@ -1947,7 +1946,7 @@ LegoActorInfo* LegoCharacterManager::GetActorInfo(const char* p_name)
 	for (i = 0; i < sizeOfArray(g_actorInfo); i++) {
 		const char* name = g_actorInfo[i].m_name;
 
-		if (!SDL_strcasecmp(name, p_name)) {
+		if (!strcmpi(name, p_name)) {
 			break;
 		}
 	}
@@ -1997,7 +1996,7 @@ LegoROI* LegoCharacterManager::FindChildROI(LegoROI* p_roi, const char* p_name)
 	for (it = comp->begin(); it != comp->end(); it++) {
 		LegoROI* roi = (LegoROI*) *it;
 
-		if (!SDL_strcasecmp(p_name, roi->GetName())) {
+		if (!strcmpi(p_name, roi->GetName())) {
 			return roi;
 		}
 	}

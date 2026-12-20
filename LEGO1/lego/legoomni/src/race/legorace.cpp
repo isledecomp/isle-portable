@@ -585,7 +585,7 @@ void CarRace::ReadyWorld()
 	AnimationManager()->Resume();
 	Disable(FALSE, LegoOmni::c_disableInput | LegoOmni::c_disable3d | LegoOmni::c_clearScreen);
 
-	MxS32 index = SDL_rand(8);
+	MxS32 index = rand() & 7;
 	m_introAnimation = g_introAnimations[index];
 
 	AnimationManager()->StartAnimationForObject(
@@ -702,31 +702,31 @@ MxLong CarRace::HandlePathStruct(LegoPathStructNotificationParam& p_param)
 
 					if (m_opponent1Laps < m_playerLaps && m_opponent2Laps < m_playerLaps) {
 						score = 3;
-						index = SDL_rand(3);
+						index = rand() % 3;
 						m_firstFinishAnimation = g_studsLoosesAnimation[index];
-						index = SDL_rand(3);
+						index = rand() % 3;
 						m_secondFinishAnimation = g_rhodaLoosesAnimation[index];
 					}
 					else if (m_opponent1Laps < m_playerLaps || m_opponent2Laps < m_playerLaps) {
 						score = 2;
 						if (m_opponent1Laps == g_lapsCount) {
-							index = SDL_rand(4);
+							index = rand() % 4;
 							m_firstFinishAnimation = g_studsWinsAnimations[index];
-							index = SDL_rand(3);
+							index = rand() % 3;
 							m_secondFinishAnimation = g_rhodaLoosesAnimation[index];
 						}
 						else {
-							index = SDL_rand(3);
+							index = rand() % 3;
 							m_firstFinishAnimation = g_rhodaWinsAnimations[index];
-							index = SDL_rand(3);
+							index = rand() % 3;
 							m_secondFinishAnimation = g_studsLoosesAnimation[index];
 						}
 					}
 					else {
 						score = 1;
-						index = SDL_rand(4);
+						index = rand() % 4;
 						m_firstFinishAnimation = g_studsWinsAnimations[index];
-						index = SDL_rand(3);
+						index = rand() % 3;
 						m_secondFinishAnimation = g_rhodaWinsAnimations[index];
 					}
 

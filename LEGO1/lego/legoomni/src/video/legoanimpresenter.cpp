@@ -272,7 +272,7 @@ void LegoAnimPresenter::CreateManagedActors()
 				LegoChar* baseName = new LegoChar[strlen(str)];
 				strcpy(baseName, str + 1);
 				assert(*baseName);
-				SDL_strlwr(baseName);
+				strlwr(baseName);
 
 				LegoChar* roiName = GetActorName(str);
 				roi = CharacterManager()->FUN_10085a80(roiName, baseName, TRUE);
@@ -297,7 +297,7 @@ void LegoAnimPresenter::CreateManagedActors()
 					*c = '\0';
 				}
 
-				SDL_strlwr(lodName);
+				strlwr(lodName);
 
 				LegoChar* roiName = GetActorName(str);
 				roi = CharacterManager()->CreateAutoROI(roiName, lodName, TRUE);
@@ -345,7 +345,7 @@ void LegoAnimPresenter::CreateSceneROIs()
 						*i = '\0';
 					}
 
-					SDL_strlwr(lodName);
+					strlwr(lodName);
 
 					CharacterManager()->CreateAutoROI(actorName, lodName, FALSE);
 					AppendROIToScene(rois, actorName);
@@ -404,7 +404,7 @@ LegoBool LegoAnimPresenter::AppendROIToScene(const CompoundObject& p_rois, const
 			const char* name = roi->GetName();
 
 			if (name != NULL) {
-				if (!SDL_strcasecmp(name, str)) {
+				if (!strcmpi(name, str)) {
 					m_sceneROIs->Append(roi);
 					result = TRUE;
 					break;
@@ -427,7 +427,7 @@ LegoROI* LegoAnimPresenter::FindROI(const LegoChar* p_name)
 	while (cursor.Next(roi)) {
 		LegoChar* nameOrVar = GetVariableOrIdentity(roi->GetName(), NULL);
 
-		if (nameOrVar != NULL && !SDL_strcasecmp(nameOrVar, p_name)) {
+		if (nameOrVar != NULL && !strcmpi(nameOrVar, p_name)) {
 			delete[] nameOrVar;
 			return roi;
 		}
@@ -477,7 +477,7 @@ void LegoAnimPresenter::BuildROIMap()
 		if (m_roiMap[index]->GetName() != NULL) {
 			for (MxS32 i = 0; i < m_ptAtCamCount; i++) {
 				if (m_ptAtCamROI[i] == NULL && m_ptAtCamNames[i] != NULL) {
-					if (!SDL_strcasecmp(m_ptAtCamNames[i], m_roiMap[index]->GetName())) {
+					if (!strcmpi(m_ptAtCamNames[i], m_roiMap[index]->GetName())) {
 						m_ptAtCamROI[i] = m_roiMap[index];
 						m_ptAtCamROI[i]->RegisterSlotRef(&m_ptAtCamROI[i]);
 						break;

@@ -536,7 +536,7 @@ LegoROI* LegoOmni::FindROI(const char* p_name)
 			const char* name = roi->GetName();
 
 			if (name != NULL) {
-				if (!SDL_strcasecmp(name, p_name)) {
+				if (!strcmpi(name, p_name)) {
 					return roi;
 				}
 			}
@@ -552,7 +552,7 @@ MxEntity* LegoOmni::AddToWorld(const char* p_id, MxS32 p_entityId, MxPresenter* 
 {
 	LegoWorld* world;
 
-	if (SDL_strcasecmp(p_id, g_current)) {
+	if (strcmpi(p_id, g_current)) {
 		world = FindWorld(MxAtomId(p_id, e_lowerCase2), p_entityId);
 	}
 	else {
@@ -638,7 +638,7 @@ LegoOmni::World LegoOmni::GetWorldId(const char* p_key)
 	for (MxS32 i = 0; i < e_numWorlds; i++) {
 		// Note: m_key is never NULL
 		if (m_worlds[i].m_key != NULL) {
-			if (!SDL_strcasecmp(m_worlds[i].m_key, p_key)) {
+			if (!strcmpi(m_worlds[i].m_key, p_key)) {
 				return m_worlds[i].m_id;
 			}
 		}

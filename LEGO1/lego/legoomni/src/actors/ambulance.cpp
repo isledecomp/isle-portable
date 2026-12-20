@@ -24,7 +24,6 @@
 #include "mxvariabletable.h"
 #include "scripts.h"
 
-#include <SDL3/SDL_stdinc.h>
 #include <assert.h>
 #include <stdio.h>
 
@@ -259,14 +258,14 @@ MxLong Ambulance::HandleButtonDown(LegoControlManagerNotificationParam& p_param)
 	if (m_taskState == Ambulance::e_waiting) {
 		LegoROI* roi = PickROI(p_param.GetX(), p_param.GetY());
 
-		if (roi != NULL && !SDL_strcasecmp(roi->GetName(), "ps-gate")) {
+		if (roi != NULL && !strcmpi(roi->GetName(), "ps-gate")) {
 			m_taskState = Ambulance::e_finished;
 			return 1;
 		}
 
 		roi = PickRootROI(p_param.GetX(), p_param.GetY());
 
-		if (roi != NULL && !SDL_strcasecmp(roi->GetName(), "gd")) {
+		if (roi != NULL && !strcmpi(roi->GetName(), "gd")) {
 			m_taskState = Ambulance::e_finished;
 			return 1;
 		}
@@ -496,7 +495,7 @@ void Ambulance::ActivateSceneActions()
 	else if (m_atPoliceTask != 0 && m_atBeachTask != 0) {
 		IsleScript::Script objectId;
 
-		switch (SDL_rand(2)) {
+		switch (rand() % 2) {
 		case 0:
 			objectId = IsleScript::c_ham076cl_PlayWav;
 			break;
@@ -514,7 +513,7 @@ void Ambulance::ActivateSceneActions()
 	else {
 		IsleScript::Script objectId;
 
-		switch (SDL_rand(2)) {
+		switch (rand() % 2) {
 		case 0:
 			objectId = IsleScript::c_ham075cl_PlayWav;
 			break;
@@ -541,7 +540,7 @@ MxResult Ambulance::Tickle()
 	else if (m_lastAction == IsleScript::c_noneIsle) {
 		IsleScript::Script objectId;
 
-		switch (1 + SDL_rand(12)) {
+		switch ((rand() % 12) + 1) {
 		case 1:
 			objectId = IsleScript::c_ham034ra_PlayWav;
 			break;

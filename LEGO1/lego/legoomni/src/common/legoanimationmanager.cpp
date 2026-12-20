@@ -792,7 +792,7 @@ done:
 MxBool LegoAnimationManager::FindVehicle(const char* p_name, MxU32& p_index)
 {
 	for (MxS32 i = 0; i < sizeOfArray(g_vehicles); i++) {
-		if (!SDL_strcasecmp(p_name, g_vehicles[i].m_name)) {
+		if (!strcmpi(p_name, g_vehicles[i].m_name)) {
 			p_index = i;
 			return TRUE;
 		}
@@ -940,7 +940,7 @@ void LegoAnimationManager::EnableCharacters(const LegoChar* p_characterNames[], 
 {
 	for (MxS32 i = 0; i < p_numCharacterNames; i++) {
 		for (MxS32 j = 0; j < sizeOfArray(g_characters); j++) {
-			if (!SDL_strcasecmp(g_characters[j].m_name, p_characterNames[i])) {
+			if (!stricmp(g_characters[j].m_name, p_characterNames[i])) {
 				g_characters[j].m_enabled = TRUE;
 			}
 		}
@@ -1251,7 +1251,7 @@ void LegoAnimationManager::CameraTriggerFire(LegoPathActor* p_actor, MxBool, MxU
 				return;
 			}
 
-			if (location->m_unk0x5c && location->m_frequency < SDL_rand(100)) {
+			if (location->m_unk0x5c && location->m_frequency < rand() % 100) {
 				return;
 			}
 		}
@@ -1770,7 +1770,7 @@ MxS8 LegoAnimationManager::GetCharacterIndex(const char* p_name)
 	MxS8 i;
 
 	for (i = 0; i < sizeOfArray(g_characters); i++) {
-		if (!SDL_strncasecmp(p_name, g_characters[i].m_name, 2)) {
+		if (!strnicmp(p_name, g_characters[i].m_name, 2)) {
 			return i;
 		}
 	}
@@ -1821,7 +1821,7 @@ MxBool LegoAnimationManager::ModelExists(AnimInfo& p_info, const char* p_name)
 
 	if (models != NULL && modelCount) {
 		for (MxU8 i = 0; i < modelCount; i++) {
-			if (!SDL_strcasecmp(models[i].modelName, p_name)) {
+			if (!strcmpi(models[i].modelName, p_name)) {
 				return TRUE;
 			}
 		}
@@ -2001,7 +2001,7 @@ void LegoAnimationManager::AddExtra(MxS32 p_location, MxBool p_und)
 				}
 
 				if (i != m_numAllowedExtras) {
-					MxU8 pathWalkingMode = SDL_rand(2) != 0 ? 1 : 2;
+					MxU8 pathWalkingMode = rand() % 2 != 0 ? 1 : 2;
 					MxBool bool1, bool2;
 
 					switch (g_pathWalkingModeSelector % 4) {
@@ -2059,7 +2059,7 @@ void LegoAnimationManager::AddExtra(MxS32 p_location, MxBool p_und)
 									active = TRUE;
 								}
 								else {
-									active = SDL_rand(100) < 50;
+									active = rand() % 100 < 50;
 								}
 
 							tryNextCharacter:
@@ -2105,7 +2105,7 @@ void LegoAnimationManager::AddExtra(MxS32 p_location, MxBool p_und)
 											MxS32 vehicleId = g_characters[m_lastExtraCharacterId].m_vehicleId;
 											if (vehicleId >= 0) {
 												g_vehicles[vehicleId].m_available =
-													SDL_rand(100) <
+													rand() % 100 <
 													g_characters[m_lastExtraCharacterId].m_vehicleProbability;
 											}
 
@@ -2124,10 +2124,10 @@ void LegoAnimationManager::AddExtra(MxS32 p_location, MxBool p_und)
 
 											float speed;
 											if (m_extras[i].m_hasVehicle) {
-												speed = 0.9f + 1.5f * SDL_randf();
+												speed = ((float) (rand() * 1.5) / RAND_MAX) + 0.9;
 											}
 											else {
-												speed = 0.6f + 1.4f * SDL_randf();
+												speed = ((float) (rand() * 1.4) / RAND_MAX) + 0.6;
 											}
 
 											actor->SetWorldSpeed(speed);
@@ -2187,7 +2187,7 @@ MxBool LegoAnimationManager::SpawnExtraActor(LegoROI* p_roi, LegoAnimPresenter* 
 		MxS32 i;
 
 		for (i = 0; i < (MxS32) sizeOfArray(g_characters); i++) {
-			if (!SDL_strcasecmp(name, g_characters[i].m_name)) {
+			if (!strcmpi(name, g_characters[i].m_name)) {
 				characterId = i;
 				break;
 			}
@@ -2263,7 +2263,7 @@ MxBool LegoAnimationManager::SpawnExtraActor(LegoROI* p_roi, LegoAnimPresenter* 
 		if (!local24) {
 			MxU8 pathWalkingMode;
 
-			switch (SDL_rand(3)) {
+			switch (rand() % 3) {
 			case 0:
 				pathWalkingMode = 1;
 				break;
@@ -2539,10 +2539,10 @@ void LegoAnimationManager::UpdateExtras()
 
 						if (speed < 0.0f) {
 							if (m_extras[i].m_hasVehicle) {
-								speed = 0.9f + 1.5f * SDL_randf();
+								speed = ((float) (rand() * 1.5) / RAND_MAX) + 0.9;
 							}
 							else {
-								speed = 0.6f + 1.4f * SDL_randf();
+								speed = ((float) (rand() * 1.4) / RAND_MAX) + 0.6;
 							}
 						}
 
@@ -2634,7 +2634,7 @@ MxBool LegoAnimationManager::IsEdgePointOutsideView(
 MxBool LegoAnimationManager::FindHiddenEdgePair(LegoLocation::Boundary* p_boundary, MxBool p_bool1, MxBool p_bool2)
 {
 	MxU32 local2c = 12;
-	float destScale = 0.25f + 0.5f * SDL_randf();
+	float destScale = ((rand() * 0.5) / RAND_MAX) + 0.25;
 	LegoPathActor* actor = UserActor();
 
 	if (actor == NULL) {
@@ -2761,7 +2761,7 @@ MxResult LegoAnimationManager::PlaceExtraActor(
 			extraIndex = i;
 		}
 
-		if (roi != NULL && !SDL_strcasecmp(roi->GetName(), p_name)) {
+		if (roi != NULL && !strcmpi(roi->GetName(), p_name)) {
 			actor = CharacterManager()->GetExtraActor(p_name);
 
 			if (actor != NULL && actor->GetController() != NULL) {
@@ -2779,7 +2779,7 @@ MxResult LegoAnimationManager::PlaceExtraActor(
 
 		MxS32 characterId;
 		for (characterId = 0; characterId < (MxS32) sizeOfArray(g_characters); characterId++) {
-			if (!SDL_strcasecmp(g_characters[characterId].m_name, p_name)) {
+			if (!strcmpi(g_characters[characterId].m_name, p_name)) {
 				break;
 			}
 		}
@@ -2797,7 +2797,7 @@ MxResult LegoAnimationManager::PlaceExtraActor(
 	}
 
 	if (actor != NULL) {
-		MxU8 pathWalkingMode = SDL_rand(2) != 0 ? 1 : 2;
+		MxU8 pathWalkingMode = rand() % 2 != 0 ? 1 : 2;
 		actor->SetPathWalkingMode(pathWalkingMode);
 		actor->SetWorldSpeed(0.0f);
 
@@ -2853,7 +2853,7 @@ MxResult LegoAnimationManager::SpawnBrickster(Vector3* p_position)
 	}
 
 	if (success) {
-		return PlaceExtraActor("brickstr", "EDG02_95", 1, 0.5f, 3, 0.5f, SDL_rand(3) + 14, -1, SDL_rand(3), -1, 0.5f);
+		return PlaceExtraActor("brickstr", "EDG02_95", 1, 0.5f, 3, 0.5f, rand() % 3 + 14, -1, rand() % 3, -1, 0.5f);
 	}
 
 	return FAILURE;
@@ -2878,11 +2878,11 @@ MxResult LegoAnimationManager::SpawnMamaPapa(Vector3* p_position)
 
 	if (success) {
 		if (GameState()->GetActorId() != LegoActor::e_mama) {
-			PlaceExtraActor("mama", "USR00_47", 1, 0.43f, 3, 0.84f, SDL_rand(3) + 13, -1, SDL_rand(3), -1, 0.7f);
+			PlaceExtraActor("mama", "USR00_47", 1, 0.43f, 3, 0.84f, rand() % 3 + 13, -1, rand() % 3, -1, 0.7f);
 		}
 
 		if (GameState()->GetActorId() != LegoActor::e_papa) {
-			PlaceExtraActor("papa", "USR00_193", 3, 0.55f, 1, 0.4f, SDL_rand(3) + 13, -1, SDL_rand(3), -1, 0.9f);
+			PlaceExtraActor("papa", "USR00_193", 3, 0.55f, 1, 0.4f, rand() % 3 + 13, -1, rand() % 3, -1, 0.9f);
 		}
 
 		return SUCCESS;
@@ -2899,7 +2899,7 @@ MxResult LegoAnimationManager::SetCharacterTimeout(const char* p_name, MxS32 p_s
 		LegoROI* roi = m_extras[i].roi;
 
 		if (roi != NULL) {
-			if (!SDL_strcasecmp(roi->GetName(), p_name)) {
+			if (!strcmpi(roi->GetName(), p_name)) {
 				g_characters[m_extras[i].m_characterId].m_speedUpdateDelay = p_speedUpdateDelay;
 				g_characters[m_extras[i].m_characterId].m_unk0x10 = p_unk0x10;
 				return SUCCESS;

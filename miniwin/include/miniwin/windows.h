@@ -81,6 +81,7 @@ typedef struct HPALETTE__* HPALETTE;
 typedef HICON HCURSOR;
 typedef HANDLE HFILE;
 typedef int LSTATUS, HKEY, REGSAM;
+typedef int64_t LONGLONG;
 
 // --- Structs ---
 struct tagPOINT {
@@ -101,6 +102,14 @@ struct RECT {
 	LONG bottom;
 };
 typedef RECT* LPRECT;
+
+union LARGE_INTEGER {
+	struct {
+		DWORD LowPart;
+		LONG HighPart;
+	};
+	LONGLONG QuadPart;
+};
 
 struct BITMAPINFOHEADER {
 	DWORD biSize;
@@ -202,3 +211,11 @@ int SetRect(RECT* rc, int left, int top, int right, int bottom);
 VOID WINAPI Sleep(DWORD dwMilliseconds);
 
 BOOL ClientToScreen(HWND hWnd, LPPOINT lpPoint);
+
+VOID WINAPI OutputDebugString(LPCSTR lpOutputString);
+
+DWORD WINAPI timeGetTime();
+
+BOOL WINAPI QueryPerformanceCounter(LARGE_INTEGER* lpPerformanceCount);
+
+BOOL WINAPI QueryPerformanceFrequency(LARGE_INTEGER* lpFrequency);

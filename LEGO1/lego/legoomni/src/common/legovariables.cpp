@@ -9,8 +9,6 @@
 #include "mxdebug.h"
 #include "roi/legoroi.h"
 
-#include <SDL3/SDL_stdinc.h>
-
 DECOMP_SIZE_ASSERT(VisibilityVariable, 0x24)
 DECOMP_SIZE_ASSERT(CameraLocationVariable, 0x24)
 DECOMP_SIZE_ASSERT(CursorVariable, 0x24)
@@ -81,10 +79,10 @@ void VisibilityVariable::SetValue(const char* p_value)
 		char* name = strtok(NULL, g_delimiter2);
 		MxBool show;
 
-		if (!SDL_strcasecmp(instruction, g_varHIDE)) {
+		if (!strcmpi(instruction, g_varHIDE)) {
 			show = FALSE;
 		}
-		else if (!SDL_strcasecmp(instruction, g_varSHOW)) {
+		else if (!strcmpi(instruction, g_varSHOW)) {
 			show = TRUE;
 		}
 		else {
@@ -130,19 +128,19 @@ void WhoAmIVariable::SetValue(const char* p_value)
 {
 	MxVariable::SetValue(p_value);
 
-	if (!SDL_strcasecmp(p_value, g_papa)) {
+	if (!strcmpi(p_value, g_papa)) {
 		GameState()->SetActorId(LegoActor::e_papa);
 	}
-	else if (!SDL_strcasecmp(p_value, g_mama)) {
+	else if (!strcmpi(p_value, g_mama)) {
 		GameState()->SetActorId(LegoActor::e_mama);
 	}
-	else if (!SDL_strcasecmp(p_value, g_pepper)) {
+	else if (!strcmpi(p_value, g_pepper)) {
 		GameState()->SetActorId(LegoActor::e_pepper);
 	}
-	else if (!SDL_strcasecmp(p_value, g_nick)) {
+	else if (!strcmpi(p_value, g_nick)) {
 		GameState()->SetActorId(LegoActor::e_nick);
 	}
-	else if (!SDL_strcasecmp(p_value, g_laura)) {
+	else if (!strcmpi(p_value, g_laura)) {
 		GameState()->SetActorId(LegoActor::e_laura);
 	}
 }

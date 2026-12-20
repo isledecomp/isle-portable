@@ -187,7 +187,7 @@ MxLong TowTrack::HandleEndAction(MxEndActionNotificationParam& p_param)
 				m_actorId = LegoActor::e_laura;
 			}
 
-			switch (1 + SDL_rand(m_actorId != 4 ? 4 : 3)) {
+			switch ((rand() % ((m_actorId != 4 ? 4 : 3))) + 1) {
 			case 1:
 				PlayFinalAnimation(IsleScript::c_wrt074sl_RunAnim);
 				break;
@@ -369,7 +369,7 @@ MxLong TowTrack::HandlePathStruct(LegoPathStructNotificationParam& p_param)
 					objectId = IsleScript::c_wns034na_PlayWav;
 					break;
 				case e_mama:
-					switch (1 + SDL_rand(2)) {
+					switch ((rand() % 2) + 1) {
 					case 1:
 						objectId = IsleScript::c_wns037na_PlayWav;
 						break;
@@ -379,7 +379,7 @@ MxLong TowTrack::HandlePathStruct(LegoPathStructNotificationParam& p_param)
 					}
 					break;
 				case e_papa:
-					switch (1 + SDL_rand(2)) {
+					switch ((rand() % 2) + 1) {
 					case 1:
 						objectId = IsleScript::c_wns041na_PlayWav;
 						break;
@@ -389,7 +389,7 @@ MxLong TowTrack::HandlePathStruct(LegoPathStructNotificationParam& p_param)
 					}
 					break;
 				case e_nick:
-					switch (1 + SDL_rand(2)) {
+					switch ((rand() % 2) + 1) {
 					case 1:
 						objectId = IsleScript::c_wns039na_PlayWav;
 						break;
@@ -399,7 +399,7 @@ MxLong TowTrack::HandlePathStruct(LegoPathStructNotificationParam& p_param)
 					}
 					break;
 				case e_laura:
-					switch (1 + SDL_rand(2)) {
+					switch ((rand() % 2) + 1) {
 					case 1:
 						objectId = IsleScript::c_wns043na_PlayWav;
 						break;

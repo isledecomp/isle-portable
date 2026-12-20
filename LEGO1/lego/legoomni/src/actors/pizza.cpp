@@ -401,7 +401,7 @@ MxLong Pizza::HandleButtonDown(LegoControlManagerNotificationParam& p_param)
 
 	LegoROI* roi = PickROI(p_param.GetX(), p_param.GetY());
 
-	if (roi == NULL || SDL_strcasecmp(roi->GetName(), g_pizPie) != 0) {
+	if (roi == NULL || strcmpi(roi->GetName(), g_pizPie) != 0) {
 		if (m_state->m_state == PizzaMissionState::e_introduction) {
 			Reset();
 			return 1;
