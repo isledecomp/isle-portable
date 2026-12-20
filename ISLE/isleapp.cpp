@@ -423,7 +423,7 @@ MxResult IsleApp::SetupWindow()
 		if (
 			LegoOmni::GetInstance()->GetVideoManager()
 #ifdef EXTENSIONS
-			&& (m_drawCursor || g_kioskOptions.empty())
+			&& (m_drawCursor || !Extensions::KioskExt::IsEnabled())
 #endif
 		) {
 			LegoOmni::GetInstance()->GetVideoManager()->SetCursorBitmap(m_cursorCurrentBitmap);

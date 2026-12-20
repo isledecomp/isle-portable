@@ -218,6 +218,11 @@ void IsleApp::Config::Read(IsleApp& p_app, dictionary* p_dictionary, const char*
 				extensionDict[key] = iniparser_getstring(p_dictionary, key, NULL);
 			}
 
+			if (g_kioskLaunch && !SDL_strcmp(key, "extensions:kiosk")) {
+				g_kioskOptions.insert(extensionDict.begin(), extensionDict.end());
+				continue;
+			}
+
 			Extensions::Enable(key, std::move(extensionDict));
 		}
 	}
@@ -296,7 +301,14 @@ bool IsleApp::LoadConfig()
 	Config::Read(*this, dict, prefPath);
 
 #ifdef EXTENSIONS
-	if (!g_kioskOptions.empty()) {
+	if (g_kioskLaunch) {
+		if (!g_kioskOptions.count("kiosk:scenario")) {
+			SDL_Log("[Kiosk] The kiosk options need a scenario (see --list-scenarios)");
+			iniparser_freedict(dict);
+			SDL_free(prefPath);
+			return false;
+		}
+
 		Extensions::Enable("extensions:kiosk", g_kioskOptions);
 	}
 

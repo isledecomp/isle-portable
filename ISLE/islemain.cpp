@@ -26,6 +26,8 @@ char g_startupError[1024] = "";
 
 #ifdef EXTENSIONS
 std::map<std::string, std::string> g_kioskOptions;
+bool g_kioskLaunch = false;
+static bool IsKioskLaunch(int argc, char** argv);
 #endif
 
 static void ShowFatalError(const char* p_message)
@@ -41,7 +43,7 @@ static void ShowFatalError(const char* p_message)
 		window = NULL;
 	}
 #ifdef EXTENSIONS
-	if (!g_kioskOptions.empty()) {
+	if (g_kioskLaunch || Extensions::KioskExt::IsEnabled()) {
 		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s", p_message);
 		return;
 	}
@@ -283,6 +285,10 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 
 	SDL_SetAppMetadata("Isle Portable", NULL, "org.legoisland.Isle");
 
+#ifdef EXTENSIONS
+	g_kioskLaunch = IsKioskLaunch(argc, argv);
+#endif
+
 	SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
 	SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
 
@@ -297,6 +303,12 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 			"\"LEGO® Island\" failed to start.\nPlease quit all other applications and try again.\nSDL error: %s",
 			SDL_GetError()
 		);
+#ifdef EXTENSIONS
+		if (g_kioskLaunch) {
+			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s", buffer);
+			return SDL_APP_FAILURE;
+		}
+#endif
 		Platform()->ShowMessageBox(SDL_MESSAGEBOX_ERROR, "LEGO® Island Error", buffer, NULL);
 		return SDL_APP_FAILURE;
 	}
@@ -313,7 +325,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 	switch (ParseArguments(argc, argv)) {
 	case SDL_APP_FAILURE:
 #ifdef EXTENSIONS
-		if (!g_kioskOptions.empty()) {
+		if (g_kioskLaunch) {
 			return SDL_APP_FAILURE;
 		}
 #endif
@@ -532,3 +544,20 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result)
 
 	SDL_Quit();
 }
+
+#ifdef EXTENSIONS
+static bool IsKioskLaunch(int argc, char** argv)
+{
+	const char* switches[] =
+		{"--scenario", "--time-limit", "--idle-timeout", "--laps", "--build-time", "--wait-for-start"};
+	for (int i = 1; i < argc; i++) {
+		for (const char* option : switches) {
+			if (!SDL_strcmp(argv[i], option)) {
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+#endif
