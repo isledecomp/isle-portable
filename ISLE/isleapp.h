@@ -3,6 +3,7 @@
 
 #include "cursor.h"
 #include "lego1_export.h"
+#include "legoinputdevices.h"
 #include "legoinputmanager.h"
 #include "legoutils.h"
 #include "mxtransitionmanager.h"
@@ -54,7 +55,7 @@ public:
 	MxS32 GetDrawCursor() { return m_drawCursor; }
 	MxS32 GetGameStarted() { return m_gameStarted; }
 	MxFloat GetCursorSensitivity() { return m_cursorSensitivity; }
-	LegoInputManager::TouchScheme GetTouchScheme() { return m_touchScheme; }
+	LegoInputDevices::TouchScheme GetTouchScheme() { return m_touchScheme; }
 	MxBool GetHaptic() { return m_haptic; }
 	MxBool GetActiveInBackground() { return m_activeInBackground; }
 
@@ -106,7 +107,7 @@ private:
 	MxFloat m_maxLod;
 	MxU32 m_maxAllowedExtras;
 	MxTransitionManager::TransitionType m_transitionType;
-	LegoInputManager::TouchScheme m_touchScheme;
+	LegoInputDevices::TouchScheme m_touchScheme;
 	MxBool m_haptic;
 	MxBool m_wasd;
 	MxS32 m_xRes;

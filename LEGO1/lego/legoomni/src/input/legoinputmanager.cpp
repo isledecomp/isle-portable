@@ -4,17 +4,15 @@
 #include "extensions/thirdpersoncamera.h"
 #include "legocameracontroller.h"
 #include "legocontrolmanager.h"
+#include "legoinputdevices.h"
 #include "legomain.h"
 #include "legoutils.h"
 #include "legovideomanager.h"
 #include "legoworld.h"
 #include "misc.h"
-#include "misc/legoutil.h"
 #include "mxautolock.h"
 #include "mxdebug.h"
 #include "roi/legoroi.h"
-
-#include <SDL3/SDL_log.h>
 
 using namespace Extensions;
 
@@ -98,24 +96,6 @@ void LegoInputManager::Destroy()
 	if (m_controlManager) {
 		delete m_controlManager;
 	}
-
-	for (const auto& [id, joystick] : m_joysticks) {
-		if (joystick.second) {
-			SDL_CloseHaptic(joystick.second);
-		}
-
-		SDL_CloseGamepad(joystick.first);
-	}
-
-	for (const auto& [id, mouse] : m_mice) {
-		if (mouse.second) {
-			SDL_CloseHaptic(mouse.second);
-		}
-	}
-
-	for (const auto& [id, haptic] : m_otherHaptics) {
-		SDL_CloseHaptic(haptic);
-	}
 }
 
 // FUNCTION: LEGO1 0x1005c0f0
@@ -137,7 +117,7 @@ MxResult LegoInputManager::GetNavigationKeyStates(MxU32& p_keyFlags)
 
 	MxU32 keyFlags = 0;
 
-	if (!m_wasd) {
+	if (!InputDevices()->GetWasd()) {
 		if (m_keyboardState[SDL_SCANCODE_KP_8] || m_keyboardState[SDL_SCANCODE_UP]) {
 			keyFlags |= c_up;
 		}
@@ -187,14 +167,17 @@ MxResult LegoInputManager::GetNavigationKeyStates(MxU32& p_keyFlags)
 // FUNCTION: BETA10 0x100893ae
 MxResult LegoInputManager::GetJoystickState(MxU32* p_joystickX, MxU32* p_joystickY, MxU32* p_povPosition)
 {
-	if (!std::holds_alternative<SDL_JoystickID_v>(m_lastInputMethod) &&
-		!(std::holds_alternative<SDL_TouchID_v>(m_lastInputMethod) && m_touchScheme == e_gamepad)) {
+	LegoInputDevices* devices = InputDevices();
+
+	if (!std::holds_alternative<LegoInputDevices::SDL_JoystickID_v>(devices->m_lastInputMethod) &&
+		!(std::holds_alternative<LegoInputDevices::SDL_TouchID_v>(devices->m_lastInputMethod) &&
+		  devices->m_touchScheme == LegoInputDevices::e_gamepad)) {
 		return FAILURE;
 	}
 
 	MxS16 xPos = 0, yPos = 0;
 #ifndef __3DS__
-	for (const auto& [id, joystick] : m_joysticks) {
+	for (const auto& [id, joystick] : devices->m_joysticks) {
 		xPos = SDL_GetGamepadAxis(joystick.first, SDL_GAMEPAD_AXIS_LEFTX);
 		yPos = SDL_GetGamepadAxis(joystick.first, SDL_GAMEPAD_AXIS_LEFTY);
 		if (xPos > -8000 && xPos < 8000) {
@@ -211,7 +194,7 @@ MxResult LegoInputManager::GetJoystickState(MxU32* p_joystickX, MxU32* p_joystic
 #else
 	// The circle pad doubles as the cursor stick, so the d-pad is used for
 	// direct movement instead
-	for (const auto& [id, joystick] : m_joysticks) {
+	for (const auto& [id, joystick] : devices->m_joysticks) {
 		if (SDL_GetGamepadButton(joystick.first, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) {
 			xPos = SDL_JOYSTICK_AXIS_MIN;
 		}
@@ -233,8 +216,8 @@ MxResult LegoInputManager::GetJoystickState(MxU32* p_joystickX, MxU32* p_joystic
 #endif
 
 	if (!xPos && !yPos) {
-		xPos = m_touchVirtualThumb.x;
-		yPos = m_touchVirtualThumb.y;
+		xPos = devices->m_touchVirtualThumb.x;
+		yPos = devices->m_touchVirtualThumb.y;
 	}
 
 	*p_joystickX = ((xPos + 32768) * 100) / 65535;
@@ -297,13 +280,13 @@ void LegoInputManager::ClearWorld()
 
 // FUNCTION: LEGO1 0x1005c740
 // FUNCTION: BETA10 0x100896ff
-void LegoInputManager::QueueEvent(NotificationId p_id, MxU8 p_modifier, MxLong p_x, MxLong p_y, SDL_Keycode p_key)
+void LegoInputManager::QueueEvent(NotificationId p_id, MxU8 p_modifier, MxLong p_x, MxLong p_y, MxU8 p_key)
 {
 	LegoEventNotificationParam param = LegoEventNotificationParam(p_id, NULL, p_modifier, p_x, p_y, p_key);
 
 	if (((!m_inputProcessingDisabled) ||
 		 ((m_buttonDownAsSpace && (param.GetNotification() == c_notificationButtonDown)))) ||
-		((m_spaceKeyEnabled && (p_key == SDLK_SPACE)))) {
+		((m_spaceKeyEnabled && (p_key == VK_SPACE)))) {
 		ProcessOneEvent(param);
 	}
 }
@@ -329,8 +312,8 @@ MxBool LegoInputManager::ProcessOneEvent(LegoEventNotificationParam& p_param)
 	MxBool processRoi;
 
 	if (p_param.GetNotification() == c_notificationKeyPress) {
-		if (!Lego()->IsPaused() || p_param.GetKey() == SDLK_PAUSE) {
-			if (p_param.GetKey() == SDLK_LSHIFT || p_param.GetKey() == SDLK_RSHIFT) {
+		if (!Lego()->IsPaused() || p_param.GetKey() == VK_PAUSE) {
+			if (p_param.GetKey() == VK_SHIFT) {
 				if (m_shiftDrag) {
 					m_dragging = FALSE;
 					p_param.SetNotification(c_notificationDragEnd);
@@ -368,7 +351,7 @@ MxBool LegoInputManager::ProcessOneEvent(LegoEventNotificationParam& p_param)
 
 			if (m_buttonDownAsSpace != 0) {
 				if (p_param.GetNotification() == c_notificationButtonDown) {
-					LegoEventNotificationParam notification(c_notificationKeyPress, NULL, 0, 0, 0, SDLK_SPACE);
+					LegoEventNotificationParam notification(c_notificationKeyPress, NULL, 0, 0, 0, VK_SPACE);
 					LegoNotifyListCursor cursor(m_keyboardNotifyList);
 					MxCore* target;
 
@@ -580,302 +563,13 @@ void LegoInputManager::EnableInputProcessing()
 
 MxResult LegoInputManager::GetNavigationTouchStates(MxU32& p_keyStates)
 {
-	if (m_touchScheme == e_arrowKeys) {
-		for (auto& [fingerID, touchFlags] : m_touchFlags) {
+	LegoInputDevices* devices = InputDevices();
+
+	if (devices->m_touchScheme == LegoInputDevices::e_arrowKeys) {
+		for (auto& [fingerID, touchFlags] : devices->m_touchFlags) {
 			p_keyStates |= touchFlags;
 		}
 	}
 
 	return SUCCESS;
-}
-
-void LegoInputManager::AddKeyboard(SDL_KeyboardID p_keyboardID)
-{
-	if (m_keyboards.count(p_keyboardID)) {
-		return;
-	}
-
-	m_keyboards[p_keyboardID] = {nullptr, nullptr};
-}
-
-void LegoInputManager::RemoveKeyboard(SDL_KeyboardID p_keyboardID)
-{
-	if (!m_keyboards.count(p_keyboardID)) {
-		return;
-	}
-
-	m_keyboards.erase(p_keyboardID);
-}
-
-void LegoInputManager::AddMouse(SDL_MouseID p_mouseID)
-{
-	if (m_mice.count(p_mouseID)) {
-		return;
-	}
-
-	// Currently no way to get an individual haptic device for a mouse.
-	SDL_Haptic* haptic = SDL_OpenHapticFromMouse();
-	if (haptic) {
-		if (!SDL_InitHapticRumble(haptic)) {
-			SDL_CloseHaptic(haptic);
-			haptic = nullptr;
-		}
-	}
-
-	m_mice[p_mouseID] = {nullptr, haptic};
-}
-
-void LegoInputManager::RemoveMouse(SDL_MouseID p_mouseID)
-{
-	if (!m_mice.count(p_mouseID)) {
-		return;
-	}
-
-	if (m_mice[p_mouseID].second) {
-		SDL_CloseHaptic(m_mice[p_mouseID].second);
-	}
-
-	m_mice.erase(p_mouseID);
-}
-
-void LegoInputManager::AddJoystick(SDL_JoystickID p_joystickID)
-{
-	if (m_joysticks.count(p_joystickID)) {
-		return;
-	}
-
-	SDL_Gamepad* joystick = SDL_OpenGamepad(p_joystickID);
-	if (joystick) {
-		SDL_Haptic* haptic = SDL_OpenHapticFromJoystick(SDL_GetGamepadJoystick(joystick));
-		if (haptic) {
-			if (!SDL_InitHapticRumble(haptic)) {
-				SDL_CloseHaptic(haptic);
-				haptic = nullptr;
-			}
-		}
-
-		m_joysticks[p_joystickID] = {joystick, haptic};
-	}
-	else {
-		SDL_Log("Failed to open gamepad: %s", SDL_GetError());
-	}
-}
-
-void LegoInputManager::RemoveJoystick(SDL_JoystickID p_joystickID)
-{
-	if (!m_joysticks.count(p_joystickID)) {
-		return;
-	}
-
-	if (m_joysticks[p_joystickID].second) {
-		SDL_CloseHaptic(m_joysticks[p_joystickID].second);
-	}
-
-	SDL_CloseGamepad(m_joysticks[p_joystickID].first);
-	m_joysticks.erase(p_joystickID);
-}
-
-MxBool LegoInputManager::HandleTouchEvent(SDL_Event* p_event, TouchScheme p_touchScheme)
-{
-	if (Extension<ThirdPersonCameraExt>::Call(TP::HandleTouchInput, p_event).value_or(FALSE)) {
-		return FALSE;
-	}
-
-	const SDL_TouchFingerEvent& event = p_event->tfinger;
-	m_touchScheme = p_touchScheme;
-
-	switch (p_touchScheme) {
-	case e_mouse:
-		// Handled in LegoCameraController
-		return FALSE;
-	case e_arrowKeys:
-		switch (p_event->type) {
-		case SDL_EVENT_FINGER_UP:
-		case SDL_EVENT_FINGER_CANCELED:
-			m_touchFlags.erase(event.fingerID);
-			break;
-		case SDL_EVENT_FINGER_DOWN:
-		case SDL_EVENT_FINGER_MOTION:
-			m_touchFlags[event.fingerID] = 0;
-
-			if (event.y > 3.0 / 4.0) {
-				if (event.x < 1.0 / 3.0) {
-					m_touchFlags[event.fingerID] |= c_left;
-				}
-				else if (event.x > 2.0 / 3.0) {
-					m_touchFlags[event.fingerID] |= c_right;
-				}
-				else {
-					m_touchFlags[event.fingerID] |= c_down;
-				}
-			}
-			else {
-				m_touchFlags[event.fingerID] |= c_up;
-			}
-			break;
-		}
-		break;
-	case e_gamepad: {
-		switch (p_event->type) {
-		case SDL_EVENT_FINGER_DOWN:
-			if (!m_touchFinger) {
-				m_touchFinger = event.fingerID;
-				m_touchVirtualThumb = {0, 0};
-				m_touchVirtualThumbOrigin = {event.x, event.y};
-			}
-			break;
-		case SDL_EVENT_FINGER_UP:
-		case SDL_EVENT_FINGER_CANCELED:
-			if (event.fingerID == m_touchFinger) {
-				m_touchFinger = 0;
-				m_touchVirtualThumb = {0, 0};
-				m_touchVirtualThumbOrigin = {0, 0};
-			}
-			break;
-		case SDL_EVENT_FINGER_MOTION:
-			if (event.fingerID == m_touchFinger) {
-				const float thumbstickRadius = 0.25f;
-				const float deltaX =
-					SDL_clamp(event.x - m_touchVirtualThumbOrigin.x, -thumbstickRadius, thumbstickRadius);
-				const float deltaY =
-					SDL_clamp(event.y - m_touchVirtualThumbOrigin.y, -thumbstickRadius, thumbstickRadius);
-
-				m_touchVirtualThumb = {
-					(int) (deltaX / thumbstickRadius * 32767.0f),
-					(int) (deltaY / thumbstickRadius * 32767.0f),
-				};
-			}
-			break;
-		}
-		break;
-	}
-	}
-
-	return TRUE;
-}
-
-MxBool LegoInputManager::HandleRumbleEvent(
-	float p_strength,
-	float p_lowFrequencyRumble,
-	float p_highFrequencyRumble,
-	MxU32 p_milliseconds
-)
-{
-	static bool g_hapticsInitialized = false;
-
-	if (!g_hapticsInitialized) {
-		InitializeHaptics();
-		g_hapticsInitialized = true;
-	}
-
-	SDL_Haptic* haptic = nullptr;
-	std::visit(
-		overloaded{
-			[](SDL_KeyboardID_v p_id) {},
-			[&haptic, this](SDL_MouseID_v p_id) {
-				if (m_mice.count((SDL_MouseID) p_id)) {
-					haptic = m_mice[(SDL_MouseID) p_id].second;
-				}
-			},
-			[&haptic, this](SDL_JoystickID_v p_id) {
-				if (m_joysticks.count((SDL_JoystickID) p_id)) {
-					haptic = m_joysticks[(SDL_JoystickID) p_id].second;
-				}
-			},
-			[&haptic, this](SDL_TouchID_v p_id) {
-				// We can't currently correlate Touch devices with Haptic devices
-				if (!m_otherHaptics.empty()) {
-					haptic = m_otherHaptics.begin()->second;
-				}
-			}
-		},
-		m_lastInputMethod
-	);
-
-	if (haptic) {
-		return SDL_PlayHapticRumble(haptic, p_strength, p_milliseconds);
-	}
-
-	// A joystick isn't necessarily a haptic device; try basic rumble instead
-	if (const SDL_JoystickID_v* joystick = std::get_if<SDL_JoystickID_v>(&m_lastInputMethod)) {
-		if (m_joysticks.count((SDL_JoystickID) *joystick)) {
-			return SDL_RumbleGamepad(
-				m_joysticks[(SDL_JoystickID) *joystick].first,
-				SDL_clamp(p_lowFrequencyRumble, 0, 1) * USHRT_MAX,
-				SDL_clamp(p_highFrequencyRumble, 0, 1) * USHRT_MAX,
-				p_milliseconds
-			);
-		}
-	}
-
-	return FALSE;
-}
-
-void LegoInputManager::InitializeHaptics()
-{
-	// We don't get added/removed events for haptic devices that are not joysticks or mice,
-	// so we initialize "otherHaptics" once at this point.
-	std::vector<SDL_HapticID> existingHaptics;
-
-	for (const auto& [id, mouse] : m_mice) {
-		if (mouse.second) {
-			existingHaptics.push_back(SDL_GetHapticID(mouse.second));
-		}
-	}
-
-	for (const auto& [id, joystick] : m_joysticks) {
-		if (joystick.second) {
-			existingHaptics.push_back(SDL_GetHapticID(joystick.second));
-		}
-	}
-
-	int count;
-	SDL_HapticID* haptics = SDL_GetHaptics(&count);
-	if (haptics) {
-		for (int i = 0; i < count; i++) {
-			if (std::find(existingHaptics.begin(), existingHaptics.end(), haptics[i]) == existingHaptics.end()) {
-				SDL_Haptic* haptic = SDL_OpenHaptic(haptics[i]);
-				if (haptic) {
-					if (SDL_InitHapticRumble(haptic)) {
-						m_otherHaptics[haptics[i]] = haptic;
-					}
-					else {
-						SDL_CloseHaptic(haptic);
-					}
-				}
-			}
-		}
-
-		SDL_free(haptics);
-	}
-}
-
-void LegoInputManager::UpdateLastInputMethod(SDL_Event* p_event)
-{
-	switch (p_event->type) {
-	case SDL_EVENT_KEY_DOWN:
-	case SDL_EVENT_KEY_UP:
-		m_lastInputMethod = SDL_KeyboardID_v{p_event->key.which};
-		break;
-	case SDL_EVENT_MOUSE_BUTTON_DOWN:
-	case SDL_EVENT_MOUSE_BUTTON_UP:
-		m_lastInputMethod = SDL_MouseID_v{p_event->button.which};
-		break;
-	case SDL_EVENT_MOUSE_MOTION:
-		m_lastInputMethod = SDL_MouseID_v{p_event->motion.which};
-		break;
-	case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-	case SDL_EVENT_GAMEPAD_BUTTON_UP:
-		m_lastInputMethod = SDL_JoystickID_v{p_event->gbutton.which};
-		break;
-	case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-		m_lastInputMethod = SDL_JoystickID_v{p_event->gaxis.which};
-		break;
-	case SDL_EVENT_FINGER_MOTION:
-	case SDL_EVENT_FINGER_DOWN:
-	case SDL_EVENT_FINGER_UP:
-	case SDL_EVENT_FINGER_CANCELED:
-		m_lastInputMethod = SDL_TouchID_v{p_event->tfinger.touchID};
-		break;
-	}
 }

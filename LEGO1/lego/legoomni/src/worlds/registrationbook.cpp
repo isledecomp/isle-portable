@@ -179,37 +179,32 @@ MxLong RegistrationBook::HandleEndAction(MxEndActionNotificationParam& p_param)
 }
 
 // FUNCTION: LEGO1 0x100772d0
-MxLong RegistrationBook::HandleKeyPress(SDL_Keycode p_key)
+MxLong RegistrationBook::HandleKeyPress(MxU8 p_key)
 {
-	// keycode is case-insensitive
-	SDL_Keycode key = p_key;
+	MxS16 key;
+	if (p_key >= 'a' && p_key <= 'z') {
+		key = p_key - ' ';
+	}
+	else {
+		key = p_key;
+	}
 
-	MxStillPresenter** intoAlphabet = [this, key]() -> MxStillPresenter** {
-		if (key >= SDLK_A && key <= SDLK_Z) {
-			return &m_alphabet[key - SDLK_A];
-		}
+	MxS16 letter = GetLetterIndex(key);
 
-		for (int i = 0; i < sizeOfArray(m_intAlphabet); i++) {
-			if (m_intAlphabet[i] && LegoGameState::g_intCharacters[i].m_character == key) {
-				return &m_intAlphabet[i];
-			}
-		}
-
-		return nullptr;
-	}();
-
-	if (!intoAlphabet && key != SDLK_BACKSPACE) {
-		if (key == SDLK_SPACE) {
+	if (letter < 0 && key != VK_BACK) {
+		if (key == VK_SPACE) {
 			DeleteObjects(&m_atomId, RegbookScript::c_iic006in_RunAnim, RegbookScript::c_iic008in_PlayWav);
 			BackgroundAudioManager()->RaiseVolume();
 		}
 	}
-	else if (key != SDLK_BACKSPACE && m_cursorPos < 7) {
-		m_name[0][m_cursorPos] = (*intoAlphabet)->Clone();
+	else if (key != VK_BACK && m_cursorPos < 7) {
+		m_name[0][m_cursorPos] = GetLetterPresenter(letter)->Clone();
 		assert(m_name[0][m_cursorPos]);
 
 		if (m_name[0][m_cursorPos] != NULL) {
-			(*intoAlphabet)->GetAction()->SetInstance((*intoAlphabet)->GetAction()->GetInstance() + 1);
+			GetLetterPresenter(letter)->GetAction()->SetInstance(
+				GetLetterPresenter(letter)->GetAction()->GetInstance() + 1
+			);
 			m_name[0][m_cursorPos]->Enable(TRUE);
 			m_name[0][m_cursorPos]->SetTickleState(MxPresenter::e_repeating);
 			m_name[0][m_cursorPos]->SetPosition(m_cursorPos * 23 + 343, 121);
@@ -218,14 +213,12 @@ MxLong RegistrationBook::HandleKeyPress(SDL_Keycode p_key)
 				m_checkmark[0]->Enable(TRUE);
 			}
 
-			m_letters[m_cursorPos] = key >= SDLK_A && key <= SDLK_Z ? key - SDLK_A
-																	: (intoAlphabet - m_intAlphabet) +
-																		  sizeOfArray(m_alphabet) - m_intAlphabetOffset;
+			m_letters[m_cursorPos] = letter;
 			m_cursorPos++;
 		}
 	}
 	else {
-		if (key == SDLK_BACKSPACE && m_cursorPos > 0) {
+		if (key == VK_BACK && m_cursorPos > 0) {
 			m_cursorPos--;
 
 			m_name[0][m_cursorPos]->Enable(FALSE);
@@ -248,14 +241,7 @@ MxLong RegistrationBook::HandleKeyPress(SDL_Keycode p_key)
 MxLong RegistrationBook::HandleControl(LegoControlManagerNotificationParam& p_param)
 {
 	MxS16 buttonId = p_param.m_enabledChild;
-	const InternationalCharacter* intChar = NULL;
-
-	for (int i = 0; i < sizeOfArray(m_intAlphabet); i++) {
-		if (m_intAlphabet[i] && LegoGameState::g_intCharacters[i].m_buttonId == buttonId) {
-			intChar = &LegoGameState::g_intCharacters[i];
-			break;
-		}
-	}
+	const InternationalCharacter* intChar = GetInternationalCharacter(buttonId);
 
 	if ((buttonId >= 1 && buttonId <= 28) || intChar) {
 		if (p_param.m_clickedObjectId == RegbookScript::c_Alphabet_Ctl) {
@@ -281,15 +267,7 @@ MxLong RegistrationBook::HandleControl(LegoControlManagerNotificationParam& p_pa
 					return 1;
 				}
 
-				if (buttonId < 27) {
-					HandleKeyPress(SDLK_A + buttonId - 1);
-				}
-				else if (intChar) {
-					HandleKeyPress((SDL_Keycode) intChar->m_character);
-				}
-				else {
-					HandleKeyPress(SDLK_BACKSPACE);
-				}
+				HandleKeyPress(intChar ? intChar->m_character : buttonId < 27 ? buttonId + 'A' - 1 : '\b');
 			}
 		}
 		else {
@@ -502,25 +480,8 @@ void RegistrationBook::ReadyWorld()
 					m_checkmark[i]->Enable(TRUE);
 				}
 
-				MxStillPresenter** intoAlphabet =
-					[this, index = players[i - 1].m_letters[j]]() mutable -> MxStillPresenter** {
-					if (index < sizeOfArray(m_alphabet)) {
-						return &m_alphabet[index];
-					}
-
-					index -= sizeOfArray(m_alphabet);
-					index += m_intAlphabetOffset;
-
-					if (index >= sizeOfArray(m_intAlphabet) || !m_intAlphabet[index]) {
-						SDL_Log("Warning: international character not present in current game. Falling back to X");
-						return &m_alphabet[SDLK_X - SDLK_A];
-					}
-
-					return &m_intAlphabet[index];
-				}();
-
 				// Start building the player names using a two-dimensional array
-				m_name[i][j] = (*intoAlphabet)->Clone();
+				m_name[i][j] = GetLetterPresenter(players[i - 1].m_letters[j])->Clone();
 
 				assert(m_name[i][j]);
 				// Enable the presenter to actually show the letter in the grid
@@ -715,4 +676,48 @@ MxBool RegistrationBook::Escape()
 {
 	DeleteObjects(&m_atomId, RegbookScript::c_iic006in_RunAnim, RegbookScript::c_iic008in_PlayWav);
 	return TRUE;
+}
+
+MxS16 RegistrationBook::GetLetterIndex(MxS16 p_key)
+{
+	if (p_key >= 'A' && p_key <= 'Z') {
+		return p_key - 'A';
+	}
+
+	for (MxS16 i = 0; i < sizeOfArray(m_intAlphabet); i++) {
+		if (m_intAlphabet[i] && LegoGameState::g_intCharacters[i].m_character == p_key) {
+			return i + sizeOfArray(m_alphabet) - m_intAlphabetOffset;
+		}
+	}
+
+	return -1;
+}
+
+MxStillPresenter* RegistrationBook::GetLetterPresenter(MxS16 p_letter)
+{
+	size_t index = p_letter;
+	if (index < sizeOfArray(m_alphabet)) {
+		return m_alphabet[index];
+	}
+
+	index -= sizeOfArray(m_alphabet);
+	index += m_intAlphabetOffset;
+
+	if (index >= sizeOfArray(m_intAlphabet) || !m_intAlphabet[index]) {
+		SDL_Log("Warning: international character not present in current game. Falling back to X");
+		return m_alphabet['X' - 'A'];
+	}
+
+	return m_intAlphabet[index];
+}
+
+const InternationalCharacter* RegistrationBook::GetInternationalCharacter(MxS16 p_buttonId)
+{
+	for (MxS16 i = 0; i < sizeOfArray(m_intAlphabet); i++) {
+		if (m_intAlphabet[i] && LegoGameState::g_intCharacters[i].m_buttonId == p_buttonId) {
+			return &LegoGameState::g_intCharacters[i];
+		}
+	}
+
+	return NULL;
 }

@@ -132,6 +132,7 @@ protected:
 
 	MxResult ProcessJoystickInput(MxBool& p_rotatedY);
 	MxResult ProcessKeyboardInput();
+	static MxU8 MapWasdDebugKey(MxU8 p_key);
 
 	int m_hMax;                     // 0x08
 	int m_vMax;                     // 0x0c

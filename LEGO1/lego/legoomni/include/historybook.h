@@ -49,6 +49,8 @@ private:
 
 	MxStillPresenter* m_intAlphabet[sizeOfArray(LegoGameState::g_intCharacters)];
 	MxU32 m_intAlphabetOffset;
+
+	MxStillPresenter* GetLetterPresenter(MxS16 p_letter);
 };
 
 #endif // HISTORYBOOK_H
