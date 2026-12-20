@@ -270,10 +270,10 @@ inline Result RendererCreateView(
 	IDirect3DRM2* pRenderer,
 	const IDirect3DRMDevice2* pDevice,
 	const IDirect3DRMFrame2* pCamera,
-	unsigned int x,
-	unsigned int y,
-	unsigned int width,
-	unsigned int height,
+	unsigned long x,
+	unsigned long y,
+	unsigned long width,
+	unsigned long height,
 	IDirect3DRMViewport*& rpView
 )
 {
@@ -428,13 +428,13 @@ inline Result RendererCreateTexture(IDirect3DRM2* pRenderer, IDirect3DRMTexture*
 }
 
 // FUNCTION: BETA10 0x1016af90
-inline Result RendererSetTextureDefaultShadeCount(IDirect3DRM2* pRenderer, unsigned int shadeCount)
+inline Result RendererSetTextureDefaultShadeCount(IDirect3DRM2* pRenderer, unsigned long shadeCount)
 {
 	return ResultVal(pRenderer->SetDefaultTextureShades(shadeCount));
 }
 
 // FUNCTION: BETA10 0x1016b020
-inline Result RendererSetTextureDefaultColorCount(IDirect3DRM2* pRenderer, unsigned int colorCount)
+inline Result RendererSetTextureDefaultColorCount(IDirect3DRM2* pRenderer, unsigned long colorCount)
 {
 	return ResultVal(pRenderer->SetDefaultTextureColors(colorCount));
 }
@@ -453,7 +453,7 @@ inline Result DeviceSetShadingModel(IDirect3DRMDevice2* pDevice, ShadingModel mo
 }
 
 // FUNCTION: BETA10 0x1016e140
-inline Result DeviceSetShadeCount(IDirect3DRMDevice2* pDevice, unsigned int shadeCount)
+inline Result DeviceSetShadeCount(IDirect3DRMDevice2* pDevice, unsigned long shadeCount)
 {
 	return ResultVal(pDevice->SetShades(shadeCount));
 }
@@ -465,13 +465,13 @@ inline Result DeviceSetDither(IDirect3DRMDevice2* pDevice, int dither)
 }
 
 // FUNCTION: BETA10 0x1016dea0
-inline unsigned int DeviceGetWidth(IDirect3DRMDevice2* pDevice)
+inline unsigned long DeviceGetWidth(IDirect3DRMDevice2* pDevice)
 {
 	return pDevice->GetWidth();
 }
 
 // FUNCTION: BETA10 0x1016df20
-inline unsigned int DeviceGetHeight(IDirect3DRMDevice2* pDevice)
+inline unsigned long DeviceGetHeight(IDirect3DRMDevice2* pDevice)
 {
 	return pDevice->GetHeight();
 }
@@ -483,7 +483,7 @@ inline Result DeviceUpdate(IDirect3DRMDevice2* pDevice)
 }
 
 // FUNCTION: BETA10 0x1016e4f0
-inline unsigned int DeviceGetTrianglesDrawn(IDirect3DRMDevice2* pDevice)
+inline unsigned long DeviceGetTrianglesDrawn(IDirect3DRMDevice2* pDevice)
 {
 #ifdef MINIWIN
 	return 0;
@@ -698,10 +698,10 @@ inline Result ViewClear(IDirect3DRMViewport* pViewport)
 // FUNCTION: BETA10 0x1016edd0
 inline Result ViewForceUpdate(
 	IDirect3DRMViewport* pViewport,
-	unsigned int x,
-	unsigned int y,
-	unsigned int width,
-	unsigned int height
+	unsigned long x,
+	unsigned long y,
+	unsigned long width,
+	unsigned long height
 )
 {
 	return ResultVal(pViewport->ForceUpdate(x, y, x + width - 1, y + height - 1));
@@ -1118,8 +1118,8 @@ inline Result MeshBuilderGetBoundingBox(IDirect3DRMMesh* pMesh, float min[3], fl
 // FUNCTION: BETA10 0x1016fef0
 inline Result CreateMesh(
 	IDirect3DRMMesh* pD3DRM,
-	unsigned int p_numFaces,
-	unsigned int p_numVertices,
+	unsigned long p_numFaces,
+	unsigned long p_numVertices,
 	float(*p_positions),
 	float(*p_normals),
 	float(*p_textureCoordinates),
@@ -1143,7 +1143,7 @@ inline Result CreateMesh(
 
 	for (int i = 0; i < faceCount; i++) {
 		if (((((unsigned short*) p_faceIndices)[2 * i + 1]) >> 0x0f) & 0x01) {
-			unsigned int j = 3 * ((unsigned short*) p_faceIndices)[2 * i];
+			unsigned long j = 3 * ((unsigned short*) p_faceIndices)[2 * i];
 			vertices[count].position.x = p_positions[j];
 			vertices[count].position.y = p_positions[j + 1];
 			vertices[count].position.z = p_positions[j + 2];

@@ -51,14 +51,14 @@ public:
 	Tgl::Group* GetScene() const { return m_pScene; }
 
 	// FUNCTION: BETA10 0x1017cbc0
-	unsigned int GetWidth() const { return m_width; }
+	unsigned long GetWidth() const { return m_width; }
 
 	// FUNCTION: BETA10 0x1017cbe0
-	unsigned int GetHeight() const { return m_height; }
+	unsigned long GetHeight() const { return m_height; }
 
 	double GetRenderingRate() const { return m_renderingRateMeter.Frequency(); }
 	double GetFrameRate() const { return m_frameRateMeter.Frequency(); }
-	unsigned int GetFrameCount() const { return m_frameCount; }
+	unsigned long GetFrameCount() const { return m_frameCount; }
 #ifdef _DEBUG
 	double GetTriangleRate() const { return m_triangleRateMeter.Frequency(); }
 #endif
@@ -73,8 +73,8 @@ private:
 	Tgl::View* m_pView;         // 0x10
 	Tgl::Group* m_pScene;       // 0x14
 
-	unsigned int m_width;  // 0x18
-	unsigned int m_height; // 0x1c
+	unsigned long m_width;  // 0x18
+	unsigned long m_height; // 0x1c
 
 	BOOL m_isInitialized; // 0x20
 	BOOL m_stopRendering; // 0x24
@@ -82,10 +82,10 @@ private:
 	// statistics
 	MxFrequencyMeter m_renderingRateMeter; // 0x28
 	MxFrequencyMeter m_frameRateMeter;     // 0x48
-	unsigned int m_frameCount;             // 0x68
+	unsigned long m_frameCount;            // 0x68
 #ifdef _DEBUG
 	MxFrequencyMeter m_triangleRateMeter;
-	unsigned int m_triangleCount;
+	unsigned long m_triangleCount;
 #endif
 };
 

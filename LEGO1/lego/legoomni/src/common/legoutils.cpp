@@ -850,12 +850,11 @@ void WriteDefaultTexture(LegoStorage* p_storage, const char* p_name)
 						paletteEntries[i].SetBlue(entries[i].peBlue);
 					}
 
-					image->SetPalette(SDL_CreatePalette(i));
+					image->SetCount(i);
 
 					if (i > 0) {
-						for (MxS32 j = 0; j < i; j++) {
-							image->SetPaletteEntry(j, paletteEntries[j]);
-						}
+						LegoPaletteEntry* palette = image->GetPalette();
+						memcpy(palette, paletteEntries, i * sizeof(LegoPaletteEntry));
 					}
 
 					LegoTexture texture;

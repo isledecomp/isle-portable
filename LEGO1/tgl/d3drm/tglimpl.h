@@ -43,7 +43,7 @@ class MeshBuilderImpl;
 Result RendererCreateDevice(IDirect3DRM2*, const DeviceDirect3DCreateData&, IDirect3DRMDevice2*&);
 Result RendererCreateDevice(IDirect3DRM2*, const DeviceDirectDrawCreateData&, IDirect3DRMDevice2*&);
 Result
-RendererCreateView(IDirect3DRM2*, const IDirect3DRMDevice2*, const IDirect3DRMFrame2*, unsigned int x, unsigned int y, unsigned int width, unsigned int height, IDirect3DRMViewport*&);
+RendererCreateView(IDirect3DRM2*, const IDirect3DRMDevice2*, const IDirect3DRMFrame2*, unsigned long x, unsigned long y, unsigned long width, unsigned long height, IDirect3DRMViewport*&);
 Result RendererCreateGroup(IDirect3DRM2*, const IDirect3DRMFrame2*, IDirect3DRMFrame2*&);
 Result RendererCreateCamera(IDirect3DRM2*, IDirect3DRMFrame2*&);
 Result RendererCreateLight(IDirect3DRM2*, LightType, float r, float g, float b, IDirect3DRMFrame2*&);
@@ -51,19 +51,19 @@ Result RendererCreateMeshBuilder(IDirect3DRM2*, IDirect3DRMMesh*&);
 Result
 RendererCreateTexture(IDirect3DRM2*, int width, int height, int bytesPerPixel, void* pBuffer, int useBuffer, int paletteSize, PaletteEntry* pEntries, IDirect3DRMTexture*&);
 Result RendererCreateTexture(IDirect3DRM2*, IDirect3DRMTexture*&);
-Result RendererSetTextureDefaultShadeCount(IDirect3DRM2*, unsigned int);
-Result RendererSetTextureDefaultColorCount(IDirect3DRM2*, unsigned int);
+Result RendererSetTextureDefaultShadeCount(IDirect3DRM2*, unsigned long);
+Result RendererSetTextureDefaultColorCount(IDirect3DRM2*, unsigned long);
 void RendererDestroy(IDirect3DRM2*);
-unsigned int DeviceGetWidth(IDirect3DRMDevice2*);
-unsigned int DeviceGetHeight(IDirect3DRMDevice2*);
+unsigned long DeviceGetWidth(IDirect3DRMDevice2*);
+unsigned long DeviceGetHeight(IDirect3DRMDevice2*);
 Result DeviceSetColorModel(IDirect3DRMDevice2*, ColorModel);
 Result DeviceSetShadingModel(IDirect3DRMDevice2*, ShadingModel);
-Result DeviceSetShadeCount(IDirect3DRMDevice2*, unsigned int);
+Result DeviceSetShadeCount(IDirect3DRMDevice2*, unsigned long);
 Result DeviceSetDither(IDirect3DRMDevice2*, int);
 void DeviceHandleActivate(IDirect3DRMDevice2*, WORD);
 void DeviceHandlePaint(IDirect3DRMDevice2*, void*);
 Result DeviceUpdate(IDirect3DRMDevice2*);
-unsigned int DeviceGetTrianglesDrawn(IDirect3DRMDevice2*);
+unsigned long DeviceGetTrianglesDrawn(IDirect3DRMDevice2*);
 void DeviceDestroy(IDirect3DRMDevice2*);
 Result ViewAddLight(IDirect3DRMViewport*, const IDirect3DRMFrame*);
 Result ViewRemoveLight(IDirect3DRMViewport*, const IDirect3DRMFrame*);
@@ -74,7 +74,13 @@ Result ViewSetBackgroundColor(IDirect3DRMViewport*, float r, float g, float b);
 Result ViewGetBackgroundColor(IDirect3DRMViewport*, float* r, float* g, float* b);
 Result ViewClear(IDirect3DRMViewport*);
 Result ViewRender(IDirect3DRMViewport*, const IDirect3DRMFrame2*);
-Result ViewForceUpdate(IDirect3DRMViewport*, unsigned int x, unsigned int y, unsigned int width, unsigned int height);
+Result ViewForceUpdate(
+	IDirect3DRMViewport*,
+	unsigned long x,
+	unsigned long y,
+	unsigned long width,
+	unsigned long height
+);
 Result ViewTransformWorldToScreen(IDirect3DRMViewport*, const float world[3], float screen[4]);
 Result ViewTransformScreenToWorld(IDirect3DRMViewport*, const float screen[4], float world[3]);
 void ViewDestroy(IDirect3DRMViewport*);
@@ -154,10 +160,10 @@ public:
 	View* CreateView(
 		const Device*,
 		const Camera*,
-		unsigned int x,
-		unsigned int y,
-		unsigned int width,
-		unsigned int height
+		unsigned long x,
+		unsigned long y,
+		unsigned long width,
+		unsigned long height
 	) override;
 	Camera* CreateCamera() override;
 	Light* CreateLight(LightType, float r, float g, float b) override;
@@ -176,10 +182,10 @@ public:
 	) override;
 	Texture* CreateTexture() override;
 
-	Result SetTextureDefaultShadeCount(unsigned int) override;
+	Result SetTextureDefaultShadeCount(unsigned long) override;
 
 	// vtable+0x30
-	Result SetTextureDefaultColorCount(unsigned int) override;
+	Result SetTextureDefaultColorCount(unsigned long) override;
 
 	HRESULT CreateTextureFromSurface(LPDIRECTDRAWSURFACE pSurface, LPDIRECT3DRMTEXTURE2* pTexture2)
 	{
@@ -201,10 +207,10 @@ public:
 	inline Result CreateView(
 		const DeviceImpl& rDevice,
 		const CameraImpl& rCamera,
-		unsigned int x,
-		unsigned int y,
-		unsigned int width,
-		unsigned int height,
+		unsigned long x,
+		unsigned long y,
+		unsigned long width,
+		unsigned long height,
 		ViewImpl& rView
 	);
 	inline Result CreateMeshBuilder(MeshBuilderImpl& rMesh);
@@ -242,13 +248,13 @@ public:
 	void* ImplementationDataPtr() override;
 
 	// vtable+0x08
-	unsigned int GetWidth() override;
-	unsigned int GetHeight() override;
+	unsigned long GetWidth() override;
+	unsigned long GetHeight() override;
 
 	// vtable+0x10
 	Result SetColorModel(ColorModel) override;
 	Result SetShadingModel(ShadingModel) override;
-	Result SetShadeCount(unsigned int) override;
+	Result SetShadeCount(unsigned long) override;
 	Result SetDither(int) override;
 
 	// vtable+0x20
@@ -258,7 +264,7 @@ public:
 
 	// FUNCTION: BETA10 0x1016e490
 	// Not in retail: nothing calls it.
-	unsigned int GetTrianglesDrawn();
+	unsigned long GetTrianglesDrawn();
 
 	typedef IDirect3DRMDevice2* DeviceDataType;
 
@@ -304,7 +310,7 @@ public:
 	Result GetBackgroundColor(float* r, float* g, float* b) override;
 	Result Clear() override;
 	Result Render(const Group*) override;
-	Result ForceUpdate(unsigned int x, unsigned int y, unsigned int width, unsigned int height) override;
+	Result ForceUpdate(unsigned long x, unsigned long y, unsigned long width, unsigned long height) override;
 
 	// vtable+0x30
 	Result TransformWorldToScreen(const float world[3], float screen[4]) override;
@@ -479,8 +485,8 @@ public:
 
 	// vtable+0x08
 	Mesh* CreateMesh(
-		unsigned int faceCount,
-		unsigned int vertexCount,
+		unsigned long faceCount,
+		unsigned long vertexCount,
 		float (*pPositions)[3],
 		float (*pNormals)[3],
 		float (*pTextureCoordinates)[2],
@@ -508,8 +514,8 @@ public:
 private:
 	inline Result CreateMeshImpl(
 		MeshImpl& p_elem,
-		unsigned int faceCount,
-		unsigned int vertexCount,
+		unsigned long faceCount,
+		unsigned long vertexCount,
 		float (*pPositions)[3],
 		float (*pNormals)[3],
 		float (*pTextureCoordinates)[2],
@@ -574,8 +580,8 @@ private:
 // follow the MeshImpl declaration. Bodies in tglrl40.h.
 Result CreateMesh(
 	IDirect3DRMMesh*,
-	unsigned int p_numFaces,
-	unsigned int p_numVertices,
+	unsigned long p_numFaces,
+	unsigned long p_numVertices,
 	float(*p_positions),
 	float(*p_normals),
 	float(*p_textureCoordinates),
@@ -680,10 +686,10 @@ inline Result RendererImpl::CreateDevice(const DeviceDirect3DCreateData& rCreate
 inline Result RendererImpl::CreateView(
 	const DeviceImpl& rDevice,
 	const CameraImpl& rCamera,
-	unsigned int x,
-	unsigned int y,
-	unsigned int width,
-	unsigned int height,
+	unsigned long x,
+	unsigned long y,
+	unsigned long width,
+	unsigned long height,
 	ViewImpl& rView
 )
 {
@@ -808,10 +814,10 @@ inline Device* RendererImpl::CreateDevice(const DeviceDirectDrawCreateData& data
 inline View* RendererImpl::CreateView(
 	const Device* pDevice,
 	const Camera* pCamera,
-	unsigned int x,
-	unsigned int y,
-	unsigned int width,
-	unsigned int height
+	unsigned long x,
+	unsigned long y,
+	unsigned long width,
+	unsigned long height
 )
 {
 	assert(m_data);
@@ -952,7 +958,7 @@ inline Texture* RendererImpl::CreateTexture()
 
 // FUNCTION: LEGO1 0x100a2270
 // FUNCTION: BETA10 0x1016af30
-inline Result RendererImpl::SetTextureDefaultShadeCount(unsigned int shadeCount)
+inline Result RendererImpl::SetTextureDefaultShadeCount(unsigned long shadeCount)
 {
 	assert(m_data);
 
@@ -961,7 +967,7 @@ inline Result RendererImpl::SetTextureDefaultShadeCount(unsigned int shadeCount)
 
 // FUNCTION: LEGO1 0x100a2290
 // FUNCTION: BETA10 0x1016afc0
-inline Result RendererImpl::SetTextureDefaultColorCount(unsigned int colorCount)
+inline Result RendererImpl::SetTextureDefaultColorCount(unsigned long colorCount)
 {
 	assert(m_data);
 
@@ -988,7 +994,7 @@ inline void* DeviceImpl::ImplementationDataPtr()
 
 // FUNCTION: LEGO1 0x100a2c00
 // FUNCTION: BETA10 0x1016de40
-inline unsigned int DeviceImpl::GetWidth()
+inline unsigned long DeviceImpl::GetWidth()
 {
 	assert(m_data);
 
@@ -997,7 +1003,7 @@ inline unsigned int DeviceImpl::GetWidth()
 
 // FUNCTION: LEGO1 0x100a2c10
 // FUNCTION: BETA10 0x1016dec0
-inline unsigned int DeviceImpl::GetHeight()
+inline unsigned long DeviceImpl::GetHeight()
 {
 	assert(m_data);
 
@@ -1024,7 +1030,7 @@ inline Result DeviceImpl::SetShadingModel(ShadingModel model)
 
 // FUNCTION: LEGO1 0x100a2ca0
 // FUNCTION: BETA10 0x1016e0e0
-inline Result DeviceImpl::SetShadeCount(unsigned int shadeCount)
+inline Result DeviceImpl::SetShadeCount(unsigned long shadeCount)
 {
 	assert(m_data);
 
@@ -1059,7 +1065,7 @@ inline void DeviceImpl::HandlePaint(void* p_data)
 }
 
 // FUNCTION: BETA10 0x1016e490
-inline unsigned int DeviceImpl::GetTrianglesDrawn()
+inline unsigned long DeviceImpl::GetTrianglesDrawn()
 {
 	assert(m_data);
 
@@ -1230,7 +1236,7 @@ inline Result ViewImpl::Render(const Group* pGroup)
 
 // FUNCTION: LEGO1 0x100a3080
 // FUNCTION: BETA10 0x1016ed60
-inline Result ViewImpl::ForceUpdate(unsigned int x, unsigned int y, unsigned int width, unsigned int height)
+inline Result ViewImpl::ForceUpdate(unsigned long x, unsigned long y, unsigned long width, unsigned long height)
 {
 	assert(m_data);
 
@@ -1508,8 +1514,8 @@ inline void* MeshBuilderImpl::ImplementationDataPtr()
 // FUNCTION: LEGO1 0x100a3840
 // FUNCTION: BETA10 0x1016ca40
 inline Mesh* MeshBuilderImpl::CreateMesh(
-	unsigned int faceCount,
-	unsigned int vertexCount,
+	unsigned long faceCount,
+	unsigned long vertexCount,
 	float (*pPositions)[3],
 	float (*pNormals)[3],
 	float (*pTextureCoordinates)[2],
@@ -1542,8 +1548,8 @@ inline Mesh* MeshBuilderImpl::CreateMesh(
 // FUNCTION: BETA10 0x1016fe40
 inline Result MeshBuilderImpl::CreateMeshImpl(
 	MeshImpl& p_elem,
-	unsigned int faceCount,
-	unsigned int vertexCount,
+	unsigned long faceCount,
+	unsigned long vertexCount,
 	float (*pPositions)[3],
 	float (*pNormals)[3],
 	float (*pTextureCoordinates)[2],
