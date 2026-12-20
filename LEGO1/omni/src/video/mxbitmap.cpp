@@ -177,11 +177,11 @@ done:
 MxLong MxBitmap::Read(const char* p_filename)
 {
 	MxResult result = FAILURE;
-	SDL_IOStream* handle;
+	HANDLE handle = 0;
 
-	handle = SDL_IOFromFile(p_filename, "rb");
+	handle = CreateFile(p_filename, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 
-	if (handle == NULL) {
+	if (handle == INVALID_HANDLE_VALUE) {
 		goto done;
 	}
 
@@ -193,7 +193,7 @@ MxLong MxBitmap::Read(const char* p_filename)
 
 done:
 	if (handle) {
-		SDL_CloseIO(handle);
+		CloseHandle(handle);
 	}
 
 	return result;
@@ -201,16 +201,15 @@ done:
 
 // FUNCTION: LEGO1 0x100bcd60
 // FUNCTION: BETA10 0x1013d169
-MxResult MxBitmap::LoadFile(SDL_IOStream* p_handle)
+MxResult MxBitmap::LoadFile(HANDLE p_handle)
 {
 	MxResult result = FAILURE;
 	MxLong unused = 0;
 
 	MxLong size;
+	DWORD bytesRead;
 	BITMAPFILEHEADER hdr;
-
-	static_assert(sizeof(BITMAPFILEHEADER) == 14, "Incorrect size");
-	if (!SDL_ReadIO(p_handle, &hdr, 14)) {
+	if (!ReadFile(p_handle, &hdr, 14, &bytesRead, NULL)) {
 		goto done;
 	}
 
@@ -223,7 +222,7 @@ MxResult MxBitmap::LoadFile(SDL_IOStream* p_handle)
 		goto done;
 	}
 
-	if (!SDL_ReadIO(p_handle, m_info, MxBitmapInfoSize())) {
+	if (!ReadFile(p_handle, m_info, MxBitmapInfoSize(), &bytesRead, NULL)) {
 		goto done;
 	}
 
@@ -237,7 +236,7 @@ MxResult MxBitmap::LoadFile(SDL_IOStream* p_handle)
 		goto done;
 	}
 
-	if (!SDL_ReadIO(p_handle, m_data, size)) {
+	if (!ReadFile(p_handle, m_data, size, &bytesRead, NULL)) {
 		goto done;
 	}
 

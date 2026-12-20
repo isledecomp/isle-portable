@@ -37,11 +37,6 @@ Motocycle::Motocycle()
 	m_fuel = 1.0;
 }
 
-Motocycle::~Motocycle()
-{
-	ControlManager()->Unregister(this);
-}
-
 // FUNCTION: LEGO1 0x10035a40
 MxResult Motocycle::Create(MxDSAction& p_dsAction)
 {
@@ -108,10 +103,8 @@ MxLong Motocycle::HandleClick()
 	((Isle*) CurrentWorld())->SetDestLocation(LegoGameState::Area::e_motocycle);
 	TransitionManager()->StartTransition(MxTransitionManager::e_mosaic, 50, FALSE, TRUE);
 
-	if (UserActor()) {
-		if (GameState()->GetActorId() != UserActor()->GetActorId()) {
-			((IslePathActor*) UserActor())->Exit();
-		}
+	if (UserActor() && GameState()->GetActorId() != UserActor()->GetActorId()) {
+		((IslePathActor*) UserActor())->Exit();
 	}
 
 	m_time = Timer()->GetTime();

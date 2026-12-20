@@ -1,7 +1,6 @@
 #include "dunebuggy.h"
 
 #include "decomp.h"
-#include "extensions/multiplayer.h"
 #include "isle.h"
 #include "isle_actions.h"
 #include "jukebox_actions.h"
@@ -20,8 +19,6 @@
 #include "mxvariabletable.h"
 
 #include <stdio.h>
-
-using namespace Extensions;
 
 DECOMP_SIZE_ASSERT(DuneBuggy, 0x16c)
 
@@ -45,11 +42,6 @@ DuneBuggy::DuneBuggy()
 {
 	m_maxLinearVel = 25.0;
 	m_fuel = 1.0;
-}
-
-DuneBuggy::~DuneBuggy()
-{
-	ControlManager()->Unregister(this);
 }
 
 // FUNCTION: LEGO1 0x10067e30
@@ -118,10 +110,8 @@ MxLong DuneBuggy::HandleClick()
 	((Isle*) CurrentWorld())->SetDestLocation(LegoGameState::Area::e_dunecar);
 	TransitionManager()->StartTransition(MxTransitionManager::e_mosaic, 50, FALSE, TRUE);
 
-	if (UserActor()) {
-		if (GameState()->GetActorId() != UserActor()->GetActorId()) {
-			((IslePathActor*) UserActor())->Exit();
-		}
+	if (UserActor() && GameState()->GetActorId() != UserActor()->GetActorId()) {
+		((IslePathActor*) UserActor())->Exit();
 	}
 
 	m_time = Timer()->GetTime();
@@ -161,7 +151,6 @@ MxLong DuneBuggy::HandleControl(LegoControlManagerNotificationParam& p_param)
 			MxSoundPresenter* presenter =
 				(MxSoundPresenter*) CurrentWorld()->Find("MxSoundPresenter", "DuneCarHorn_Sound");
 			presenter->Enable(p_param.m_enabledChild);
-			Extension<MultiplayerExt>::Call(MP::HandleHornPressed, (MxU32) p_param.m_clickedObjectId);
 			break;
 		}
 	}

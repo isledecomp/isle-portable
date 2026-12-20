@@ -1,9 +1,8 @@
 #include "legoworld.h"
 
 #include "anim/legoanim.h"
-#include "extensions/multiplayer.h"
+#include "extensions/hooks.h"
 #include "extensions/siloader.h"
-#include "extensions/thirdpersoncamera.h"
 #include "legoanimationmanager.h"
 #include "legoanimpresenter.h"
 #include "legobuildingmanager.h"
@@ -648,10 +647,8 @@ MxCore* LegoWorld::Find(const char* p_class, const char* p_name)
 // FUNCTION: BETA10 0x100db3de
 MxCore* LegoWorld::Find(const MxAtomId& p_atom, MxS32 p_entityId)
 {
-	auto result = Extension<SiLoaderExt>::Call(SI::HandleFind, SiLoaderExt::StreamObject{p_atom, p_entityId}, this)
-					  .value_or(std::nullopt);
-	if (result) {
-		return result.value();
+	if (auto result = Extension<SiLoaderExt>::Call(SI::HandleFind, p_atom, p_entityId, this)) {
+		return *result;
 	}
 
 	LegoEntityListCursor entityCursor(m_entityList);
@@ -758,18 +755,17 @@ void LegoWorld::Enable(MxBool p_enable)
 			AnimationManager()->Resume();
 		}
 
-		Extension<Extensions::SiLoaderExt>::Call(Extensions::SI::HandleEnable, this, TRUE);
+		Extension<SiLoaderExt>::Call(SI::HandleEnable, this, TRUE);
 
 		GameState()->ResetROI();
 #ifndef BETA10
 		SetIsWorldActive(TRUE);
 #endif
 
-		Extension<ThirdPersonCameraExt>::Call(TP::HandleWorldEnable, this, TRUE);
-		Extension<MultiplayerExt>::Call(MP::HandleWorldEnable, this, TRUE);
+		OnWorldEnable(this, TRUE);
 	}
 	else if (!p_enable && m_disabledObjects.size() == 0) {
-		Extension<Extensions::SiLoaderExt>::Call(Extensions::SI::HandleEnable, this, FALSE);
+		Extension<SiLoaderExt>::Call(SI::HandleEnable, this, FALSE);
 
 		MxPresenter* presenter;
 		LegoPathController* controller;
@@ -832,8 +828,7 @@ void LegoWorld::Enable(MxBool p_enable)
 
 		GetViewManager()->RemoveAll(NULL);
 
-		Extension<ThirdPersonCameraExt>::Call(TP::HandleWorldEnable, this, FALSE);
-		Extension<MultiplayerExt>::Call(MP::HandleWorldEnable, this, FALSE);
+		OnWorldEnable(this, FALSE);
 	}
 }
 

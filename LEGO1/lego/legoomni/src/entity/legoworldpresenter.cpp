@@ -30,7 +30,6 @@
 
 #include <SDL3/SDL_stdinc.h>
 #include <assert.h>
-#include <stdio.h>
 
 DECOMP_SIZE_ASSERT(LegoWorldPresenter, 0x54)
 

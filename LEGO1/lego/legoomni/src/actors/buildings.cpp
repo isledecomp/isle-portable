@@ -77,10 +77,8 @@ MxLong InfoCenterEntity::HandleClick(LegoEventNotificationParam& p_param)
 {
 	switch (GameState()->GetCurrentAct()) {
 	case LegoGameState::Act::e_act1: {
-		if (UserActor()) {
-			if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-				((IslePathActor*) UserActor())->Exit();
-			}
+		if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+			((IslePathActor*) UserActor())->Exit();
 		}
 
 		Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);
@@ -122,10 +120,8 @@ MxLong GasStationEntity::HandleClick(LegoEventNotificationParam& p_param)
 		if (act1State->GetState() != Act1State::e_towtrack) {
 			act1State->SetState(Act1State::e_none);
 
-			if (UserActor()) {
-				if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-					((IslePathActor*) UserActor())->Exit();
-				}
+			if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+				((IslePathActor*) UserActor())->Exit();
 			}
 
 			Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);
@@ -151,10 +147,8 @@ MxLong HospitalEntity::HandleClick(LegoEventNotificationParam& p_param)
 		if (act1State->GetState() != Act1State::e_ambulance) {
 			act1State->SetState(Act1State::e_none);
 
-			if (UserActor()) {
-				if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-					((IslePathActor*) UserActor())->Exit();
-				}
+			if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+				((IslePathActor*) UserActor())->Exit();
 			}
 
 			Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);
@@ -180,10 +174,8 @@ MxLong PoliceEntity::HandleClick(LegoEventNotificationParam& p_param)
 		if (act1State->GetState() != Act1State::e_ambulance) {
 			act1State->SetState(Act1State::e_none);
 
-			if (UserActor()) {
-				if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-					((IslePathActor*) UserActor())->Exit();
-				}
+			if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+				((IslePathActor*) UserActor())->Exit();
 			}
 
 			Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);
@@ -207,10 +199,8 @@ MxLong BeachHouseEntity::HandleClick(LegoEventNotificationParam& p_param)
 		assert(act1State);
 		act1State->SetState(Act1State::e_none);
 
-		if (UserActor()) {
-			if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-				((IslePathActor*) UserActor())->Exit();
-			}
+		if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+			((IslePathActor*) UserActor())->Exit();
 		}
 
 		Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);
@@ -232,10 +222,8 @@ MxLong RaceStandsEntity::HandleClick(LegoEventNotificationParam& p_param)
 		Act1State* act1State = (Act1State*) GameState()->GetState("Act1State");
 		act1State->SetState(Act1State::e_none);
 
-		if (UserActor()) {
-			if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-				((IslePathActor*) UserActor())->Exit();
-			}
+		if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+			((IslePathActor*) UserActor())->Exit();
 		}
 
 		Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);

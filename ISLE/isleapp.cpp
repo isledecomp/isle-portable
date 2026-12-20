@@ -375,6 +375,7 @@ MxResult IsleApp::SetupWindow()
 
 	BOOL omniReady = SetupLegoOmni();
 	if (!omniReady) {
+		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create LegoOmni");
 		return FAILURE;
 	}
 

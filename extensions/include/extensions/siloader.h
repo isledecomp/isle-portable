@@ -21,12 +21,12 @@ public:
 
 	static void Initialize();
 	static bool Load();
-	static std::optional<MxCore*> HandleFind(StreamObject p_object, LegoWorld* p_world);
+	static std::optional<MxCore*> HandleFind(const MxAtomId& p_atom, MxU32 p_id, LegoWorld* p_world);
 	static std::optional<MxResult> HandleStart(MxDSAction& p_action);
 	static MxBool HandleWorld(LegoWorld* p_world);
-	static std::optional<MxBool> HandleRemove(StreamObject p_object, LegoWorld* p_world);
+	static std::optional<MxBool> HandleRemove(const MxAtomId& p_atom, MxU32 p_id, LegoWorld* p_world);
 	static std::optional<MxBool> HandleDelete(MxDSAction& p_action);
-	static MxBool HandleEndAction(MxEndActionNotificationParam& p_param);
+	static MxBool HandleEndAction(MxNotificationParam& p_param);
 	static MxBool HandleEnable(LegoWorld* p_world, MxBool p_enable);
 	static std::optional<MxBool> HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param);
 

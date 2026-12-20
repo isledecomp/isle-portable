@@ -62,10 +62,12 @@ bool SiLoaderExt::Load()
 	return true;
 }
 
-std::optional<MxCore*> SiLoaderExt::HandleFind(StreamObject p_object, LegoWorld* p_world)
+std::optional<MxCore*> SiLoaderExt::HandleFind(const MxAtomId& p_atom, MxU32 p_id, LegoWorld* p_world)
 {
+	StreamObject object{p_atom, p_id};
+
 	for (const auto& key : replace) {
-		if (key.first == p_object) {
+		if (key.first == object) {
 			return p_world->Find(key.second.first, key.second.second);
 		}
 	}
@@ -112,7 +114,7 @@ std::optional<MxResult> SiLoaderExt::HandleStart(MxDSAction& p_action)
 	if (p_action.GetExtraLength() == 0 || !SDL_strstr(p_action.GetExtraData(), prependedMarker)) {
 		for (const auto& key : prepend) {
 			if (key.first == object) {
-					auto it = std::find(firedPrepend.begin(), firedPrepend.end(), key.second);
+				auto it = std::find(firedPrepend.begin(), firedPrepend.end(), key.second);
 				if (it != firedPrepend.end()) {
 					firedPrepend.erase(it);
 				}
@@ -203,16 +205,18 @@ MxBool SiLoaderExt::HandleEnable(LegoWorld* p_world, MxBool p_enable)
 	return TRUE;
 }
 
-std::optional<MxBool> SiLoaderExt::HandleRemove(StreamObject p_object, LegoWorld* p_world)
+std::optional<MxBool> SiLoaderExt::HandleRemove(const MxAtomId& p_atom, MxU32 p_id, LegoWorld* p_world)
 {
+	StreamObject object{p_atom, p_id};
+
 	for (const auto& key : removeWith) {
-		if (key.first == p_object) {
+		if (key.first == object) {
 			RemoveFromWorld(key.second.first, key.second.second, p_world->GetAtomId(), p_world->GetEntityId());
 		}
 	}
 
 	for (const auto& key : replace) {
-		if (key.first == p_object) {
+		if (key.first == object) {
 			return RemoveFromWorld(key.second.first, key.second.second, p_world->GetAtomId(), p_world->GetEntityId());
 		}
 	}
@@ -251,9 +255,14 @@ std::optional<MxBool> SiLoaderExt::HandleDelete(MxDSAction& p_action)
 	return std::nullopt;
 }
 
-MxBool SiLoaderExt::HandleEndAction(MxEndActionNotificationParam& p_param)
+MxBool SiLoaderExt::HandleEndAction(MxNotificationParam& p_notification)
 {
-	StreamObject object{p_param.GetAction()->GetAtomId(), p_param.GetAction()->GetObjectId()};
+	if (p_notification.GetNotification() != c_notificationEndAction) {
+		return FALSE;
+	}
+
+	MxEndActionNotificationParam& param = (MxEndActionNotificationParam&) p_notification;
+	StreamObject object{param.GetAction()->GetAtomId(), param.GetAction()->GetObjectId()};
 	auto start = [](const StreamObject& p_object, MxDSAction& p_in, MxDSAction& p_out) -> MxResult {
 		if (!OpenStream(p_object.first.GetInternal())) {
 			return FAILURE;
@@ -272,13 +281,13 @@ MxBool SiLoaderExt::HandleEndAction(MxEndActionNotificationParam& p_param)
 		VideoManager()->EnableFullScreenMovie(FALSE);
 	}
 
-	if (!p_param.GetSender() || !p_param.GetSender()->IsA("MxCompositePresenter")) {
+	if (!param.GetSender() || !param.GetSender()->IsA("MxCompositePresenter")) {
 		for (const auto& key : prepend) {
 			if (key.second == object &&
 				std::find(firedPrepend.begin(), firedPrepend.end(), object) == firedPrepend.end()) {
 				firedPrepend.push_back(object);
 				MxDSAction action;
-				start(key.first, *p_param.GetAction(), action);
+				start(key.first, *param.GetAction(), action);
 			}
 		}
 	}

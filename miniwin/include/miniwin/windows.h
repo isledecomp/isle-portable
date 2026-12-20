@@ -167,12 +167,25 @@
 
 #define MAXLONG 0x7fffffff
 
+#define MB_OK 0x00000000L
+#define MB_ICONERROR 0x00000010L
+#define MB_ICONWARNING 0x00000030L
+#define MB_ICONINFORMATION 0x00000040L
+#define MB_ICONMASK 0x000000F0L
+#define IDOK 1
+
 #define HFILE_ERROR ((HFILE) -1)
 #define INVALID_FILE_SIZE ((DWORD) 0xFFFFFFFF)
 #define OF_READ 0x00000000
 #define OF_WRITE 0x00000001
 #define OF_READWRITE 0x00000002
 #define OFS_MAXPATHNAME 128
+#define GENERIC_READ 0x80000000L
+#define GENERIC_WRITE 0x40000000L
+#define FILE_SHARE_READ 0x00000001
+#define OPEN_EXISTING 3
+#define FILE_ATTRIBUTE_NORMAL 0x00000080
+#define INVALID_HANDLE_VALUE ((HANDLE) (LONG_PTR) -1)
 
 // --- Typedefs ---
 typedef uint8_t BYTE, byte;
@@ -209,6 +222,7 @@ typedef int HFILE;
 typedef int LSTATUS, HKEY, REGSAM;
 typedef int64_t LONGLONG;
 typedef struct _SECURITY_ATTRIBUTES* LPSECURITY_ATTRIBUTES;
+typedef struct _OVERLAPPED* LPOVERLAPPED;
 typedef struct SDL_Mutex SDL_Mutex;
 
 typedef UINT_PTR WPARAM;
@@ -467,5 +481,26 @@ SHORT GetAsyncKeyState(int vKey);
 BOOL Miniwin_TranslateEvent(const SDL_Event* p_event, LPMSG p_msg);
 
 void Miniwin_KillTimers();
+
+int WINAPI MessageBoxA(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType);
+#define MessageBox MessageBoxA
+
+HANDLE WINAPI CreateFile(
+	LPCSTR lpFileName,
+	DWORD dwDesiredAccess,
+	DWORD dwShareMode,
+	LPSECURITY_ATTRIBUTES lpSecurityAttributes,
+	DWORD dwCreationDisposition,
+	DWORD dwFlagsAndAttributes,
+	HANDLE hTemplateFile
+);
+
+BOOL WINAPI ReadFile(
+	HANDLE hFile,
+	LPVOID lpBuffer,
+	DWORD nNumberOfBytesToRead,
+	LPDWORD lpNumberOfBytesRead,
+	LPOVERLAPPED lpOverlapped
+);
 
 #include "miniwin/mmsystem.h"

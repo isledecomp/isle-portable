@@ -47,11 +47,6 @@ Jetski::Jetski()
 	m_canRotate = 1;
 }
 
-Jetski::~Jetski()
-{
-	ControlManager()->Unregister(this);
-}
-
 // FUNCTION: LEGO1 0x1007e630
 MxResult Jetski::Create(MxDSAction& p_dsAction)
 {
@@ -105,10 +100,8 @@ MxLong Jetski::HandleClick()
 	((Isle*) CurrentWorld())->SetDestLocation(LegoGameState::Area::e_jetski);
 	TransitionManager()->StartTransition(MxTransitionManager::e_mosaic, 50, FALSE, TRUE);
 
-	if (UserActor()) {
-		if (GameState()->GetActorId() != UserActor()->GetActorId()) {
-			((IslePathActor*) UserActor())->Exit();
-		}
+	if (UserActor() && GameState()->GetActorId() != UserActor()->GetActorId()) {
+		((IslePathActor*) UserActor())->Exit();
 	}
 #endif
 
@@ -123,10 +116,8 @@ MxLong Jetski::HandleClick()
 	InvokeAction(Extra::ActionType::e_start, *g_isleScript, IsleScript::c_JetskiDashboard, NULL);
 
 #ifdef BETA10
-	if (UserActor()) {
-		if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-			((IslePathActor*) UserActor())->Exit();
-		}
+	if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+		((IslePathActor*) UserActor())->Exit();
 	}
 	Enter();
 	ControlManager()->Register(this);

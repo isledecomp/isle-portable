@@ -4,10 +4,10 @@
 #include "legoworld.h"
 
 #include "act3ammo.h"
-#include "extensions/slot_ref_tracker.h"
 #include "helicopter.h"
 #include "legogamestate.h"
 #include "legostate.h"
+#include "slot_ref_tracker.h"
 
 class Act3Brickster;
 class Act3Cop;
@@ -132,7 +132,7 @@ public:
 	MxBool Escape() override;                         // vtable+0x64
 	void Enable(MxBool p_enable) override;            // vtable+0x68
 
-	void SetHelicopter(Helicopter* p_copter) { Extensions::BindSlot(m_copter, p_copter); }
+	void SetHelicopter(Helicopter* p_copter) { m_copter = p_copter; }
 	void SetShark(Act3Shark* p_shark) { m_shark = p_shark; }
 	void SetDestLocation(LegoGameState::Area p_destLocation) { m_destLocation = p_destLocation; }
 
@@ -181,7 +181,7 @@ protected:
 	Act3Cop* m_cop1;                           // 0x4200
 	Act3Cop* m_cop2;                           // 0x4204
 	Act3Brickster* m_brickster;                // 0x4208
-	Helicopter* m_copter;                      // 0x420c
+	SlotPtr<Helicopter> m_copter;              // 0x420c
 	Act3Shark* m_shark;                        // 0x4210
 	MxFloat m_time;                            // 0x4214
 	MxU8 m_pizzaHitSound;                      // 0x4218

@@ -1,6 +1,5 @@
 #include "bike.h"
 
-#include "extensions/multiplayer.h"
 #include "isle.h"
 #include "isle_actions.h"
 #include "jukebox_actions.h"
@@ -14,8 +13,6 @@
 #include "mxtransitionmanager.h"
 #include "scripts.h"
 
-using namespace Extensions;
-
 DECOMP_SIZE_ASSERT(Bike, 0x164)
 
 // FUNCTION: LEGO1 0x10076670
@@ -24,11 +21,6 @@ Bike::Bike()
 	m_maxLinearVel = 20.0;
 	m_linearRotationRatio = 3.0;
 	m_canRotate = 1;
-}
-
-Bike::~Bike()
-{
-	ControlManager()->Unregister(this);
 }
 
 // FUNCTION: LEGO1 0x100768f0
@@ -67,10 +59,8 @@ MxLong Bike::HandleClick()
 		((Isle*) CurrentWorld())->SetDestLocation(LegoGameState::Area::e_bike);
 		TransitionManager()->StartTransition(MxTransitionManager::e_mosaic, 50, FALSE, TRUE);
 
-		if (UserActor()) {
-			if (GameState()->GetActorId() != UserActor()->GetActorId()) {
-				((IslePathActor*) UserActor())->Exit();
-			}
+		if (UserActor() && GameState()->GetActorId() != UserActor()->GetActorId()) {
+			((IslePathActor*) UserActor())->Exit();
 		}
 
 		Enter();
@@ -108,7 +98,6 @@ MxLong Bike::HandleControl(LegoControlManagerNotificationParam& p_param)
 			MxSoundPresenter* presenter =
 				(MxSoundPresenter*) CurrentWorld()->Find("MxSoundPresenter", "BikeHorn_Sound");
 			presenter->Enable(p_param.m_enabledChild);
-			Extension<MultiplayerExt>::Call(MP::HandleHornPressed, (MxU32) p_param.m_clickedObjectId);
 			break;
 		}
 	}

@@ -39,6 +39,8 @@ DECOMP_SIZE_ASSERT(LegoHideAnimStruct, 0x08)
 
 using namespace Extensions;
 
+static Mx3DPointFloat GetPtAtCamTarget(LegoWorld* p_world);
+
 // GLOBAL: LEGO1 0x100f767c
 undefined4 g_unk0x100f767c = 1;
 
@@ -94,11 +96,7 @@ void LegoAnimPresenter::Destroy(MxBool p_fromDestructor)
 		}
 
 		if (m_roiMap != NULL) {
-			for (MxU32 i = 0; i <= m_roiMapSize; i++) {
-				if (m_roiMap[i]) {
-					m_roiMap[i]->UnregisterSlotRef(&m_roiMap[i]);
-				}
-			}
+			UnregisterSlotRefs(m_roiMap, m_roiMapSize + 1);
 			delete[] m_roiMap;
 		}
 
@@ -139,11 +137,7 @@ void LegoAnimPresenter::Destroy(MxBool p_fromDestructor)
 		}
 
 		if (m_ptAtCamROI != NULL) {
-			for (MxS32 i = 0; i < m_ptAtCamCount; i++) {
-				if (m_ptAtCamROI[i]) {
-					m_ptAtCamROI[i]->UnregisterSlotRef(&m_ptAtCamROI[i]);
-				}
-			}
+			UnregisterSlotRefs(m_ptAtCamROI, m_ptAtCamCount);
 			delete[] m_ptAtCamROI;
 		}
 
@@ -445,22 +439,14 @@ void LegoAnimPresenter::BuildROIMap()
 	LegoAnimStructMap anims;
 
 	if (m_ptAtCamROI != NULL) {
-		for (MxS32 i = 0; i < m_ptAtCamCount; i++) {
-			if (m_ptAtCamROI[i]) {
-				m_ptAtCamROI[i]->UnregisterSlotRef(&m_ptAtCamROI[i]);
-			}
-		}
+		UnregisterSlotRefs(m_ptAtCamROI, m_ptAtCamCount);
 		memset(m_ptAtCamROI, 0, m_ptAtCamCount * sizeof(*m_ptAtCamROI));
 	}
 
 	UpdateStructMapAndROIIndex(anims, m_anim->GetRoot(), NULL);
 
 	if (m_roiMap != NULL) {
-		for (MxU32 i = 0; i <= m_roiMapSize; i++) {
-			if (m_roiMap[i]) {
-				m_roiMap[i]->UnregisterSlotRef(&m_roiMap[i]);
-			}
-		}
+		UnregisterSlotRefs(m_roiMap, m_roiMapSize + 1);
 		delete[] m_roiMap;
 		m_roiMapSize = 0;
 	}
@@ -690,11 +676,7 @@ void LegoAnimPresenter::PutFrame()
 		ApplyTransformWithVisibilityAndCam(m_anim, time, m_transform);
 
 		if (m_ptAtCamROI != NULL && m_currentWorld != NULL && m_currentWorld->GetCameraController() != NULL) {
-			Mx3DPointFloat target;
-			if (!Extension<ThirdPersonCameraExt>::Call(TP::HandlePtAtCamTarget, target).value_or(FALSE)) {
-				target = m_currentWorld->GetCameraController()->GetWorldLocation();
-			}
-
+			Mx3DPointFloat target(GetPtAtCamTarget(m_currentWorld));
 			for (MxS32 i = 0; i < m_ptAtCamCount; i++) {
 				if (m_ptAtCamROI[i] != NULL) {
 					MxMatrix mat(m_ptAtCamROI[i]->GetLocal2World());
@@ -1088,11 +1070,7 @@ void LegoAnimPresenter::ParseExtra()
 			}
 
 			if (m_ptAtCamROI != NULL) {
-				for (MxS32 i = 0; i < m_ptAtCamCount; i++) {
-					if (m_ptAtCamROI[i]) {
-						m_ptAtCamROI[i]->UnregisterSlotRef(&m_ptAtCamROI[i]);
-					}
-				}
+				UnregisterSlotRefs(m_ptAtCamROI, m_ptAtCamCount);
 				delete[] m_ptAtCamROI;
 				m_ptAtCamROI = NULL;
 			}
@@ -1344,11 +1322,7 @@ void LegoLoopingAnimPresenter::PutFrame()
 	ApplyTransformWithVisibilityAndCam(m_anim, time, m_transform);
 
 	if (m_ptAtCamROI != NULL && m_currentWorld != NULL && m_currentWorld->GetCameraController() != NULL) {
-		Mx3DPointFloat target;
-		if (!Extension<ThirdPersonCameraExt>::Call(TP::HandlePtAtCamTarget, target).value_or(FALSE)) {
-			target = m_currentWorld->GetCameraController()->GetWorldLocation();
-		}
-
+		Mx3DPointFloat target(GetPtAtCamTarget(m_currentWorld));
 		for (MxS32 i = 0; i < m_ptAtCamCount; i++) {
 			if (m_ptAtCamROI[i] != NULL) {
 				MxMatrix mat(m_ptAtCamROI[i]->GetLocal2World());
@@ -1532,13 +1506,7 @@ void LegoLocomotionAnimPresenter::CreateROIAndBuildMap(LegoAnimActor* p_actor, M
 	if (m_roiMap != NULL) {
 		m_roiMapList->Append(m_roiMap);
 		p_actor->CreateAnimActorStruct(m_anim, p_worldSpeed, m_roiMap, m_roiMapSize);
-
-		for (MxU32 i = 0; i <= m_roiMapSize; i++) {
-			if (m_roiMap[i]) {
-				m_roiMap[i]->UnregisterSlotRef(&m_roiMap[i]);
-			}
-		}
-
+		UnregisterSlotRefs(m_roiMap, m_roiMapSize + 1);
 		m_roiMap = NULL;
 	}
 
@@ -1759,4 +1727,15 @@ void LegoHideAnimPresenter::EndAction()
 			m_currentWorld->Remove(this);
 		}
 	}
+}
+
+static Mx3DPointFloat GetPtAtCamTarget(LegoWorld* p_world)
+{
+	Mx3DPointFloat target;
+
+	if (!Extension<ThirdPersonCameraExt>::Call(TP::HandlePtAtCamTarget, target).value_or(FALSE)) {
+		target = p_world->GetCameraController()->GetWorldLocation();
+	}
+
+	return target;
 }

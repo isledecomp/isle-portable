@@ -44,10 +44,8 @@ MxLong RaceCar::HandleClick()
 		return 1;
 	}
 
-	if (UserActor()) {
-		if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-			((IslePathActor*) UserActor())->Exit();
-		}
+	if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+		((IslePathActor*) UserActor())->Exit();
 	}
 
 	Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);

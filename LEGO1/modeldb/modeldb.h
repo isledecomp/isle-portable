@@ -8,9 +8,12 @@
 
 #include <SDL3/SDL_iostream.h>
 #include <SDL3/SDL_stdinc.h>
+#include <stdio.h>
 
 // SIZE 0x18
 struct ModelDbPart {
+	void Dump(FILE* p_file);
+	MxResult Write(FILE* p_file);
 	MxResult Read(SDL_IOStream* p_file);
 
 	MxString m_roiName;          // 0x00
@@ -93,6 +96,8 @@ public:
 // SIZE 0x38
 struct ModelDbModel {
 	void Free();
+	void Dump(FILE* p_file);
+	MxResult Write(FILE* p_file);
 	MxResult Read(SDL_IOStream* p_file);
 
 	char* m_modelName;       // 0x00

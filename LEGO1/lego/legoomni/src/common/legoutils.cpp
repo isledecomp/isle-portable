@@ -590,10 +590,8 @@ MxBool RemoveFromCurrentWorld(const MxAtomId& p_atomId, MxS32 p_id)
 {
 	LegoWorld* world = CurrentWorld();
 
-	auto result = Extension<SiLoaderExt>::Call(SI::HandleRemove, SiLoaderExt::StreamObject{p_atomId, p_id}, world)
-					  .value_or(std::nullopt);
-	if (result) {
-		return result.value();
+	if (auto result = Extension<SiLoaderExt>::Call(SI::HandleRemove, p_atomId, p_id, world)) {
+		return *result;
 	}
 
 	if (world) {
@@ -630,11 +628,8 @@ MxBool RemoveFromWorld(
 {
 	LegoWorld* world = FindWorld(p_worldAtom, p_worldEntityId);
 
-	auto result =
-		Extension<SiLoaderExt>::Call(SI::HandleRemove, SiLoaderExt::StreamObject{p_entityAtom, p_entityId}, world)
-			.value_or(std::nullopt);
-	if (result) {
-		return result.value();
+	if (auto result = Extension<SiLoaderExt>::Call(SI::HandleRemove, p_entityAtom, p_entityId, world)) {
+		return *result;
 	}
 
 	if (world) {

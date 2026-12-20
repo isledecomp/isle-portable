@@ -132,10 +132,8 @@ MxLong Helicopter::HandleClick()
 
 	AnimationManager()->SetExtrasEnabled(FALSE);
 
-	if (UserActor()) {
-		if (UserActor()->GetActorId() != GameState()->GetActorId()) {
-			((IslePathActor*) UserActor())->Exit();
-		}
+	if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
+		((IslePathActor*) UserActor())->Exit();
 	}
 
 	switch (GameState()->GetCurrentAct()) {

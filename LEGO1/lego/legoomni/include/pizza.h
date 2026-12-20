@@ -3,10 +3,10 @@
 
 #include "actionsfwd.h"
 #include "decomp.h"
-#include "extensions/slot_ref_tracker.h"
 #include "isleactor.h"
 #include "legostate.h"
 #include "skateboard.h"
+#include "slot_ref_tracker.h"
 
 #include <limits.h>
 
@@ -211,7 +211,7 @@ public:
 	void StopActions();
 	void PlayAction(MxU32 p_objectId, MxBool p_param7);
 
-	void SetSkateboard(SkateBoard* p_skateBoard) { Extensions::BindSlot(m_skateBoard, p_skateBoard); }
+	void SetSkateboard(SkateBoard* p_skateBoard) { m_skateBoard = p_skateBoard; }
 
 	// SYNTHETIC: LEGO1 0x100380e0
 	// Pizza::`scalar deleting destructor'
@@ -219,7 +219,7 @@ public:
 private:
 	PizzaMissionState* m_state;            // 0x7c
 	PizzaMissionState::Mission* m_mission; // 0x80
-	SkateBoard* m_skateBoard;              // 0x84
+	SlotPtr<SkateBoard> m_skateBoard;      // 0x84
 	Act1State* m_act1state;                // 0x88
 	IsleScript::Script m_speechAction;     // 0x8c
 	MxLong m_startTime;                    // 0x90

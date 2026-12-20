@@ -16,6 +16,12 @@ constexpr const char* availableExtensions[] =
 LEGO1_EXPORT void Enable(const char* p_key, std::map<std::string, std::string> p_options);
 
 template <typename T>
+struct IsOptional : std::false_type {};
+
+template <typename T>
+struct IsOptional<std::optional<T>> : std::true_type {};
+
+template <typename T>
 struct Extension {
 	template <typename Function, typename... Args>
 	static auto Call(Function&& function, Args&&... args)
@@ -27,6 +33,14 @@ struct Extension {
 				std::invoke(std::forward<Function>(function), std::forward<Args>(args)...);
 			}
 #endif
+		}
+		else if constexpr (IsOptional<result_t>::value) {
+#ifdef EXTENSIONS
+			if (T::enabled) {
+				return std::invoke(std::forward<Function>(function), std::forward<Args>(args)...);
+			}
+#endif
+			return result_t(std::nullopt);
 		}
 		else {
 #ifdef EXTENSIONS
