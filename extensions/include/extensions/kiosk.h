@@ -38,7 +38,7 @@ public:
 	LEGO1_EXPORT static void RequestAbort();
 
 	static MxBool PickInfocenterDestination(MxU8 p_actorId, LegoGameState::Area p_destination);
-	static MxBool IsValidNumber(const char* p_name, const char* p_value, MxS32 p_min, MxS32 p_max);
+	LEGO1_EXPORT static MxBool IsValidNumber(const char* p_name, const char* p_value, MxS32 p_min, MxS32 p_max);
 
 	static std::map<std::string, std::string> options;
 	static bool enabled;

@@ -149,6 +149,7 @@ extern char g_startupError[1024];
 
 #ifdef EXTENSIONS
 extern std::map<std::string, std::string> g_kioskOptions;
+extern bool g_kioskLaunch;
 #endif
 
 #endif // ISLEAPP_H
