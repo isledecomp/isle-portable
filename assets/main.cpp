@@ -10,20 +10,27 @@
 #include <othertypes.h>
 #include <vector>
 
-void ZeroInitObject(si::Object* o)
+si::Object* CreateObject()
 {
+	// libweaver leaves the remaining scalar and vector fields uninitialized.
+	si::Object* o = new si::Object;
 	o->unknown1_ = 0;
 	o->flags_ = 0;
 	o->unknown4_ = 0;
 	o->duration_ = 0;
 	o->loops_ = 0;
+	o->location_ = si::Vector3(0, 0, 0);
+	o->direction_ = si::Vector3(0, 0, 0);
+	o->up_ = si::Vector3(0, 0, 0);
 	o->unknown26_ = 0;
 	o->unknown27_ = 0;
 	o->unknown28_ = 0;
+	o->filetype_ = {};
 	o->unknown29_ = 0;
 	o->unknown30_ = 0;
 	o->volume_ = 0;
 	o->time_offset_ = 0;
+	return o;
 }
 
 si::Interleaf::Version version = si::Interleaf::Version2_2;
@@ -33,6 +40,21 @@ uint32_t bufferCount = 8;
 std::string out;
 std::ofstream depfile;
 si::MemoryBuffer mxHd;
+
+void InitInterleaf(si::Interleaf& p_si)
+{
+	mxHd.seek(0, si::MemoryBuffer::SeekStart);
+	if (p_si.Read(&mxHd) != si::Interleaf::ERROR_SUCCESS) {
+		abort();
+	}
+}
+
+void WriteInterleaf(si::Interleaf& p_si, const std::string& p_path)
+{
+	if (p_si.Write(p_path.c_str()) != si::Interleaf::ERROR_SUCCESS) {
+		abort();
+	}
+}
 
 void CreateWidescreen()
 {
@@ -128,12 +150,11 @@ void CreateWidescreen()
 	};
 
 	si::Interleaf si;
-	mxHd.seek(0, si::MemoryBuffer::SeekStart);
-	si.Read(&mxHd);
+	InitInterleaf(si);
 
 	int i = 0;
 	for (const AssetView& asset : widescreenBitmaps) {
-		si::Object* object = new si::Object;
+		si::Object* object = CreateObject();
 		std::string file = std::string("widescreen/") + asset.name + ".bmp";
 
 		object->id_ = i;
@@ -158,7 +179,7 @@ void CreateWidescreen()
 		i++;
 	}
 
-	si.Write(result.c_str());
+	WriteInterleaf(si, result);
 }
 
 void CreateHDMusic()
@@ -267,12 +288,11 @@ void CreateHDMusic()
 	};
 
 	si::Interleaf si;
-	mxHd.seek(0, si::MemoryBuffer::SeekStart);
-	si.Read(&mxHd);
+	InitInterleaf(si);
 
 	int i = 0;
 	for (const AssetView& asset : wavAudio) {
-		si::Object* object = new si::Object;
+		si::Object* object = CreateObject();
 		std::string file = std::string("hdmusic/") + asset.name + ".wav";
 
 		object->id_ = i;
@@ -298,7 +318,7 @@ void CreateHDMusic()
 		i++;
 	}
 
-	si.Write(result.c_str());
+	WriteInterleaf(si, result);
 }
 
 void CreateBadEnd()
@@ -306,10 +326,9 @@ void CreateBadEnd()
 	std::string result = out + "/badend.si";
 
 	si::Interleaf si;
-	mxHd.seek(0, si::MemoryBuffer::SeekStart);
-	si.Read(&mxHd);
+	InitInterleaf(si);
 
-	si::Object* composite = new si::Object;
+	si::Object* composite = CreateObject();
 	std::string extra = "Replace:\\lego\\scripts\\intro:4";
 	composite->id_ = 0;
 	composite->type_ = si::MxOb::Presenter;
@@ -321,7 +340,7 @@ void CreateBadEnd()
 	composite->name_ = "BadEnd_Movie";
 	si.AppendChild(composite);
 
-	si::Object* smk = new si::Object;
+	si::Object* smk = CreateObject();
 	std::string file = std::string("badend/BadEnd_Smk.smk");
 	smk->id_ = 1;
 	smk->type_ = si::MxOb::Video;
@@ -342,7 +361,7 @@ void CreateBadEnd()
 	composite->AppendChild(smk);
 	depfile << result << ": " << (std::filesystem::current_path() / file).string() << std::endl;
 
-	si::Object* wav = new si::Object;
+	si::Object* wav = CreateObject();
 	file = std::string("badend/BadEnd_Wav.wav");
 	wav->id_ = 2;
 	wav->type_ = si::MxOb::Sound;
@@ -363,7 +382,7 @@ void CreateBadEnd()
 	composite->AppendChild(wav);
 	depfile << result << ": " << (std::filesystem::current_path() / file).string() << std::endl;
 
-	si.Write(result.c_str());
+	WriteInterleaf(si, result);
 }
 
 void CreateRabbits()
@@ -371,12 +390,10 @@ void CreateRabbits()
 	std::string result = out + "/rabbits.si";
 
 	si::Interleaf si;
-	mxHd.seek(0, si::MemoryBuffer::SeekStart);
-	si.Read(&mxHd);
+	InitInterleaf(si);
 
 	// Object 0 (id=0): Blaubart model (fire-and-forget, loaded by chained Prepend)
-	si::Object* blaubart = new si::Object;
-	ZeroInitObject(blaubart);
+	si::Object* blaubart = CreateObject();
 	std::string file = std::string("rabbits/blaubart.mod");
 	std::string extra = "Prepend:/lego/extra/rabbits;1";
 	blaubart->id_ = 0;
@@ -400,8 +417,7 @@ void CreateRabbits()
 	depfile << result << ": " << (std::filesystem::current_path() / file).string() << std::endl;
 
 	// Object 1 (id=1): Fluse model (fire-and-forget, loaded by chained Prepend from Blaubart)
-	si::Object* fluse = new si::Object;
-	ZeroInitObject(fluse);
+	si::Object* fluse = CreateObject();
 	file = std::string("rabbits/fluse.mod");
 	fluse->id_ = 1;
 	fluse->type_ = si::MxOb::Object;
@@ -425,8 +441,7 @@ void CreateRabbits()
 	// Object 2 (id=2): LegoAnimMMPresenter (composite)
 	// EnableWith triggers when Isle world becomes active
 	// Prepend chains: loads Blaubart model (id=0), which chains to Fluse model (id=1)
-	si::Object* composite = new si::Object;
-	ZeroInitObject(composite);
+	si::Object* composite = CreateObject();
 	extra = "EnableWith:\\Lego\\Scripts\\Isle\\Isle;0, Prepend:/lego/extra/rabbits;0";
 	composite->id_ = 2;
 	composite->type_ = si::MxOb::Presenter;
@@ -440,8 +455,7 @@ void CreateRabbits()
 	si.AppendChild(composite);
 
 	// Child (id=3): Combined animation (both rabbits in one anim tree)
-	si::Object* anim = new si::Object;
-	ZeroInitObject(anim);
+	si::Object* anim = CreateObject();
 	file = std::string("rabbits/rabbits.ani");
 	anim->id_ = 3;
 	anim->type_ = si::MxOb::Object;
@@ -463,7 +477,7 @@ void CreateRabbits()
 	composite->AppendChild(anim);
 	depfile << result << ": " << (std::filesystem::current_path() / file).string() << std::endl;
 
-	si.Write(result.c_str());
+	WriteInterleaf(si, result);
 }
 
 struct HDAudioEntry {
@@ -597,9 +611,7 @@ void CreateHDAudio()
 
 		std::filesystem::create_directories(std::filesystem::path(result).parent_path());
 		std::filesystem::remove(result);
-		if (si.Write(result.c_str()) != si::Interleaf::ERROR_SUCCESS) {
-			abort();
-		}
+		WriteInterleaf(si, result);
 
 		depfile << result << ": " << (std::filesystem::current_path() / orig).string() << std::endl;
 		depfile << result << ": " << (std::filesystem::current_path() / "hdaudio/index.txt").string() << std::endl;
@@ -611,6 +623,10 @@ int main(int argc, char* argv[])
 	out = argv[1];
 	depfile = std::ofstream(argv[2]);
 
+	// libweaver expects a RIFF form even when reading just the MxHd chunk.
+	mxHd.WriteU32(si::RIFF::RIFF_);
+	mxHd.WriteU32(6 * sizeof(uint32_t));
+	mxHd.WriteU32(si::RIFF::OMNI);
 	mxHd.WriteU32(si::RIFF::MxHd);
 	mxHd.WriteU32(3 * sizeof(uint32_t));
 	mxHd.WriteU32(version);
