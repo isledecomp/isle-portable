@@ -3,7 +3,5 @@ https://localhost:6932, https://my.server.domain:6932 {
     # TODO: 'tls internal' uses self-signed certificates. You can remove this if
     # you already have your own certificate.
     tls internal
-    reverse_proxy app:6931 {
-        header_up Host localhost
-    }
+    reverse_proxy app:6931
 }
