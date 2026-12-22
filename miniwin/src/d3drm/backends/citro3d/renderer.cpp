@@ -384,6 +384,7 @@ static bool ConvertAndUploadTexture(
 		C3D_TexSetFilter(tex, GPU_LINEAR, GPU_LINEAR);
 		C3D_TexSetWrap(tex, GPU_REPEAT, GPU_REPEAT);
 		C3D_TexSetFilterMipmap(tex, GPU_LINEAR);
+		C3D_TexSetLodBias(tex, -0.75f);
 		C3D_TexGenerateMipmap(tex, GPU_TEXFACE_2D);
 	}
 
