@@ -851,10 +851,9 @@ void DirectSoundBufferImpl::Apply3D(const DS3DListenerParams& listener)
 	ma_sound_set_position(&m_sound, m_3d.position[0], m_3d.position[1], -m_3d.position[2]);
 	ma_sound_set_min_distance(&m_sound, m_3d.minDistance);
 	ma_sound_set_max_distance(&m_sound, m_3d.maxDistance);
-	ma_sound_set_positioning(
-		&m_sound,
-		m_3d.mode == DS3DMODE_HEADRELATIVE ? ma_positioning_relative : ma_positioning_absolute
-	);
+	// ma_sound_set_positioning() crashes where enums are 1 byte: https://github.com/mackron/miniaudio/issues/1234
+	m_sound.engineNode.spatializer.positioning =
+		m_3d.mode == DS3DMODE_HEADRELATIVE ? ma_positioning_relative : ma_positioning_absolute;
 	ma_sound_set_spatialization_enabled(&m_sound, m_3d.mode != DS3DMODE_DISABLE);
 	UpdatePan(listener);
 }
