@@ -39,7 +39,6 @@
 
 	; outtex = intex
 	mov outtc0, intex
-	mov outtc0.zw, myconst.xy
 
 	; Transform normal
 	mov r2.xyz, innrm
