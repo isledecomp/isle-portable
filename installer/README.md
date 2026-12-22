@@ -7,6 +7,9 @@ to GitHub Pages from `master` by `.github/workflows/pages.yml` (the workflow
 enables Pages on first run; the site is served from the repository's Pages URL
 with all asset paths relative, so it works under any sub-path).
 
+You can see the deployed version on GitHub Pages:
+https://isledecomp.github.io/isle-portable/
+
 ## Using the guide
 
 The Welcome text, including both occurrences of “the LEGO Island”, matches
