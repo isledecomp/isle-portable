@@ -19,7 +19,8 @@ USER ubuntu
 COPY ISLE/emscripten/emscripten.patch /tmp/
 RUN cd /emsdk/upstream/emscripten && \
     git apply --check /tmp/emscripten.patch && \
-    git apply /tmp/emscripten.patch
+    git apply /tmp/emscripten.patch && \
+    ./embuilder build libc-mt --force
 
 COPY --chown=ubuntu:ubuntu 3rdparty/ ./3rdparty/
 COPY --chown=ubuntu:ubuntu LEGO1/ ./LEGO1/
