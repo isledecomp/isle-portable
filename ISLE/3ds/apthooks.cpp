@@ -16,9 +16,6 @@ void N3DS_AptHookCallback(APT_HookType hookType, void* param)
 	case APTHOOK_ONRESTORE:
 		Lego()->Resume();
 		break;
-	case APTHOOK_ONEXIT:
-		Lego()->CloseMainWindow();
-		break;
 	default:
 		break;
 	}
