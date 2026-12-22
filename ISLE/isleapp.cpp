@@ -630,7 +630,8 @@ SDL_Cursor* IsleApp::CreateGameCursor(
 )
 {
 	SDL_Cursor* systemCursor = SDL_CreateSystemCursor(p_systemCursor);
-	if (!systemCursor || m_systemCursors) {
+	const char* driver = SDL_GetCurrentVideoDriver();
+	if (!systemCursor || m_systemCursors || (driver && !SDL_strcmp(driver, "winrt"))) {
 		return systemCursor;
 	}
 
@@ -653,7 +654,6 @@ SDL_Cursor* IsleApp::CreateGameCursor(
 			SDL_SetNumberProperty(props, SDL_PROP_SURFACE_HOTSPOT_X_NUMBER, hotX);
 			SDL_SetNumberProperty(props, SDL_PROP_SURFACE_HOTSPOT_Y_NUMBER, hotY);
 #endif
-			const char* driver = SDL_GetCurrentVideoDriver();
 			if (driver && (!SDL_strcmp(driver, "x11") || !SDL_strcmp(driver, "android"))) {
 				cursor = SDL_CreateColorCursor(scaled, hotX, hotY);
 			}
