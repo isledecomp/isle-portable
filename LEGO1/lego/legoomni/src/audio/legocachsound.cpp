@@ -183,7 +183,10 @@ MxResult LegoCacheSound::Play(const char* p_name, MxBool p_looping)
 			DWORD sts = m_directSoundBuffer->Unlock(pvAudioPtr1, dwAudioBytes1, pvAudioPtr2, dwAudioBytes2);
 			assert(!sts);
 			m_directSoundBuffer->SetCurrentPosition(0);
-			if (m_directSoundBuffer->Play(0, 0, p_looping)) {
+			if (p_looping && p_name != NULL && !m_muted) {
+				m_suspended = TRUE;
+			}
+			else if (m_directSoundBuffer->Play(0, 0, p_looping)) {
 				assert(0);
 			}
 		}
@@ -313,7 +316,7 @@ void LegoCacheSound::MuteStop(MxBool p_muted)
 		if (m_muted) {
 			m_directSoundBuffer->Stop();
 		}
-		else {
+		else if (!m_suspended) {
 			m_directSoundBuffer->Play(0, 0, m_looping);
 		}
 	}
