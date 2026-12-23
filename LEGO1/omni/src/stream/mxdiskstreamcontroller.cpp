@@ -46,7 +46,9 @@ MxDiskStreamController::~MxDiskStreamController()
 	}
 
 	if (m_provider) {
+		m_criticalSection.Leave();
 		delete m_provider;
+		ENTER(m_criticalSection);
 		m_provider = NULL;
 	}
 
