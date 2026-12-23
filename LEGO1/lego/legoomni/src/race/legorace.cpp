@@ -327,7 +327,8 @@ MxLong JetskiRace::HandleEndAction(MxEndActionNotificationParam& p_param)
 {
 	MxLong result = 0;
 
-	if ((p_param.GetAction()) && (p_param.GetAction()->GetObjectId() == JetraceScript::c_AirHorn_PlayWav)) {
+	if ((p_param.GetAction()) && (p_param.GetAction()->GetObjectId() == JetraceScript::c_AirHorn_PlayWav) &&
+		m_destLocation == LegoGameState::e_undefined) {
 		m_mapsLocators[0]->Mute(FALSE);
 		m_mapsLocators[1]->Mute(FALSE);
 		m_mapsLocators[2]->Mute(FALSE);
@@ -347,6 +348,7 @@ MxLong JetskiRace::HandleControl(LegoControlManagerNotificationParam& p_param)
 	if (p_param.m_enabledChild == 1) {
 		switch (p_param.m_clickedObjectId) {
 		case JetraceScript::c_JetskiArms_Ctl:
+			InvokeAction(Extra::e_stop, *g_jetraceScript, JetraceScript::c_AirHorn_PlayWav, NULL);
 			m_act1State->m_state = Act1State::e_none;
 			VariableTable()->SetVariable(g_raceState, "");
 			VariableTable()->SetVariable(g_strHIT_WALL_SOUND, "");
@@ -355,6 +357,7 @@ MxLong JetskiRace::HandleControl(LegoControlManagerNotificationParam& p_param)
 			TransitionManager()->StartTransition(MxTransitionManager::e_mosaic, 50, FALSE, FALSE);
 			break;
 		case JetraceScript::c_JetskiInfo_Ctl:
+			InvokeAction(Extra::e_stop, *g_jetraceScript, JetraceScript::c_AirHorn_PlayWav, NULL);
 			m_act1State->m_state = Act1State::e_none;
 			VariableTable()->SetVariable(g_raceState, "");
 			VariableTable()->SetVariable(g_strHIT_WALL_SOUND, "");
@@ -515,6 +518,8 @@ void JetskiRace::SetProgressPosition(MxS32 p_actorId, MxS16 p_progress)
 // FUNCTION: LEGO1 0x10016a10
 MxBool JetskiRace::Escape()
 {
+	InvokeAction(Extra::e_stop, *g_jetraceScript, JetraceScript::c_AirHorn_PlayWav, NULL);
+
 	AnimationManager()->StopAnimations(FALSE);
 	DeleteObjects(&m_atomId, 500, 999);
 	m_act1State->m_state = Act1State::e_none;
@@ -614,7 +619,7 @@ MxLong CarRace::HandleEndAction(MxEndActionNotificationParam& p_param)
 {
 	MxLong result = 0;
 
-	if (p_param.GetAction()) {
+	if (p_param.GetAction() && m_destLocation == LegoGameState::e_undefined) {
 		MxDSAction* action = p_param.GetAction();
 		MxU32 objectId = action->GetObjectId();
 
@@ -622,7 +627,7 @@ MxLong CarRace::HandleEndAction(MxEndActionNotificationParam& p_param)
 			InvokeAction(Extra::e_start, *g_carraceScript, CarraceScript::c_irtx08ra_PlayWav, NULL);
 			result = 1;
 		}
-		else if (objectId == CarraceScript::c_irtx08ra_PlayWav && m_destLocation == LegoGameState::e_undefined) {
+		else if (objectId == CarraceScript::c_irtx08ra_PlayWav) {
 			m_mapsLocators[0]->Mute(FALSE);
 			m_mapsLocators[1]->Mute(FALSE);
 			m_mapsLocators[2]->Mute(FALSE);
