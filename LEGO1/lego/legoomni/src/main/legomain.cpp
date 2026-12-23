@@ -473,6 +473,7 @@ void LegoOmni::DeleteObject(MxDSAction& p_dsAction)
 	if (p_dsAction.GetAtomId().GetInternal() != NULL) {
 		LegoWorld* world = FindWorld(p_dsAction.GetAtomId(), p_dsAction.GetObjectId());
 		if (world) {
+			EndWorldPresenters(p_dsAction);
 			DeleteWorld(world);
 			return;
 		}
@@ -743,16 +744,21 @@ MxBool LegoOmni::IsWorldLoading()
 		}
 	}
 
-	if (m_worldList) {
-		LegoWorldListCursor worldCursor(m_worldList);
-		LegoWorld* world;
+	return FALSE;
+}
 
-		while (worldCursor.Next(world)) {
-			if (!world->GetWorldStarted()) {
-				return TRUE;
-			}
+void LegoOmni::EndWorldPresenters(MxDSAction& p_dsAction)
+{
+	MxPresenterListCursor cursor(m_videoManager->GetPresenters());
+	MxPresenter* presenter;
+
+	while (cursor.Next(presenter)) {
+		MxDSAction* action = presenter->GetAction();
+
+		if (action && action->GetObjectId() == p_dsAction.GetObjectId() &&
+			action->GetAtomId() == p_dsAction.GetAtomId() && presenter->IsA("LegoWorldPresenter")) {
+			ApplyMask(action, MxDSAction::c_world, FALSE);
+			presenter->EndAction();
 		}
 	}
-
-	return FALSE;
 }

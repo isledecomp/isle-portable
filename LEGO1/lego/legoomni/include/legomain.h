@@ -207,6 +207,7 @@ public:
 	MxBool IsVersion10() { return m_version10; }
 	LEGO1_EXPORT void LoadSiLoader();
 	LEGO1_EXPORT MxBool IsWorldLoading();
+	void EndWorldPresenters(MxDSAction& p_dsAction);
 
 	// SYNTHETIC: LEGO1 0x10058b30
 	// SYNTHETIC: BETA10 0x1008f8d0
