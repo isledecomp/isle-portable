@@ -30,6 +30,8 @@ MxControlPresenter::MxControlPresenter()
 // FUNCTION: LEGO1 0x10044110
 MxControlPresenter::~MxControlPresenter()
 {
+	TickleManager()->UnregisterClient(this);
+
 	if (m_states) {
 		delete[] m_states;
 	}
