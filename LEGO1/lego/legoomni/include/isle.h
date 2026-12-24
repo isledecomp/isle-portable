@@ -75,6 +75,7 @@ public:
 	void StopCptClickDialogue();
 	void RemoveActors();
 	void PlaceActors();
+	void UpdatePlanes();
 
 	MxU32 GetState() { return m_state; }
 	ElevatorFloor GetElevatorFloor() { return (ElevatorFloor) m_elevFloor; }
