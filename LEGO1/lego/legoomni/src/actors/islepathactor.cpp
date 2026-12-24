@@ -8,6 +8,7 @@
 #include "legocarbuild.h"
 #include "legocontrolmanager.h"
 #include "legoendanimnotificationparam.h"
+#include "legonamedplane.h"
 #include "legonavcontroller.h"
 #include "legopathboundary.h"
 #include "legoutils.h"
