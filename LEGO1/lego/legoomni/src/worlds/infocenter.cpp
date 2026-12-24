@@ -308,29 +308,33 @@ MxLong Infocenter::HandleEndAction(MxEndActionNotificationParam& p_param)
 		}
 
 		if (!m_playingMovieCounter) {
-			PlayMusic(JukeboxScript::c_InformationCenter_Music);
+			if (!m_radio.GetState()->IsActive()) {
+				PlayMusic(JukeboxScript::c_InformationCenter_Music);
+			}
 
 			if (!Lego()->IsVersion10()) {
 				GameState()->SetActor(m_selectedCharacter);
 
-				switch (m_selectedCharacter) {
-				case LegoActor::e_pepper:
-					PlayAction(InfomainScript::c_avo901in_RunAnim);
-					break;
-				case LegoActor::e_mama:
-					PlayAction(InfomainScript::c_avo902in_RunAnim);
-					break;
-				case LegoActor::e_papa:
-					PlayAction(InfomainScript::c_avo903in_RunAnim);
-					break;
-				case LegoActor::e_nick:
-					PlayAction(InfomainScript::c_avo904in_RunAnim);
-					break;
-				case LegoActor::e_laura:
-					PlayAction(InfomainScript::c_avo905in_RunAnim);
-					break;
-				default:
-					break;
+				if (action->GetObjectId() == m_currentInfomainScript) {
+					switch (m_selectedCharacter) {
+					case LegoActor::e_pepper:
+						PlayAction(InfomainScript::c_avo901in_RunAnim);
+						break;
+					case LegoActor::e_mama:
+						PlayAction(InfomainScript::c_avo902in_RunAnim);
+						break;
+					case LegoActor::e_papa:
+						PlayAction(InfomainScript::c_avo903in_RunAnim);
+						break;
+					case LegoActor::e_nick:
+						PlayAction(InfomainScript::c_avo904in_RunAnim);
+						break;
+					case LegoActor::e_laura:
+						PlayAction(InfomainScript::c_avo905in_RunAnim);
+						break;
+					default:
+						break;
+					}
 				}
 
 				UpdateFrameHot(TRUE);
@@ -733,11 +737,11 @@ MxLong Infocenter::HandleKeyPress(MxS8 p_key)
 		default: {
 			InfomainScript::Script script = m_currentInfomainScript;
 			StopCurrentAction();
+			m_currentInfomainScript = script;
 
 			switch (m_state->m_step) {
 			case InfocenterState::e_selectedCharacterAndDestination:
 			case InfocenterState::e_quiting:
-				m_currentInfomainScript = script;
 				return 1;
 			default:
 				m_state->m_step = InfocenterState::e_notRegistered;
