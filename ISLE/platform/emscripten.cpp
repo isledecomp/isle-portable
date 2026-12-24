@@ -1,5 +1,6 @@
 #include "platform.h"
 
+#include "../emscripten/audio.h"
 #include "../emscripten/config.h"
 #include "../emscripten/events.h"
 #include "../emscripten/filesystem.h"
@@ -94,6 +95,11 @@ public:
 		return Emscripten_DidTouchStartInRenderArea(p_event);
 	}
 
+	bool FilterEvent(const SDL_Event* p_event) override
+	{
+		return p_event->type != SDL_EVENT_WINDOW_FOCUS_GAINED || !Emscripten_IsAudioInterrupted();
+	}
+
 	void OnFocusLost() override { GameState()->Save(0); }
 
 	void Rumble(float p_lowFrequencyRumble, float p_highFrequencyRumble, MxU32 p_milliseconds) override
@@ -118,7 +124,11 @@ public:
 		Emscripten_SendPresenterProgress(p_action, p_tickleState);
 	}
 
-	void OnGameStarted(SDL_Window* p_window) override { Emscripten_SetupWindow(p_window); }
+	void OnGameStarted(SDL_Window* p_window) override
+	{
+		Emscripten_SetupWindow(p_window);
+		Emscripten_SetupAudioInterruption();
+	}
 
 	const char* GetDataErrorMessage() override
 	{

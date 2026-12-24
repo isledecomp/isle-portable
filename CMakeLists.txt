@@ -787,6 +787,7 @@ if (ISLE_BUILD_APP)
   target_link_libraries(isle PRIVATE lego1)
   if(EMSCRIPTEN)
     target_sources(isle PRIVATE
+      ISLE/emscripten/audio.cpp
       ISLE/emscripten/config.cpp
       ISLE/emscripten/events.cpp
       ISLE/emscripten/filesystem.cpp
