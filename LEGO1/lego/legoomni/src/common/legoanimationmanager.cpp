@@ -3190,7 +3190,7 @@ void LegoAnimationManager::ReattachExtras(AnimInfo& p_info)
 {
 	LegoWorld* world = CurrentWorld();
 
-	if (world == NULL || m_suspended || p_info.models == NULL) {
+	if (world == NULL || m_suspended || !m_extrasEnabled || p_info.models == NULL) {
 		return;
 	}
 
