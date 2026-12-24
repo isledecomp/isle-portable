@@ -746,3 +746,39 @@ static void BindPreviousActor(LegoPathActor*& p_slot, LegoPathActor* p_actor)
 		((IslePathActor*) p_slot)->RegisterSlotRef(reinterpret_cast<IslePathActor**>(&p_slot));
 	}
 }
+
+void IslePathActor::GetSpawnPlane(LegoGameState::Area p_area, LegoNamedPlane& p_namedPlane)
+{
+	MxS32 i;
+
+	for (i = 0; i < c_LOCATIONS_NUM && g_spawnLocations[i].m_area != p_area; i++) {
+	}
+
+	assert(i != c_LOCATIONS_NUM);
+
+	const SpawnLocation& location = g_spawnLocations[i];
+	LegoWorld* world = FindWorld(*location.m_script, location.m_entityId);
+	LegoPathBoundary* boundary = world->FindPathBoundary(location.m_name);
+	LegoEdge* src = boundary->GetEdges()[location.m_src];
+	LegoEdge* dest = boundary->GetEdges()[location.m_dest];
+	Mx3DPointFloat position, direction, end;
+
+	position = *src->CCWVertex(*boundary);
+	position -= *src->CWVertex(*boundary);
+	position *= location.m_srcScale;
+	position += *src->CWVertex(*boundary);
+
+	end = *dest->CCWVertex(*boundary);
+	end -= *dest->CWVertex(*boundary);
+	end *= location.m_destScale;
+	end += *dest->CWVertex(*boundary);
+
+	direction = position;
+	direction -= end;
+	direction.Unitize();
+
+	p_namedPlane.SetName(boundary->GetName());
+	p_namedPlane.SetPosition(position);
+	p_namedPlane.SetDirection(direction);
+	p_namedPlane.SetUp(*boundary->GetUp());
+}

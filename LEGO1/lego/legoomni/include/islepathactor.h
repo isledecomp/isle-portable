@@ -78,6 +78,7 @@ public:
 	LegoWorld* GetWorld() { return m_world; }
 
 	static void RegisterSpawnLocations();
+	static void GetSpawnPlane(LegoGameState::Area p_area, LegoNamedPlane& p_namedPlane);
 
 	// SYNTHETIC: LEGO1 0x10002ff0
 	// IslePathActor::`scalar deleting destructor'

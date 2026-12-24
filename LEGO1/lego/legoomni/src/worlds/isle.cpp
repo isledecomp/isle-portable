@@ -1397,6 +1397,10 @@ MxResult Act1State::Serialize(LegoStorage* p_storage)
 {
 	LegoState::Serialize(p_storage);
 
+	if (p_storage->IsWriteMode()) {
+		UpdatePlanes();
+	}
+
 	m_motocyclePlane.Serialize(p_storage);
 	m_bikePlane.Serialize(p_storage);
 	m_skateboardPlane.Serialize(p_storage);
@@ -1852,6 +1856,54 @@ void Act1State::PlaceActors()
 			LoadFromNamedTexture(m_racecarTail);
 			delete m_racecarTail;
 			m_racecarTail = NULL;
+		}
+	}
+}
+
+void Act1State::UpdatePlanes()
+{
+	Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);
+
+	if (isle == NULL || CurrentWorld() != isle) {
+		return;
+	}
+
+	LegoPathActor* actors[] = {
+		isle->m_motocycle,
+		isle->m_bike,
+		isle->m_skateboard,
+		isle->m_helicopter,
+		isle->m_jetski,
+		isle->m_dunebuggy,
+		isle->m_racecar
+	};
+	LegoNamedPlane* planes[] = {
+		&m_motocyclePlane,
+		&m_bikePlane,
+		&m_skateboardPlane,
+		&m_helicopterPlane,
+		&m_jetskiPlane,
+		&m_dunebuggyPlane,
+		&m_racecarPlane
+	};
+
+	for (MxS32 i = 0; i < sizeOfArray(actors); i++) {
+		if (actors[i] == NULL || actors[i]->GetBoundary() == NULL) {
+			continue;
+		}
+
+		if (actors[i] != UserActor()) {
+			actors[i]->UpdatePlane(*planes[i]);
+		}
+		else if (actors[i] == isle->m_helicopter) {
+			IslePathActor::GetSpawnPlane(LegoGameState::e_helicopterSpawn, *planes[i]);
+		}
+		else if (actors[i] == isle->m_jetski) {
+			IslePathActor::GetSpawnPlane(LegoGameState::e_jetskiSpawn, *planes[i]);
+		}
+		else {
+			actors[i]->UpdatePlane(*planes[i]);
+			planes[i]->m_direction *= -1.0f;
 		}
 	}
 }
