@@ -54,10 +54,10 @@ void Emscripten_SetupAudioInterruption()
 		}
 
 		let interrupted = false;
+		let visible = document.visibilityState === "visible";
 		let timer = 0;
-		let lostAt = 0;
+		let clock = 0;
 		let deadline = 0;
-		let restartAt = 0;
 
 		const setInterrupted = function(value) {
 			if (interrupted !== value) {
@@ -67,51 +67,56 @@ void Emscripten_SetupAudioInterruption()
 		};
 
 		const check = function() {
-			const now = performance.now();
+			const running = context.state === "running";
 
-			if (context.state === "closed") {
-				clearInterval(timer);
-				timer = 0;
-			}
-			else if (context.state === "running" && context.currentTime > lostAt) {
+			if (context.state === "closed" || (running && context.currentTime > clock)) {
 				clearInterval(timer);
 				timer = 0;
 				setInterrupted(false);
 			}
-			else if (document.visibilityState === "visible") {
-				if (context.state === "running" && now > restartAt) {
-					restartAt = now + 300;
-					context.suspend().catch(function() {});
-				}
+			else if (visible && performance.now() > deadline) {
+				deadline = Infinity;
+				setInterrupted(false);
 
-				if (now > deadline) {
-					setInterrupted(false);
+				if (running) {
+					context.suspend().catch(function() {});
 				}
 			}
 		};
 
 		const update = function(event) {
-			const visible = document.visibilityState === "visible";
-			const returned = visible && event.type === "visibilitychange";
-			const suspended = context.state === "suspended";
-			const lost = context.state === "interrupted" || (returned && suspended && context.currentTime > 0);
+			const changed = event.type === "visibilitychange";
 
-			if (lost && !timer) {
-				lostAt = context.currentTime;
-				timer = setInterval(check, 20);
-			}
-			else if (!timer) {
-				return;
+			if (changed) {
+				visible = document.visibilityState === "visible";
 			}
 
-			if (lost || returned) {
-				deadline = performance.now() + 1000;
+			const returned = changed && visible;
+			const interruption = context.state === "interrupted";
+			const suspended = visible && context.state === "suspended" && context.currentTime > 0;
+			const silent = returned && context.currentTime > 0 && context.currentTime === clock;
+			const lost = interruption || (returned && suspended) || (navigator.audioSession && (suspended || silent));
+
+			if (!timer) {
+				if (lost || changed) {
+					clock = context.currentTime;
+				}
+
+				if (!lost) {
+					return;
+				}
+			}
+
+			if (!timer || interruption || returned) {
+				deadline = performance.now() + 3000;
 				setInterrupted(true);
 			}
 
-			restartAt = performance.now() + 300;
+			if (!timer) {
+				timer = setInterval(check, 20);
+			}
 
-			if (visible && suspended) {
+			if (suspended) {
 				context.resume().catch(function() {});
 			}
 		};
