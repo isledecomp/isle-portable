@@ -154,3 +154,9 @@ void Emscripten_ClearDroppedFiles()
 {
 	SDL_EnumerateDirectory("/tmp/filedrop", RemoveDroppedFile, NULL);
 }
+
+extern "C" EMSCRIPTEN_KEEPALIVE bool Emscripten_FetchInChunks(const char* p_url)
+{
+	size_t length = SDL_strlen(p_url);
+	return length >= 3 && !SDL_strcasecmp(p_url + length - 3, ".si");
+}
