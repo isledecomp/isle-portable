@@ -1,5 +1,6 @@
 #pragma once
 
+#include "extensions/common/ticktimer.h"
 #include "extensions/multiplayer/animation/catalog.h"
 #include "extensions/multiplayer/animation/coordinator.h"
 #include "extensions/multiplayer/animation/locationproximity.h"
@@ -186,6 +187,7 @@ private:
 	bool m_localAllowRemoteCustomize;
 	bool m_inIsleWorld;
 	bool m_registered;
+	Extensions::Common::TickTimer m_tickTimer;
 
 	std::atomic<bool> m_pendingToggleThirdPerson;
 	std::atomic<bool> m_pendingToggleNameBubbles;

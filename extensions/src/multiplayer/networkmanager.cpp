@@ -216,7 +216,7 @@ MxResult NetworkManager::Tickle()
 	}
 
 	ProcessIncomingPackets();
-	UpdateRemotePlayers(Common::FIXED_TICK_DELTA);
+	UpdateRemotePlayers(m_tickTimer.Advance());
 	TickAnimation();
 
 	// Re-read time; ProcessIncomingPackets may have advanced SDL_GetTicks.

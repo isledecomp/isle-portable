@@ -57,7 +57,7 @@ public:
 
 	static constexpr float DEFAULT_ORBIT_YAW = 0.0f;
 	static constexpr float DEFAULT_ORBIT_PITCH = 0.3f;
-	static constexpr float DEFAULT_ORBIT_DISTANCE = 3.5f;
+	static constexpr float DEFAULT_ORBIT_DISTANCE = 2.9f;
 	static constexpr float ORBIT_TARGET_HEIGHT = 1.5f;
 	static constexpr float MIN_PITCH = 0.05f;
 	static constexpr float MAX_PITCH = 1.4f;
