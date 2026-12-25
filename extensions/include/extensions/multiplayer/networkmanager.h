@@ -55,6 +55,7 @@ public:
 	}
 
 	void Initialize(NetworkTransport* p_transport, PlatformCallbacks* p_callbacks);
+	void HandleRegister();
 	void HandleCreate();
 	void Shutdown();
 

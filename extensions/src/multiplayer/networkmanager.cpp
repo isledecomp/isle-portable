@@ -254,13 +254,16 @@ void NetworkManager::Initialize(NetworkTransport* p_transport, PlatformCallbacks
 	m_worldSync.SetTransport(p_transport);
 }
 
-void NetworkManager::HandleCreate()
+void NetworkManager::HandleRegister()
 {
 	if (!m_registered) {
 		TickleManager()->RegisterClient(this, 10);
 		m_registered = true;
 	}
+}
 
+void NetworkManager::HandleCreate()
+{
 	// Load animation catalog early so the host can coordinate animations
 	// even before entering the Isle world (e.g. while in infocenter).
 	m_animCatalog.Refresh();

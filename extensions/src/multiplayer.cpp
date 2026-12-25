@@ -106,6 +106,13 @@ void MultiplayerExt::Initialize()
 #endif
 }
 
+void MultiplayerExt::HandleRegister()
+{
+	if (s_networkManager) {
+		s_networkManager->HandleRegister();
+	}
+}
+
 void MultiplayerExt::HandleCreate()
 {
 	if (s_networkManager) {

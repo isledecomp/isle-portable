@@ -209,6 +209,8 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 		m_soundManager = NULL;
 		goto done;
 	}
+	Extension<ThirdPersonCameraExt>::Call(TP::HandleRegister);
+	Extension<MultiplayerExt>::Call(MP::HandleRegister);
 	// LINE: BETA10 0x1008d990
 	if (!(m_videoManager = new LegoVideoManager()) ||
 		m_videoManager->Create(p_param.GetVideoParam(), 100, 0) != SUCCESS) {
@@ -339,7 +341,6 @@ MxResult LegoOmni::Create(MxOmniCreateParam& p_param)
 		m_gameState->SetCurrentAct(LegoGameState::e_act1);
 #endif
 
-		Extension<ThirdPersonCameraExt>::Call(TP::HandleCreate);
 		Extension<MultiplayerExt>::Call(MP::HandleCreate);
 		result = SUCCESS;
 	}
