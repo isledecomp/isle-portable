@@ -470,7 +470,8 @@ void MxDiskStreamController::ReleaseUnreferencedBuffers()
 MxResult MxDiskStreamController::Tickle()
 {
 	if (m_unk0xc4) {
-		ProcessNextReadyAction();
+		while (ProcessNextReadyAction() == SUCCESS && !m_list0x90.empty()) {
+		}
 	}
 
 	ReleaseUnreferencedBuffers();
@@ -478,6 +479,11 @@ MxResult MxDiskStreamController::Tickle()
 
 	if (m_unk0x70) {
 		StartPendingReads();
+
+		const MxS32 readAhead = 4;
+		for (MxS32 i = m_activeBufferCount; i < readAhead && !m_list0x90.empty(); i++) {
+			StartPendingReads();
+		}
 	}
 
 	return SUCCESS;
