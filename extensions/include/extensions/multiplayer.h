@@ -24,6 +24,7 @@ namespace Extensions
 class MultiplayerExt {
 public:
 	static void Initialize();
+	static void HandleRegister();
 	static void HandleCreate();
 	static MxBool HandleWorldEnable(LegoWorld* p_world, MxBool p_enable);
 
@@ -65,6 +66,7 @@ LEGO1_EXPORT bool IsMultiplayerRejected();
 namespace MP
 {
 #ifdef EXTENSIONS
+constexpr auto HandleRegister = &MultiplayerExt::HandleRegister;
 constexpr auto HandleCreate = &MultiplayerExt::HandleCreate;
 constexpr auto HandleWorldEnable = &MultiplayerExt::HandleWorldEnable;
 constexpr auto HandleEntityNotify = &MultiplayerExt::HandleEntityNotify;
@@ -75,6 +77,7 @@ constexpr auto HandleBeforeSaveLoad = &MultiplayerExt::HandleBeforeSaveLoad;
 constexpr auto HandleSaveLoaded = &MultiplayerExt::HandleSaveLoaded;
 constexpr auto CheckRejected = &MultiplayerExt::CheckRejected;
 #else
+constexpr decltype(&MultiplayerExt::HandleRegister) HandleRegister = nullptr;
 constexpr decltype(&MultiplayerExt::HandleCreate) HandleCreate = nullptr;
 constexpr decltype(&MultiplayerExt::HandleWorldEnable) HandleWorldEnable = nullptr;
 constexpr decltype(&MultiplayerExt::HandleEntityNotify) HandleEntityNotify = nullptr;

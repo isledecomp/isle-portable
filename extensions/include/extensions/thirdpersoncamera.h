@@ -48,7 +48,7 @@ public:
 
 	static MxBool HandleROIClick(LegoROI* p_rootROI, LegoEventNotificationParam& p_param);
 	static MxBool IsClonedCharacter(const char* p_name);
-	static void HandleCreate();
+	static void HandleRegister();
 	LEGO1_EXPORT static void HandleSDLEvent(SDL_Event* p_event);
 
 	static ThirdPersonCamera::Controller* GetCamera();
@@ -67,7 +67,7 @@ private:
 namespace TP
 {
 #ifdef EXTENSIONS
-constexpr auto HandleCreate = &ThirdPersonCameraExt::HandleCreate;
+constexpr auto HandleRegister = &ThirdPersonCameraExt::HandleRegister;
 constexpr auto HandleWorldEnable = &ThirdPersonCameraExt::HandleWorldEnable;
 constexpr auto HandleActorEnter = &ThirdPersonCameraExt::HandleActorEnter;
 constexpr auto HandleActorExit = &ThirdPersonCameraExt::HandleActorExit;
@@ -82,7 +82,7 @@ constexpr auto HandleROIClick = &ThirdPersonCameraExt::HandleROIClick;
 constexpr auto IsClonedCharacter = &ThirdPersonCameraExt::IsClonedCharacter;
 constexpr auto HandlePtAtCamTarget = &ThirdPersonCameraExt::HandlePtAtCamTarget;
 #else
-constexpr decltype(&ThirdPersonCameraExt::HandleCreate) HandleCreate = nullptr;
+constexpr decltype(&ThirdPersonCameraExt::HandleRegister) HandleRegister = nullptr;
 constexpr decltype(&ThirdPersonCameraExt::HandleWorldEnable) HandleWorldEnable = nullptr;
 constexpr decltype(&ThirdPersonCameraExt::HandleActorEnter) HandleActorEnter = nullptr;
 constexpr decltype(&ThirdPersonCameraExt::HandleActorExit) HandleActorExit = nullptr;
