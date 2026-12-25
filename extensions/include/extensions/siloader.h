@@ -28,6 +28,7 @@ public:
 	static std::optional<MxBool> HandleDelete(MxDSAction& p_action);
 	static MxBool HandleEndAction(MxNotificationParam& p_param);
 	static MxBool HandleEnable(LegoWorld* p_world, MxBool p_enable);
+	static MxBool HandlePresenterEnable(MxPresenter* p_presenter, MxBool p_enable);
 	static std::optional<MxBool> HandleNotifyCurrentEntity(LegoWorld* p_world, const MxNotificationParam& p_param);
 
 	static const std::vector<std::string>& GetFiles() { return files; }
@@ -50,6 +51,7 @@ private:
 	static bool LoadFile(const char* p_file);
 	static bool LoadDirective(const char* p_directive);
 	static MxStreamController* OpenStream(const char* p_file);
+	static void EnableObject(const StreamObject& p_object, MxBool p_enable);
 	static void ParseExtra(const MxAtomId& p_atom, si::Core* p_core);
 	static bool IsWorld(const StreamObject& p_object);
 };
@@ -65,6 +67,7 @@ constexpr auto HandleRemove = &SiLoaderExt::HandleRemove;
 constexpr auto HandleDelete = &SiLoaderExt::HandleDelete;
 constexpr auto HandleEndAction = &SiLoaderExt::HandleEndAction;
 constexpr auto HandleEnable = &SiLoaderExt::HandleEnable;
+constexpr auto HandlePresenterEnable = &SiLoaderExt::HandlePresenterEnable;
 constexpr auto HandleNotifyCurrentEntity = &SiLoaderExt::HandleNotifyCurrentEntity;
 #else
 constexpr decltype(&SiLoaderExt::Load) Load = nullptr;
@@ -75,6 +78,7 @@ constexpr decltype(&SiLoaderExt::HandleRemove) HandleRemove = nullptr;
 constexpr decltype(&SiLoaderExt::HandleDelete) HandleDelete = nullptr;
 constexpr decltype(&SiLoaderExt::HandleEndAction) HandleEndAction = nullptr;
 constexpr decltype(&SiLoaderExt::HandleEnable) HandleEnable = nullptr;
+constexpr decltype(&SiLoaderExt::HandlePresenterEnable) HandlePresenterEnable = nullptr;
 constexpr decltype(&SiLoaderExt::HandleNotifyCurrentEntity) HandleNotifyCurrentEntity = nullptr;
 #endif
 } // namespace SI
