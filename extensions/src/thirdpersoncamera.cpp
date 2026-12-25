@@ -3,6 +3,7 @@
 #include "extensions/common/arearestriction.h"
 #include "extensions/common/charactercustomizer.h"
 #include "extensions/common/constants.h"
+#include "extensions/common/ticktimer.h"
 #include "extensions/thirdpersoncamera/controller.h"
 #include "islepathactor.h"
 #include "legoeventnotificationparam.h"
@@ -16,7 +17,6 @@
 #include "mxcore.h"
 #include "mxmisc.h"
 #include "mxticklemanager.h"
-#include "mxtimer.h"
 #include "mxtransitionmanager.h"
 #include "realtime/vector.h"
 #include "roi/legoroi.h"
@@ -31,8 +31,6 @@
 
 using namespace Extensions;
 using namespace Extensions::Common;
-
-static constexpr float MAX_TICK_DELTA = 0.1f;
 
 namespace
 {
@@ -92,16 +90,12 @@ namespace ThirdPersonCamera
 
 class TickleAdapter : public MxCore {
 public:
-	TickleAdapter(Controller* p_camera) : m_camera(p_camera), m_lastTime(0) {}
+	TickleAdapter(Controller* p_camera) : m_camera(p_camera) {}
 
 	MxResult Tickle() override
 	{
-		MxLong time = Timer()->GetTime();
-		float deltaTime = SDL_clamp((time - m_lastTime) / 1000.0f, 0.0f, MAX_TICK_DELTA);
-		m_lastTime = time;
-
 		if (m_camera) {
-			m_camera->Tick(deltaTime);
+			m_camera->Tick(m_timer.Advance());
 		}
 		return SUCCESS;
 	}
@@ -110,7 +104,7 @@ public:
 
 private:
 	Controller* m_camera;
-	MxLong m_lastTime;
+	TickTimer m_timer;
 };
 
 } // namespace ThirdPersonCamera
