@@ -219,18 +219,20 @@ void MxDiskStreamProvider::PerformWork()
 {
 	MxDiskStreamController* controller = (MxDiskStreamController*) m_pLookup;
 	MxDSObject* streamingAction = NULL;
+	MxBool wait = FALSE;
 
 	{
 		AUTOLOCK(m_criticalSection);
 		if (!m_list.empty()) {
 			streamingAction = m_list.front();
-
-			if (streamingAction && !CanStartWork((MxDSStreamingAction*) streamingAction)) {
-				m_thread.Sleep(500);
-				m_busySemaphore.Release(1);
-				return;
-			}
+			wait = streamingAction && !CanStartWork((MxDSStreamingAction*) streamingAction);
 		}
+	}
+
+	if (wait) {
+		m_thread.Sleep(10);
+		m_busySemaphore.Release(1);
+		return;
 	}
 
 	MxDSBuffer* buffer;
