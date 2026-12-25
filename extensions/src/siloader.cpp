@@ -171,34 +171,24 @@ MxBool SiLoaderExt::HandleEnable(LegoWorld* p_world, MxBool p_enable)
 
 	if (p_enable) {
 		firedPrepend.clear();
+	}
 
-		auto start = [](const StreamObject& p_object, MxDSAction& p_out) {
-			if (!OpenStream(p_object.first.GetInternal())) {
-				return;
-			}
-
-			p_out.SetAtomId(p_object.first);
-			p_out.SetObjectId(p_object.second);
-			p_out.SetInstance(-1);
-			Start(&p_out);
-		};
-
-		for (const auto& key : enableWith) {
-			if (key.first == object) {
-				MxDSAction action;
-				start(key.second, action);
-			}
+	for (const auto& key : enableWith) {
+		if (key.first == object) {
+			EnableObject(key.second, p_enable);
 		}
 	}
-	else {
-		for (const auto& key : enableWith) {
-			if (key.first == object) {
-				MxDSAction action;
-				action.SetAtomId(key.second.first);
-				action.SetObjectId(key.second.second);
-				action.SetInstance(-1);
-				DeleteObject(action);
-			}
+
+	return TRUE;
+}
+
+MxBool SiLoaderExt::HandlePresenterEnable(MxPresenter* p_presenter, MxBool p_enable)
+{
+	StreamObject object{p_presenter->GetAction()->GetAtomId(), p_presenter->GetAction()->GetObjectId()};
+
+	for (const auto& key : enableWith) {
+		if (key.first == object && !IsWorld(key.first)) {
+			EnableObject(key.second, p_enable);
 		}
 	}
 
@@ -403,6 +393,25 @@ MxStreamController* SiLoaderExt::OpenStream(const char* p_file)
 	}
 
 	return controller;
+}
+
+void SiLoaderExt::EnableObject(const StreamObject& p_object, MxBool p_enable)
+{
+	if (p_enable && !OpenStream(p_object.first.GetInternal())) {
+		return;
+	}
+
+	MxDSAction action;
+	action.SetAtomId(p_object.first);
+	action.SetObjectId(p_object.second);
+	action.SetInstance(-1);
+
+	if (p_enable) {
+		Start(&action);
+	}
+	else {
+		DeleteObject(action);
+	}
 }
 
 void SiLoaderExt::ParseExtra(const MxAtomId& p_atom, si::Core* p_core)

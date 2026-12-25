@@ -2,6 +2,7 @@
 
 #include "decomp.h"
 #include "define.h"
+#include "extensions/siloader.h"
 #include "mxactionnotificationparam.h"
 #include "mxautolock.h"
 #include "mxcompositepresenter.h"
@@ -29,6 +30,8 @@
 #include <string.h>
 
 DECOMP_SIZE_ASSERT(MxPresenter, 0x40);
+
+using namespace Extensions;
 
 // FUNCTION: LEGO1 0x100b4d50
 void MxPresenter::Init()
@@ -183,6 +186,8 @@ void MxPresenter::Enable(MxBool p_enable)
 		else {
 			m_action->SetFlags(flags & ~MxDSAction::c_enabled);
 		}
+
+		Extension<SiLoaderExt>::Call(SI::HandlePresenterEnable, this, p_enable);
 	}
 }
 

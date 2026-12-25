@@ -115,7 +115,10 @@ void CreateWidescreen()
 		 "World:\\Lego\\Scripts\\Infocntr\\INFOMAIN;0, StartWith:\\Lego\\Scripts\\Infocntr\\INFOMAIN;0, "
 		 "RemoveWith:\\Lego\\Scripts\\Infocntr\\INFOMAIN;0",
 		 10},
-		{"InfoMain_BackgroundRed_Wide", "Visibility:FALSE", 10},
+		{"InfoMain_BackgroundRed_Wide",
+		 "World:\\Lego\\Scripts\\Infocntr\\INFOMAIN;0, EnableWith:\\Lego\\Scripts\\Infocntr\\INFOMAIN;45, "
+		 "RemoveWith:\\Lego\\Scripts\\Infocntr\\INFOMAIN;0",
+		 9},
 		{"ElevBott_Background_Wide",
 		 "World:\\Lego\\Scripts\\Infocntr\\ELEVBOTT;0, StartWith:\\Lego\\Scripts\\Infocntr\\ELEVBOTT;0, "
 		 "RemoveWith:\\Lego\\Scripts\\Infocntr\\ELEVBOTT;0",
