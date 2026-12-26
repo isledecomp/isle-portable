@@ -52,7 +52,8 @@ bool TextureLoaderExt::PatchTexture(LegoTextureInfo* p_textureInfo)
 	desc.ddpfPixelFormat.dwRGBAlphaBitMask = details->Amask;
 
 	LPDIRECTDRAW pDirectDraw = VideoManager()->GetDirect3D()->DirectDraw();
-	if (pDirectDraw->CreateSurface(&desc, &p_textureInfo->m_surface, nullptr) != DD_OK) {
+	LPDIRECTDRAWSURFACE ddSurface = nullptr;
+	if (pDirectDraw->CreateSurface(&desc, &ddSurface, nullptr) != DD_OK) {
 		SDL_DestroySurface(surface);
 		return false;
 	}
@@ -60,23 +61,26 @@ bool TextureLoaderExt::PatchTexture(LegoTextureInfo* p_textureInfo)
 	memset(&desc, 0, sizeof(desc));
 	desc.dwSize = sizeof(desc);
 
-	if (p_textureInfo->m_surface->Lock(nullptr, &desc, DDLOCK_SURFACEMEMORYPTR | DDLOCK_WRITEONLY, nullptr) != DD_OK) {
+	if (ddSurface->Lock(nullptr, &desc, DDLOCK_SURFACEMEMORYPTR | DDLOCK_WRITEONLY, nullptr) != DD_OK) {
+		ddSurface->Release();
 		SDL_DestroySurface(surface);
 		return false;
 	}
 
 	MxU8* dst = (MxU8*) desc.lpSurface;
 	Uint8* srcPixels = (Uint8*) surface->pixels;
+	LPDIRECTDRAWPALETTE ddPalette = nullptr;
 
 	if (details->bits_per_pixel == 8) {
 		SDL_Palette* sdlPalette = SDL_GetSurfacePalette(surface);
 		if (!sdlPalette) {
-			p_textureInfo->m_surface->Unlock(desc.lpSurface);
+			ddSurface->Unlock(desc.lpSurface);
+			ddSurface->Release();
 			SDL_DestroySurface(surface);
 			return false;
 		}
 
-		PALETTEENTRY entries[256];
+		PALETTEENTRY entries[256] = {};
 		for (int i = 0; i < sdlPalette->ncolors; ++i) {
 			entries[i].peRed = sdlPalette->colors[i].r;
 			entries[i].peGreen = sdlPalette->colors[i].g;
@@ -84,28 +88,44 @@ bool TextureLoaderExt::PatchTexture(LegoTextureInfo* p_textureInfo)
 			entries[i].peFlags = PC_NONE;
 		}
 
-		LPDIRECTDRAWPALETTE ddPalette = nullptr;
 		if (pDirectDraw->CreatePalette(DDPCAPS_8BIT | DDPCAPS_ALLOW256, entries, &ddPalette, nullptr) != DD_OK) {
-			p_textureInfo->m_surface->Unlock(desc.lpSurface);
+			ddSurface->Unlock(desc.lpSurface);
+			ddSurface->Release();
 			SDL_DestroySurface(surface);
 			return false;
 		}
 
-		p_textureInfo->m_surface->SetPalette(ddPalette);
-		ddPalette->Release();
+		ddSurface->SetPalette(ddPalette);
 	}
 
 	memcpy(dst, srcPixels, surface->pitch * surface->h);
-	p_textureInfo->m_surface->Unlock(desc.lpSurface);
-	p_textureInfo->m_palette = nullptr;
+	ddSurface->Unlock(desc.lpSurface);
 
 	if (((TglImpl::RendererImpl*) VideoManager()->GetRenderer())
-			->CreateTextureFromSurface(p_textureInfo->m_surface, &p_textureInfo->m_texture) != D3DRM_OK) {
+			->CreateTextureFromSurface(ddSurface, &p_textureInfo->m_texture) != D3DRM_OK) {
+		if (ddPalette) {
+			ddPalette->Release();
+		}
+		ddSurface->Release();
 		SDL_DestroySurface(surface);
 		return false;
 	}
 
 	p_textureInfo->m_texture->SetAppData((LPD3DRM_APPDATA) p_textureInfo);
+
+	// The game draws on its pictures, copies them for talking faces and saves them, always as pictures of 8 bits
+	// and their first size. Only a replacement of that kind can take the place of the game's own picture. Any
+	// other is only shown, and the game goes on using its own.
+	p_textureInfo->m_surface->GetSurfaceDesc(&desc);
+	if (ddPalette && desc.dwWidth == surface->w && desc.dwHeight == surface->h) {
+		std::swap(p_textureInfo->m_surface, ddSurface);
+		std::swap(p_textureInfo->m_palette, ddPalette);
+	}
+
+	if (ddPalette) {
+		ddPalette->Release();
+	}
+	ddSurface->Release();
 	SDL_DestroySurface(surface);
 	return true;
 }
