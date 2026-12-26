@@ -185,9 +185,8 @@ MxBool MultiplayerExt::HandleEntityNotify(LegoEntity* p_entity)
 		return FALSE;
 	}
 
-	// Suppress pizzeria clicks entirely in multiplayer
-	if (p_entity->IsA("Pizzeria") && s_networkManager->IsConnected()) {
-		return TRUE;
+	if (p_entity->IsA("Pizzeria")) {
+		return FALSE;
 	}
 
 	// Only intercept plants and buildings
