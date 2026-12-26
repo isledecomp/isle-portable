@@ -223,7 +223,9 @@ std::optional<MxBool> SiLoaderExt::HandleDelete(MxDSAction& p_action)
 		p_out.SetInstance(p_in.GetInstance());
 		p_out.SetNotificationObject(p_in.GetNotificationObject());
 		p_out.SetOrigin(p_in.GetOrigin());
-		DeleteObject(p_out);
+		if (!RemoveFromCurrentWorld(p_object.first, p_object.second)) {
+			DeleteObject(p_out);
+		}
 	};
 
 	for (const auto& key : removeWith) {
