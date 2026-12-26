@@ -132,6 +132,10 @@ void SkateBoard::EnableScenePresentation(MxBool p_enable)
 		m_act1state = (Act1State*) GameState()->CreateState("Act1State");
 	}
 
+	if (FindWorld(*g_isleScript, IsleScript::c__Isle) != m_world) {
+		return;
+	}
+
 	MxStillPresenter* presenter = (MxStillPresenter*) m_world->Find(*g_isleScript, IsleScript::c_SkatePizza_Bitmap);
 	if (presenter) {
 		presenter->Enable(p_enable);
