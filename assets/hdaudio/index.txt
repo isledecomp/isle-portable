@@ -248,6 +248,7 @@ Act3/ACT3.SI	595	wav/offscreen/br/tns082br.wav
 Act3/ACT3.SI	596	wav/offscreen/br/tns080br.wav
 Act3/ACT3.SI	597	wav/onscreen/br/tns007br_s1.wav
 Act3/ACT3.SI	599	wav/onscreen/br/snsx27br_s1.wav
+Act3/ACT3.SI	600	wav/onscreen/br/snsy23br.wav
 Build/COPTER.SI	151	wav/onscreen/d2/ips001d2.wav
 Build/COPTER.SI	180	wav/onscreen/d2/ips002d2.wav
 Build/COPTER.SI	187	wav/onscreen/d2/ips003d2.wav
@@ -256,12 +257,14 @@ Build/COPTER.SI	204	wav/onscreen/d2/ips005d2.wav
 Build/COPTER.SI	215	wav/onscreen/d2/ips006d2.wav
 Build/COPTER.SI	224	wav/onscreen/d2/slp01xd2.wav
 Build/DUNECAR.SI	119	wav/onscreen/d3/igs001d3.wav
+Build/DUNECAR.SI	142	wav/onscreen/d3/igsxx1d3.wav
 Build/DUNECAR.SI	148	wav/onscreen/d3/igs002d3.wav
 Build/DUNECAR.SI	152	wav/onscreen/d3/igs003d3.wav
 Build/DUNECAR.SI	164	wav/onscreen/d3/igs004d3.wav
 Build/DUNECAR.SI	172	wav/onscreen/d3/igs005d3.wav
 Build/JETSKI.SI	153	wav/onscreen/d4/ijs001d4.wav
 Build/JETSKI.SI	155	wav/onscreen/d4/ijs002d4.wav
+Build/JETSKI.SI	174	wav/onscreen/d4/ijsxx2d4.wav
 Build/JETSKI.SI	184	wav/onscreen/d4/ijs003d4.wav
 Build/JETSKI.SI	189	wav/onscreen/d4/ijs004d4.wav
 Build/JETSKI.SI	198	wav/onscreen/d4/ijs005d4.wav
@@ -271,6 +274,7 @@ Build/RACECAR.SI	149	wav/onscreen/d1/irt001d1.wav
 Build/RACECAR.SI	158	wav/onscreen/d1/irt002d1.wav
 Build/RACECAR.SI	164	wav/onscreen/d1/irt003d1.wav
 Build/RACECAR.SI	175	wav/onscreen/d1/irt004d1.wav
+Build/RACECAR.SI	183	wav/onscreen/d1/irtxx4d1.wav
 Build/RACECAR.SI	193	wav/onscreen/d1/irt005d1.wav
 Garage/GARAGE.SI	21	wav/onscreen/nu/wgs002nu.wav
 Garage/GARAGE.SI	26	wav/onscreen/nu/wgs003nu.wav
@@ -327,6 +331,7 @@ Infocntr/INFODOOR.SI	500	wav/onscreen/in/iic037in.wav
 Infocntr/INFODOOR.SI	501	wav/onscreen/in/iic038in.wav
 Infocntr/INFODOOR.SI	502	wav/onscreen/in/iicb31in.wav
 Infocntr/INFODOOR.SI	503	wav/onscreen/in/iic007in.wav
+Infocntr/INFOMAIN.SI	100	wav/onscreen/pa/fine-papa-tv.wav
 Infocntr/INFOMAIN.SI	132	wav/onscreen/in/iic005in.wav
 Infocntr/INFOMAIN.SI	134	wav/onscreen/in/iic004in_s1.wav
 Infocntr/INFOMAIN.SI	136	wav/onscreen/in/iic002in_s1.wav
@@ -334,6 +339,7 @@ Infocntr/INFOMAIN.SI	162	wav/onscreen/in/iic017in_s2.wav
 Infocntr/INFOMAIN.SI	164	wav/onscreen/in/iic016in.wav
 Infocntr/INFOMAIN.SI	181	wav/onscreen/in/iic017in_s1.wav
 Infocntr/INFOMAIN.SI	185	wav/onscreen/in/iic018in.wav
+Infocntr/INFOMAIN.SI	203	wav/onscreen/in/iicx18in.wav
 Infocntr/INFOMAIN.SI	206	wav/onscreen/in/iic019in.wav
 Infocntr/INFOMAIN.SI	214	wav/onscreen/in/iic020in.wav
 Infocntr/INFOMAIN.SI	223	wav/onscreen/in/iic021in.wav
@@ -387,6 +393,8 @@ Infocntr/INFOMAIN.SI	570	wav/onscreen/in/iic052in.wav
 Infocntr/INFOMAIN.SI	571	wav/onscreen/in/iic053in.wav
 Infocntr/INFOMAIN.SI	572	wav/onscreen/in/iic054in.wav
 Infocntr/INFOMAIN.SI	573	wav/onscreen/in/iic007in.wav
+Infocntr/INFOMAIN.SI	574	wav/onscreen/br/sbleh2br.wav
+Infocntr/INFOMAIN.SI	575	wav/onscreen/br/snshahbr.wav
 Infocntr/INFOSCOR.SI	501	wav/onscreen/in/iicc31in.wav
 Infocntr/REGBOOK.SI	112	wav/onscreen/in/iic006in.wav
 Infocntr/REGBOOK.SI	132	wav/onscreen/in/iic012in.wav
@@ -670,7 +678,6 @@ Isle/ISLE.SI	2330	wav/onscreen/rd/sns004rd.wav
 Isle/ISLE.SI	2335	wav/onscreen/bd/sns006bd.wav
 Isle/ISLE.SI	2341	wav/onscreen/ro/sns006ro.wav
 Isle/ISLE.SI	2346	wav/onscreen/in/sns011in.wav
-Isle/ISLE.SI	2349	wav/onscreen/in/iic051in_s1.wav
 Isle/ISLE.SI	2352	wav/onscreen/ro/sps001ro.wav
 Isle/ISLE.SI	2358	wav/onscreen/ro/sps002ro.wav
 Isle/ISLE.SI	2363	wav/onscreen/ro/sps003ro.wav
@@ -902,6 +909,7 @@ Isle/ISLE.SI	3635	wav/onscreen/in/srt001in.wav
 Isle/ISLE.SI	3642	wav/onscreen/in/srt002in.wav
 Isle/ISLE.SI	3648	wav/onscreen/in/srt003in.wav
 Isle/ISLE.SI	3654	wav/onscreen/in/srt004in.wav
+Isle/ISLE.SI	3664	wav/offscreen/ra/irtx08ra.wav
 Isle/ISLE.SI	3666	wav/onscreen/p1/wns050p1.wav
 Isle/ISLE.SI	3678	wav/onscreen/p1/wns050p1.wav
 Isle/ISLE.SI	3683	wav/onscreen/gd/pns067gd.wav
@@ -930,6 +938,7 @@ Isle/JUKEBOX.SI	38	wav/offscreen/ma/hpz037ma.wav
 Isle/JUKEBOX.SI	39	wav/offscreen/ra/sns003ra.wav
 Isle/JUKEBOX.SI	40	wav/offscreen/ra/sns010ra_s1.wav
 NOCD.SI	2	wav/onscreen/in/iic062in_s1.wav
+Race/CARRACE.SI	13	wav/offscreen/ra/irtx08ra.wav
 Race/CARRACE.SI	27	wav/onscreen/sl/srt006sl.wav
 Race/CARRACE.SI	28	wav/onscreen/sl/srt007sl.wav
 Race/CARRACE.SI	29	wav/onscreen/sl/srt008sl.wav
@@ -959,6 +968,7 @@ Race/CARRACE.SI	174	wav/onscreen/rh/srt003rh.wav
 Race/CARRACE.SI	179	wav/onscreen/sl/srt003sl.wav
 Race/CARRACE.SI	184	wav/onscreen/sl/srt004sl.wav
 Race/CARRACE.SI	190	wav/onscreen/sl/srt005sl.wav
+Race/CARRACE.SI	197	wav/offscreen/ra/irtx08ra.wav
 Race/CARRACE.SI	199	wav/onscreen/rh/srt007rh.wav
 Race/CARRACE.SI	206	wav/onscreen/rh/srt008rh.wav
 Race/CARRACE.SI	213	wav/onscreen/rh/srt009rh.wav
@@ -975,6 +985,7 @@ Race/CARRACE.SI	284	wav/onscreen/sl/srt017sl.wav
 Race/JETRACE.SI	20	wav/onscreen/sn/sjs002sn_s1.wav
 Race/JETRACE.SI	21	wav/onscreen/sn/sjs005sn_s1.wav
 Race/JETRACE.SI	22	wav/onscreen/sn/sjs005sn_s2.wav
+Race/JETRACE.SI	23	wav/onscreen/va/svo001va.wav
 Race/JETRACE.SI	24	wav/onscreen/va/sjs004va_s1.wav
 Race/JETRACE.SI	25	wav/onscreen/va/sjs004va_s2.wav
 Race/JETRACE.SI	139	wav/onscreen/in/sjs012in.wav
