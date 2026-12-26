@@ -491,6 +491,10 @@ void LegoOmni::DeleteObject(MxDSAction& p_dsAction)
 				else {
 					delete entity;
 				}
+
+				if (p_dsAction.GetInstance() == -2) {
+					DeleteObject(p_dsAction);
+				}
 				return;
 			}
 		}
