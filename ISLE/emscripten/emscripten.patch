@@ -64,7 +64,7 @@ index e3ace3c..151d135 100644
      dbg(`pthread_create: transferredCanvasNames="${transferredCanvasNames}"`);
  #endif
 diff --git a/src/lib/libwasmfs_fetch.js b/src/lib/libwasmfs_fetch.js
-index 5e4668d..96864a3 100644
+index 5e4668d..f38b000 100644
 --- a/src/lib/libwasmfs_fetch.js
 +++ b/src/lib/libwasmfs_fetch.js
 @@ -6,6 +6,7 @@
@@ -130,7 +130,7 @@ index 5e4668d..96864a3 100644
            allPresent = false;
            break;
          }
-@@ -87,9 +60,19 @@ addToLibrary({
+@@ -87,9 +60,31 @@ addToLibrary({
        // one request for all the chunks we need, rather than one
        // request per chunk.
        var start = firstChunk * chunkSize;
@@ -144,14 +144,26 @@ index 5e4668d..96864a3 100644
        var end = (lastChunk+1) * chunkSize;
 -      var response = await fetch(url, {headers:{'Range': `bytes=${start}-${end-1}`}});
 +      var headers = {'Accept-Language': await wasmFS$language};
++      var cache = 'default';
 +      if (Module['_Emscripten_FetchInChunks']?.(fileUrl_p) ?? true) {
 +        headers['Range'] = `bytes=${start}-${end-1}`;
++        if (!(file in wasmFS$JSMemoryRanges)) {
++          cache = 'no-cache';
++        }
 +      }
-+      var response = await fetch(url, {headers});
++      var response = await fetch(url, {headers, cache}).catch((e) => {
++        if (cache == 'default') {
++          throw e;
++        }
++        return fetch(url, {headers});
++      });
++      if ((file in wasmFS$JSMemoryRanges) && response.headers.get('ETag') != wasmFS$JSMemoryRanges[file].etag) {
++        response = await fetch(url, {headers, cache: 'reload'});
++      }
        if (!response.ok) {
          throw response;
        }
-@@ -100,8 +83,34 @@ addToLibrary({
+@@ -100,8 +95,35 @@ addToLibrary({
        // Use the new .bytes() method to save a bit of code size when all target environments have it. https://developer.mozilla.org/en-US/docs/Web/API/Response/bytes
        var bytes = await response['bytes']();
  #endif
@@ -172,7 +184,8 @@ index 5e4668d..96864a3 100644
 +        wasmFS$JSMemoryRanges[file] = {
 +          size,
 +          chunks: [],
-+          chunkSize: chunkSize
++          chunkSize: chunkSize,
++          etag: response.headers.get('ETag')
 +        };
 +      }
 +
@@ -187,7 +200,7 @@ index 5e4668d..96864a3 100644
        }
      }
  
-@@ -153,14 +162,31 @@ addToLibrary({
+@@ -153,14 +175,31 @@ addToLibrary({
          return readLength;
        },
        getSize: async (file) => {
