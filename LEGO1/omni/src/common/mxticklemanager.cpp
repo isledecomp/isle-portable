@@ -84,7 +84,7 @@ void MxTickleManager::UnregisterClient(MxCore* p_client)
 	MxTickleClientPtrList::iterator it = m_clients.begin();
 	while (it != m_clients.end()) {
 		MxTickleClient* client = *it;
-		if (client->GetClient() == p_client) {
+		if ((client->GetClient() == p_client) && ((client->GetFlags() & TICKLE_MANAGER_FLAG_DESTROY) == 0)) {
 			client->SetFlags(client->GetFlags() | TICKLE_MANAGER_FLAG_DESTROY);
 			return;
 		}
