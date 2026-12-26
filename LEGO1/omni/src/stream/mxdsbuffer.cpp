@@ -129,6 +129,20 @@ MxResult MxDSBuffer::ProcessBuffer(
 				result = buffer->CreateObject(p_controller, (MxU32*) buffer->GetBuffer(), p_action, p_streamingAction);
 				if (result == SUCCESS) {
 					if (buffer->HasRef()) {
+						// START FIX: Ref-Counting Backpressure for Split Chunks
+						//
+						// PROBLEM: A chunk that was split over several source buffers is copied together into a
+						// buffer of its own, so nothing refers to its source buffers and they are freed at once,
+						// however long the joined chunk waits for its subscriber.
+						//
+						// EFFECT: The controller is blind to the downstream workload and keeps reading new data
+						// at full speed, eventually leading to a memory leak.
+						//
+						// SOLUTION: The joined chunk keeps the source buffer its last part came in alive until it
+						// is destroyed itself. It must not keep one before it is complete: with as many half
+						// joined chunks as the stream may have buffers, no buffer is left for their other parts.
+						buffer->SetSourceBuffer(this);
+
 						// Note: *p_streamingAction is always null in MxRamStreamProvider
 						((MxDiskStreamController*) p_controller)->InsertToList74(buffer);
 						(*p_streamingAction)->ClearReadBuffer();
@@ -271,28 +285,6 @@ MxResult MxDSBuffer::ParseChunk(
 			delete buffer;
 			delete p_header;
 			return FAILURE;
-		}
-
-		// START FIX: Ref-Counting Backpressure for Split Chunks
-		//
-		// PROBLEM: When a `DS_CHUNK_SPLIT` is found, the temporary `MxStreamChunk`
-		// header that holds a reference to the source buffer is immediately
-		// destroyed. This prematurely releases the reference, causing the source
-		// buffer's ref-count to drop to zero.
-		//
-		// EFFECT: The source buffer is freed immediately instead of being kept
-		// alive on the m_list0x74 "keep-alive" list. This breaks the natural
-		// ref-counting backpressure mechanism, as the controller is blind to the
-		// downstream workload and keeps reading new data from the stream at full
-		// speed, eventually leading to a memory leak.
-		//
-		// SOLUTION: We explicitly link the new reassembly buffer to the original
-		// source buffer. We then add an artificial reference to the source buffer.
-		// This reference is designed to be released by the reassembly buffer's
-		// destructor, ensuring the source buffer is kept alive for the correct
-		// duration and that the backpressure system functions as intended.
-		if (p_header->GetBuffer()) {
-			buffer->SetSourceBuffer(p_header->GetBuffer());
 		}
 
 		MxU16* flags = MxStreamChunk::IntoFlags(buffer->GetBuffer());
