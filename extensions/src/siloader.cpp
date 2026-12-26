@@ -409,7 +409,7 @@ void SiLoaderExt::EnableObject(const StreamObject& p_object, MxBool p_enable)
 	if (p_enable) {
 		Start(&action);
 	}
-	else {
+	else if (!RemoveFromCurrentWorld(p_object.first, p_object.second)) {
 		DeleteObject(action);
 	}
 }
