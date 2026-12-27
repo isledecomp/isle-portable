@@ -102,6 +102,7 @@ void LegoWorld::Destroy(MxBool p_fromDestructor)
 	m_destroyed = TRUE;
 
 	if (CurrentWorld() == this) {
+		OnWorldEnable(this, FALSE);
 		ControlManager()->SetPresenterList(NULL);
 		SetCurrentWorld(NULL);
 	}
