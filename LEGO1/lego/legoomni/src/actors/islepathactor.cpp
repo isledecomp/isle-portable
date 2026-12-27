@@ -153,6 +153,7 @@ void IslePathActor::Enter()
 		if (m_previousActor) {
 			m_previousActor->ResetWorldTransform(FALSE);
 			m_previousActor->SetUserNavFlag(FALSE);
+			m_previousActor->SetWorldSpeed(0);
 		}
 	}
 
