@@ -86,6 +86,7 @@ Isle::~Isle()
 		RemoveVehicle(UserActor());
 	}
 
+	m_worldStarted = FALSE;
 	NotificationManager()->Unregister(this);
 }
 

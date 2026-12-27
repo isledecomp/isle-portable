@@ -265,6 +265,7 @@ Act3::Act3()
 Act3::~Act3()
 {
 	Destroy(TRUE);
+	m_worldStarted = FALSE;
 	NotificationManager()->Unregister(this);
 	TickleManager()->UnregisterClient(this);
 }
