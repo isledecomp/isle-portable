@@ -661,7 +661,7 @@ bool RayIntersectsTriangle(
 
 	D3DVECTOR h = CrossProduct(ray.direction, edge2);
 	float a = DotProduct(edge1, h);
-	if (fabs(a) < EPSILON) {
+	if (a < EPSILON) {
 		return false;
 	}
 
@@ -693,6 +693,7 @@ bool RayIntersectsMeshTriangles(
 	float& outDistance
 )
 {
+	bool hit = false;
 	DWORD groupCount = mesh.GetGroupCount();
 	for (DWORD gi = 0; gi < groupCount; ++gi) {
 		const MeshGroup& meshGroup = mesh.GetGroup(gi);
@@ -711,15 +712,13 @@ bool RayIntersectsMeshTriangles(
 			}
 
 			float dist;
-			if (RayIntersectsTriangle(ray, tri[0], tri[1], tri[2], dist)) {
-				if (dist < outDistance) {
-					outDistance = dist;
-				}
-				return true;
+			if (RayIntersectsTriangle(ray, tri[0], tri[1], tri[2], dist) && dist < outDistance) {
+				outDistance = dist;
+				hit = true;
 			}
 		}
 	}
-	return false;
+	return hit;
 }
 
 inline D3DVECTOR TransformVector(const D3DRMMATRIX4D& mat, const D3DVECTOR& vec)
