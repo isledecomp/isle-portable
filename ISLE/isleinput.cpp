@@ -15,7 +15,6 @@
 #include "legomain.h"
 #include "legovideomanager.h"
 #include "misc.h"
-#include "mxtransitionmanager.h"
 #include "mxutilities.h"
 #include "platform/platform.h"
 
@@ -512,8 +511,7 @@ void IsleInput::HandleFingerMotion(SDL_Event* p_event)
 
 			LegoCameraController* camera = TouchCamera();
 			if (g_touchDrag && g_touchDrag->m_interrupted && g_touchDrag->Matches(p_event->tfinger) &&
-				camera->GetIsButtonDown() && !Lego()->IsPaused() &&
-				TransitionManager()->GetTransitionType() == MxTransitionManager::e_idle) {
+				camera->GetIsButtonDown() && InputManager()->IsMouseInputEnabled() && !Lego()->IsPaused()) {
 				camera->LeftDrag(x, y);
 			}
 		}
@@ -540,7 +538,7 @@ void IsleInput::HandleFingerDown(SDL_Event* p_event)
 			if (g_touchDrag && g_touchDrag->Matches(p_event->tfinger)) {
 				g_touchDrag.reset();
 			}
-			if (camera && !camera->GetIsButtonDown() && !Lego()->IsPaused()) {
+			if (camera && !camera->GetIsButtonDown() && InputManager()->IsMouseInputEnabled() && !Lego()->IsPaused()) {
 				g_touchDrag = TouchDrag{p_event->tfinger.touchID, p_event->tfinger.fingerID, camera->GetId(), false};
 			}
 
