@@ -507,12 +507,22 @@ void IsleInput::HandleFingerMotion(SDL_Event* p_event)
 		}
 
 		if (emulateMouse) {
+			LegoCameraController* camera = TouchCamera();
+			bool wasDown = camera && camera->GetIsButtonDown();
 			InputManager()->QueueEvent(c_notificationMouseMove, modifier, x, y, 0);
 
-			LegoCameraController* camera = TouchCamera();
-			if (g_touchDrag && g_touchDrag->m_interrupted && g_touchDrag->Matches(p_event->tfinger) &&
-				camera->GetIsButtonDown() && InputManager()->IsMouseInputEnabled() && !Lego()->IsPaused()) {
-				camera->LeftDrag(x, y);
+			camera = TouchCamera();
+			if (g_touchDrag && camera->GetIsButtonDown()) {
+				if (!wasDown) {
+					g_touchDrag =
+						TouchDrag{p_event->tfinger.touchID, p_event->tfinger.fingerID, camera->GetId(), false};
+				}
+				else if (
+					g_touchDrag->m_interrupted && g_touchDrag->Matches(p_event->tfinger) &&
+					InputManager()->IsMouseInputEnabled() && !Lego()->IsPaused()
+				) {
+					camera->LeftDrag(x, y);
+				}
 			}
 		}
 	}
