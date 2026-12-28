@@ -8,17 +8,20 @@
 
 #include "3dmanager/lego3dmanager.h"
 #include "isleapp.h"
+#include "legocameracontroller.h"
 #include "legoeventnotificationparam.h"
 #include "legoinputdevices.h"
 #include "legoinputmanager.h"
 #include "legomain.h"
 #include "legovideomanager.h"
 #include "misc.h"
+#include "mxtransitionmanager.h"
 #include "mxutilities.h"
 #include "platform/platform.h"
 
 #include <array>
 #include <miniwin/miniwindevice.h>
+#include <optional>
 #include <utility>
 #include <vec.h>
 
@@ -27,6 +30,20 @@ static MxFloat g_lastJoystickMouseY = 0;
 static MxFloat g_lastMouseX = 320;
 static MxFloat g_lastMouseY = 240;
 static MxBool g_mouseWarped = FALSE;
+
+struct TouchDrag {
+	SDL_TouchID m_device;
+	SDL_FingerID m_finger;
+	MxU32 m_camera;
+	bool m_interrupted;
+
+	bool Matches(const SDL_TouchFingerEvent& p_event) const
+	{
+		return m_device == p_event.touchID && m_finger == p_event.fingerID;
+	}
+};
+
+static std::optional<TouchDrag> g_touchDrag;
 
 bool g_dpadUp = false;
 bool g_dpadDown = false;
@@ -238,6 +255,9 @@ void IsleInput::HandleKeyDown(const SDL_KeyboardEvent& p_event)
 	}
 
 	SDL_Keycode keyCode = p_event.key;
+	if (keyCode == SDLK_LSHIFT || keyCode == SDLK_RSHIFT) {
+		g_touchDrag.reset();
+	}
 
 	if ((p_event.mod & SDL_KMOD_LALT) && keyCode == SDLK_RETURN) {
 		SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
@@ -267,6 +287,7 @@ void IsleInput::HandleGamepadButtonDown(const SDL_GamepadButtonEvent& p_event)
 	case SDL_GAMEPAD_BUTTON_EAST:
 	case SDL_GAMEPAD_BUTTON_SOUTH:
 		if (p_event.button == GetGamepadClickButton(p_event.which)) {
+			g_touchDrag.reset();
 			g_mousedown = TRUE;
 			if (InputManager()) {
 				InputManager()->QueueEvent(
@@ -369,6 +390,7 @@ void IsleInput::HandleGamepadAxisMotion(const SDL_GamepadAxisEvent& p_event)
 
 	if (p_event.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
 		if (axisValue != 0 && !g_mousedown) {
+			g_touchDrag.reset();
 			g_mousedown = TRUE;
 
 			if (InputManager()) {
@@ -431,6 +453,7 @@ void IsleInput::HandleMouseMotion(const SDL_MouseMotionEvent& p_event)
 
 void IsleInput::HandleMouseButtonDown(const SDL_MouseButtonEvent& p_event)
 {
+	g_touchDrag.reset();
 	g_mousedown = TRUE;
 
 	if (InputManager()) {
@@ -459,6 +482,17 @@ void IsleInput::HandleMouseButtonUp(const SDL_MouseButtonEvent& p_event)
 	}
 }
 
+static LegoCameraController* TouchCamera()
+{
+	LegoCameraController* camera =
+		InputManager() && g_isle->GetTouchScheme() == LegoInputDevices::e_mouse ? InputManager()->GetCamera() : NULL;
+	if (g_touchDrag && (!camera || camera->GetId() != g_touchDrag->m_camera)) {
+		g_touchDrag.reset();
+	}
+
+	return camera;
+}
+
 void IsleInput::HandleFingerMotion(SDL_Event* p_event)
 {
 	g_mousemoved = TRUE;
@@ -475,6 +509,13 @@ void IsleInput::HandleFingerMotion(SDL_Event* p_event)
 
 		if (emulateMouse) {
 			InputManager()->QueueEvent(c_notificationMouseMove, modifier, x, y, 0);
+
+			LegoCameraController* camera = TouchCamera();
+			if (g_touchDrag && g_touchDrag->m_interrupted && g_touchDrag->Matches(p_event->tfinger) &&
+				camera->GetIsButtonDown() && !Lego()->IsPaused() &&
+				TransitionManager()->GetTransitionType() == MxTransitionManager::e_idle) {
+				camera->LeftDrag(x, y);
+			}
 		}
 	}
 
@@ -495,6 +536,14 @@ void IsleInput::HandleFingerDown(SDL_Event* p_event)
 	if (InputManager()) {
 		InputDevices()->HandleTouchEvent(p_event, g_isle->GetTouchScheme());
 		if (emulateMouse) {
+			LegoCameraController* camera = TouchCamera();
+			if (g_touchDrag && g_touchDrag->Matches(p_event->tfinger)) {
+				g_touchDrag.reset();
+			}
+			if (camera && !camera->GetIsButtonDown() && !Lego()->IsPaused()) {
+				g_touchDrag = TouchDrag{p_event->tfinger.touchID, p_event->tfinger.fingerID, camera->GetId(), false};
+			}
+
 			InputManager()->QueueEvent(c_notificationButtonDown, LegoEventNotificationParam::c_lButtonState, x, y, 0);
 		}
 	}
@@ -520,6 +569,17 @@ void IsleInput::HandleFingerUp(SDL_Event* p_event)
 		if (emulateMouse) {
 			InputManager()->QueueEvent(c_notificationButtonUp, 0, x, y, 0);
 		}
+	}
+
+	LegoCameraController* camera = TouchCamera();
+	if (g_touchDrag && g_touchDrag->Matches(p_event->tfinger)) {
+		g_touchDrag.reset();
+		if (emulateMouse && camera->GetIsButtonDown()) {
+			camera->LeftUp(x, y);
+		}
+	}
+	else if (emulateMouse && g_touchDrag && camera->GetIsButtonDown()) {
+		g_touchDrag->m_interrupted = true;
 	}
 }
 
