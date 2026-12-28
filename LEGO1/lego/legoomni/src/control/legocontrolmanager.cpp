@@ -45,6 +45,9 @@ void LegoControlManager::SetPresenterList(MxPresenterList* p_presenterList)
 	m_presenterList = p_presenterList;
 	g_clickedObjectId = -1;
 	g_clickedAtom = NULL;
+
+	m_buttonDownState = e_idle;
+	m_handleUpNextTickle = 0;
 }
 
 // FUNCTION: LEGO1 0x10028e10
@@ -235,5 +238,9 @@ MxBool LegoControlManager::HandleButtonUp()
 
 	g_clickedObjectId = -1;
 	g_clickedAtom = NULL;
+
+	m_buttonDownState = e_idle;
+	m_handleUpNextTickle = 0;
+
 	return FALSE;
 }
