@@ -517,11 +517,8 @@ void IsleInput::HandleFingerMotion(SDL_Event* p_event)
 					g_touchDrag =
 						TouchDrag{p_event->tfinger.touchID, p_event->tfinger.fingerID, camera->GetId(), false};
 				}
-				else if (
-					g_touchDrag->m_interrupted && g_touchDrag->Matches(p_event->tfinger) &&
-					InputManager()->IsMouseInputEnabled() && !Lego()->IsPaused()
-				) {
-					camera->LeftDrag(x, y);
+				else if (g_touchDrag->m_interrupted && g_touchDrag->Matches(p_event->tfinger) && !Lego()->IsPaused()) {
+					camera->OnMouseMove(LegoEventNotificationParam::c_lButtonState, MxPoint32(x, y));
 				}
 			}
 		}
@@ -548,7 +545,7 @@ void IsleInput::HandleFingerDown(SDL_Event* p_event)
 			if (g_touchDrag && g_touchDrag->Matches(p_event->tfinger)) {
 				g_touchDrag.reset();
 			}
-			if (camera && !camera->GetIsButtonDown() && InputManager()->IsMouseInputEnabled() && !Lego()->IsPaused()) {
+			if (camera && !camera->GetIsButtonDown() && !Lego()->IsPaused()) {
 				g_touchDrag = TouchDrag{p_event->tfinger.touchID, p_event->tfinger.fingerID, camera->GetId(), false};
 			}
 
@@ -583,7 +580,7 @@ void IsleInput::HandleFingerUp(SDL_Event* p_event)
 	if (g_touchDrag && g_touchDrag->Matches(p_event->tfinger)) {
 		g_touchDrag.reset();
 		if (emulateMouse && camera->GetIsButtonDown()) {
-			camera->LeftUp(x, y);
+			camera->OnLButtonUp(MxPoint32(x, y));
 		}
 	}
 	else if (emulateMouse && g_touchDrag && camera->GetIsButtonDown()) {

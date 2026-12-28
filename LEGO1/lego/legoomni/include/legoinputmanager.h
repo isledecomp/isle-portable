@@ -132,7 +132,6 @@ public:
 	LegoWorld* GetWorld() { return m_world; }
 
 	LegoCameraController* GetCamera() { return m_camera; }
-	MxBool IsMouseInputEnabled() { return !m_inputProcessingDisabled && !m_buttonDownAsSpace; }
 
 	void ProcessEvents();
 	MxBool ProcessOneEvent(LegoEventNotificationParam& p_param);
