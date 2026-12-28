@@ -269,19 +269,17 @@ MxResult IsleApp::SetupWindow()
 	}
 
 #if defined(MINIWIN)
-	// MINIWIN: window/VESA mode matches the game's rendering resolution.
-	g_targetWidth = m_xRes;
-	g_targetHeight = m_yRes;
+	// Miniwin takes its windowed virtual resolution from the initial window size.
+	const int windowWidth = m_fullScreen ? m_xRes : m_videoParam.GetRect().GetWidth();
+	const int windowHeight = m_fullScreen ? m_yRes : m_videoParam.GetRect().GetHeight();
 #else
-	// DX5: fullscreen uses exclusive resolution for display mode switching.
-	if (m_fullScreen) {
-		g_targetWidth = m_exclusiveXRes;
-		g_targetHeight = m_exclusiveYRes;
-	}
-	else {
-		g_targetWidth = m_xRes;
-		g_targetHeight = m_yRes;
-	}
+	const int windowWidth = m_fullScreen ? m_exclusiveXRes : m_xRes;
+	const int windowHeight = m_fullScreen ? m_exclusiveYRes : m_yRes;
+#endif
+
+#if !defined(MINIWIN) || defined(__DJGPP__)
+	g_targetWidth = windowWidth;
+	g_targetHeight = windowHeight;
 #endif
 
 	SetupVideoFlags(
@@ -313,9 +311,11 @@ MxResult IsleApp::SetupWindow()
 	m_cursorBusyBitmap = &busy_cursor;
 	m_cursorNoBitmap = &no_cursor;
 
+	const bool resizeWindow = !m_fullScreen && (m_xRes != windowWidth || m_yRes != windowHeight);
 	SDL_PropertiesID props = SDL_CreateProperties();
-	SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, g_targetWidth);
-	SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, g_targetHeight);
+	SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, windowWidth);
+	SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, windowHeight);
+	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, resizeWindow);
 	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, m_fullScreen);
 	SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, WINDOW_TITLE);
 	Platform()->SetWindowProperties(props);
@@ -383,6 +383,12 @@ MxResult IsleApp::SetupWindow()
 	if (!omniReady) {
 		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to create LegoOmni");
 		return FAILURE;
+	}
+
+	if (resizeWindow) {
+		SDL_SetWindowSize(window, m_xRes, m_yRes);
+		SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+		SDL_ShowWindow(window);
 	}
 
 	GameState()->SetSavePath(m_savePath);

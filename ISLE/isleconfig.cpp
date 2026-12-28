@@ -200,9 +200,11 @@ void IsleApp::Config::Read(IsleApp& p_app, dictionary* p_dictionary, const char*
 		entry.m_read(p_app, p_dictionary, entry.m_key);
 	}
 
+#if !defined(MINIWIN) || defined(__DJGPP__)
 	if (!p_app.m_fullScreen) {
 		p_app.m_videoParam.GetRect() = MxRect32(0, 0, (p_app.m_xRes - 1), (p_app.m_yRes - 1));
 	}
+#endif
 
 #ifdef EXTENSIONS
 	for (const char* key : Extensions::availableExtensions) {
