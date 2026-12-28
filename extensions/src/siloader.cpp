@@ -3,6 +3,7 @@
 #include "extensions/common/pathutils.h"
 #include "legovideomanager.h"
 #include "misc.h"
+#include "mxbackgroundaudiomanager.h"
 #include "mxdsaction.h"
 #include "mxmisc.h"
 #include "mxnotificationmanager.h"
@@ -93,8 +94,15 @@ std::optional<MxResult> SiLoaderExt::HandleStart(MxDSAction& p_action)
 
 	for (const auto& key : startWith) {
 		if (key.first == object && !IsWorld(key.first)) {
-			MxDSAction action;
-			start(key.second, p_action, action);
+			MxDSAction action, parent;
+
+			if (p_action.GetOrigin() != BackgroundAudioManager()) {
+				parent.SetInstance(p_action.GetInstance());
+				parent.SetNotificationObject(p_action.GetNotificationObject());
+				parent.SetOrigin(p_action.GetOrigin());
+			}
+
+			start(key.second, parent, action);
 		}
 	}
 
