@@ -1255,8 +1255,10 @@ LegoBackgroundColor::LegoBackgroundColor(const char* p_key, const char* p_value)
 // FUNCTION: BETA10 0x10086634
 void LegoBackgroundColor::SetValue(const char* p_colorString)
 {
-	m_value = p_colorString;
-	m_value.ToLowerCase();
+	if (strcmp(p_colorString, g_reset) || GameState()->m_currentArea != LegoGameState::e_carrace) {
+		m_value = p_colorString;
+		m_value.ToLowerCase();
+	}
 
 	LegoVideoManager* videomanager = VideoManager();
 	if (!videomanager || !p_colorString) {
