@@ -273,6 +273,7 @@ MxResult IsleApp::SetupWindow()
 	const int windowWidth = m_fullScreen ? m_xRes : m_videoParam.GetRect().GetWidth();
 	const int windowHeight = m_fullScreen ? m_yRes : m_videoParam.GetRect().GetHeight();
 #else
+	// DX5: fullscreen uses exclusive resolution for display mode switching.
 	const int windowWidth = m_fullScreen ? m_exclusiveXRes : m_xRes;
 	const int windowHeight = m_fullScreen ? m_exclusiveYRes : m_yRes;
 #endif
