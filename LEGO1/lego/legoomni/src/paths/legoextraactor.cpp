@@ -322,7 +322,7 @@ MxResult LegoExtraActor::CalculateSpline()
 // FUNCTION: LEGO1 0x1002b370
 void LegoExtraActor::Restart()
 {
-	if (m_animationAtCurrentBoundary != 0) {
+	if (m_animationAtCurrentBoundary != 0 && m_boundary != NULL) {
 		MxU32 foundAnimation = FALSE;
 		LegoAnimPresenterSet& presenters = m_boundary->GetPresenters();
 
