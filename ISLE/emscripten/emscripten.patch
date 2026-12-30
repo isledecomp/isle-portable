@@ -1,5 +1,5 @@
 diff --git a/src/lib/libhtml5.js b/src/lib/libhtml5.js
-index 53cd297..fad286b 100644
+index 53cd297..2485a82 100644
 --- a/src/lib/libhtml5.js
 +++ b/src/lib/libhtml5.js
 @@ -1149,6 +1149,7 @@ var LibraryHTML5 = {
@@ -23,7 +23,31 @@ index 53cd297..fad286b 100644
      }
  
      if (inPixelPerfectFullscreenMode) {
-@@ -2048,7 +2049,7 @@ var LibraryHTML5 = {
+@@ -1804,17 +1805,19 @@ var LibraryHTML5 = {
+ 
+   $fillGamepadEventData: (eventStruct, e) => {
+     {{{ makeSetValue('eventStruct', C_STRUCTS.EmscriptenGamepadEvent.timestamp, 'e.timestamp', 'double') }}};
+-    for (var i = 0; i < e.axes.length; ++i) {
++    var numAxes = Math.min(e.axes.length, 64);
++    var numButtons = Math.min(e.buttons.length, 64);
++    for (var i = 0; i < numAxes; ++i) {
+       {{{ makeSetValue('eventStruct+i*8', C_STRUCTS.EmscriptenGamepadEvent.axis, 'e.axes[i]', 'double') }}};
+     }
+-    for (var i = 0; i < e.buttons.length; ++i) {
++    for (var i = 0; i < numButtons; ++i) {
+       {{{ makeSetValue('eventStruct+i', C_STRUCTS.EmscriptenGamepadEvent.digitalButton, 'e.buttons[i].pressed', 'i8') }}};
+       {{{ makeSetValue('eventStruct+i*8', C_STRUCTS.EmscriptenGamepadEvent.analogButton, 'e.buttons[i].value', 'double') }}};
+     }
+     {{{ makeSetValue('eventStruct', C_STRUCTS.EmscriptenGamepadEvent.connected, 'e.connected', 'i8') }}};
+     {{{ makeSetValue('eventStruct', C_STRUCTS.EmscriptenGamepadEvent.index, 'e.index', 'i32') }}};
+-    {{{ makeSetValue('eventStruct', C_STRUCTS.EmscriptenGamepadEvent.numAxes, 'e.axes.length', 'i32') }}};
+-    {{{ makeSetValue('eventStruct', C_STRUCTS.EmscriptenGamepadEvent.numButtons, 'e.buttons.length', 'i32') }}};
++    {{{ makeSetValue('eventStruct', C_STRUCTS.EmscriptenGamepadEvent.numAxes, 'numAxes', 'i32') }}};
++    {{{ makeSetValue('eventStruct', C_STRUCTS.EmscriptenGamepadEvent.numButtons, 'numButtons', 'i32') }}};
+     stringToUTF8(e.id, eventStruct + {{{ C_STRUCTS.EmscriptenGamepadEvent.id }}}, EM_HTML5_MEDIUM_STRING_LEN_BYTES);
+     stringToUTF8(e.mapping, eventStruct + {{{ C_STRUCTS.EmscriptenGamepadEvent.mapping }}}, EM_HTML5_MEDIUM_STRING_LEN_BYTES);
+   },
+@@ -2048,7 +2051,7 @@ var LibraryHTML5 = {
        if (canvas.GLctxObject?.GLctx) {
          var prevViewport = canvas.GLctxObject.GLctx.getParameter(GL_VIEWPORT);
          // TODO: Perhaps autoResizeViewport should only be true if FBO 0 is currently active?
@@ -32,7 +56,7 @@ index 53cd297..fad286b 100644
  #if GL_DEBUG
          dbg(`Resizing canvas from ${canvas.width}x${canvas.height} to ${width}x${height}. Previous GL viewport size was ${prevViewport}, so autoResizeViewport=${autoResizeViewport}`);
  #endif
-@@ -2133,7 +2134,7 @@ var LibraryHTML5 = {
+@@ -2133,7 +2136,7 @@ var LibraryHTML5 = {
        // This function is being called from high-level JavaScript code instead of asm.js/Wasm,
        // and it needs to synchronously proxy over to another thread, so marshal the string onto the heap to do the call.
        var sp = stackSave();
@@ -41,7 +65,7 @@ index 53cd297..fad286b 100644
        _emscripten_set_canvas_element_size(targetInt, width, height);
        stackRestore(sp);
      }
-@@ -2199,7 +2200,7 @@ var LibraryHTML5 = {
+@@ -2199,7 +2202,7 @@ var LibraryHTML5 = {
      var w = stackAlloc(8);
      var h = w + 4;
  
