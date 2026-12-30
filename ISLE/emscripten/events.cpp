@@ -1,7 +1,9 @@
 #include "events.h"
 
+#include "legotrail.h"
 #include "mxdsaction.h"
 
+#include <SDL3/SDL_timer.h>
 #include <emscripten.h>
 
 // clang-format off
@@ -56,3 +58,24 @@ void Emscripten_SendSaveStateChanged()
 {
 	Emscripten_SendEvent("saveStateChanged", NULL);
 }
+
+// clang-format off
+void Emscripten_SetupTrail()
+{
+	MAIN_THREAD_EM_ASM({
+		const started = performance.now() - $3;
+
+		Module["readTrail"] = () => {
+			const next = HEAPU32[$0 >> 2];
+			const now = Math.round(performance.now() - started);
+			const lines = ["now " + now + ", heap " + (wasmMemory.buffer.byteLength >> 20) + " MB"];
+
+			for (let i = Math.max(0, next - $1); i < next; i++) {
+				lines.push(UTF8ToString($0 + 4 + (i % $1) * $2, $2));
+			}
+
+			return lines;
+		};
+	}, Trail(), LegoTrail::c_entries, LegoTrail::c_entryLength, (double) SDL_GetTicks());
+}
+// clang-format on

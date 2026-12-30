@@ -38,6 +38,7 @@
 #include "legonavcontroller.h"
 #include "legoplantmanager.h"
 #include "legostate.h"
+#include "legotrail.h"
 #include "legoutils.h"
 #include "legovideomanager.h"
 #include "legoworld.h"
@@ -883,6 +884,7 @@ void LegoGameState::SwitchArea(Area p_area)
 {
 	m_previousArea = m_currentArea;
 	m_currentArea = p_area;
+	TrailArea(p_area);
 
 	Disable(TRUE, LegoOmni::c_disableInput | LegoOmni::c_disable3d);
 	BackgroundAudioManager()->Stop();

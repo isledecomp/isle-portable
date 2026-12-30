@@ -14,6 +14,7 @@
 #include "legopartpresenter.h"
 #include "legoplantmanager.h"
 #include "legosoundmanager.h"
+#include "legotrail.h"
 #include "legoutils.h"
 #include "legovariables.h"
 #include "legovideomanager.h"
@@ -467,6 +468,8 @@ LegoWorld* LegoOmni::FindWorld(const MxAtomId& p_atom, MxS32 p_entityid)
 // STUB: BETA10 0x1008e93e
 void LegoOmni::DeleteObject(MxDSAction& p_dsAction)
 {
+	TrailStop(p_dsAction);
+
 	if (Extension<SiLoaderExt>::Call(SI::HandleDelete, p_dsAction).value_or(FALSE)) {
 		return;
 	}
@@ -677,6 +680,7 @@ MxResult LegoOmni::Start(MxDSAction* p_dsAction)
 	}
 
 	MxResult result = MxOmni::Start(p_dsAction);
+	TrailStart(*p_dsAction, result);
 #ifdef BETA10
 	this->m_action = *p_dsAction;
 #else

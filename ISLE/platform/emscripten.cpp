@@ -72,6 +72,7 @@ public:
 	void OnStartup() override
 	{
 		g_gameStateMutex = SDL_CreateMutex();
+		Emscripten_SetupTrail();
 		emscripten_set_beforeunload_callback(NULL, NULL);
 		emscripten_set_beforeunload_callback(NULL, [](int, const void*, void*) -> const char* {
 			if (g_isle && g_isle->GetGameStarted()) {
